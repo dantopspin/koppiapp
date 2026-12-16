@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to protect access to your finances in Koppi.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>MedeoSans-Variable.ttf</string>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>CKSharingSupported</key>
+	<false/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>AppStoreID</key>
+	<string>$(APP_STORE_ID)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.dantopspin.moneyapp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>moneyapp</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

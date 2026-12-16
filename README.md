@@ -30,3 +30,7 @@ This is a source migration, **not an Xcode-ready application**. No original app 
 - Removed old launch-screen styling from Info.plist; included functional permissions that previously lived in the source project's build settings.
 - No external dependencies or visual assets added (except the requested font).
 
+
+## Card stack
+
+See [card stack behavior migration](docs/CARD_STACK_BEHAVIOR.md) for the extracted gesture, physics and animation code. All rendering remains the new app's responsibility.

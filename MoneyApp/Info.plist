@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Snap a receipt to add it as a payment. Photos are read on your iPhone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Say what you spent, like "coffee 4.50, taxi 12".</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say into payments. On-device when your iPhone supports it.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to protect access to your finances in Koppi.</string>
 	<key>UIAppFonts</key>

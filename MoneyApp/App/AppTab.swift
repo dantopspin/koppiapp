@@ -1,12 +1,4 @@
-/// The three navigation destinations. Actions are not tabs.
+/// Navigation destinations only; the new interface chooses how to expose them.
 enum AppTab: CaseIterable, Hashable {
     case today, plan, history
-
-    var icon: String {
-        switch self {
-        case .today: "house.fill"
-        case .plan: "calendar"
-        case .history: "clock.arrow.circlepath"
-        }
-    }
 }

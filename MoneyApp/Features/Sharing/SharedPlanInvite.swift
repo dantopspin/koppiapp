@@ -1,6 +1,6 @@
 @preconcurrency import CloudKit
 import CoreTransferable
-import Foundation
+import SwiftUI
 
 /// What the share sheet sends. The share is created only once the person picks
 /// who to send it to (Messages, Mail, AirDrop, copy link).

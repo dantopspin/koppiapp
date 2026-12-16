@@ -29,12 +29,6 @@ enum OnboardingStep: Int, CaseIterable, Hashable, Comparable {
         }
     }
 
-    /// Pro sits on the dark obsidian background. Welcome is light like every
-    /// other step, so the first screen looks like the app it introduces.
-    var isDark: Bool {
-        self == .trial
-    }
-
     var next: OnboardingStep? {
         OnboardingStep(rawValue: rawValue + 1)
     }

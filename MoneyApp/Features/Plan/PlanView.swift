@@ -56,6 +56,7 @@ struct PlanView: View {
                 switch title {
                 case "Bills": BillsView()
                 case "Your plan": YourPlanView()
+                case "Savings goals": SavingsGoalsView()
                 default: NotBuiltYet(title: title)
                 }
             }

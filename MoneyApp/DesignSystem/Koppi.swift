@@ -103,6 +103,8 @@ struct Amount: View {
     var body: some View {
         if hidden {
             Text(verbatim: "••••")
+                // The large numbers are set tight, which would clip the last dot.
+                .tracking(0)
                 .accessibilityLabel(Text("Hidden amount"))
         } else if let money {
             Text(verbatim: prefix + money.shown(main: store.currencyCode, tidy: tidy))

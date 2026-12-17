@@ -4,6 +4,7 @@ struct PlanView: View {
     @Environment(MoneyStore.self) private var store
     @State private var sheet: String?
     @State private var page: String?
+    @State private var addingBill = false
 
     var body: some View {
         NavigationStack {
@@ -43,7 +44,11 @@ struct PlanView: View {
                         .tint(KoppiColor.accent)
                 }
             }
-            .navigationDestination(item: $page) { NotBuiltYet(title: $0) }
+            .navigationDestination(item: $page) { title in
+                if title == "Bills" { BillsView() } else { NotBuiltYet(title: title) }
+            }
+            .safeAreaInset(edge: .bottom) { UndoBanner() }
+            .sheet(isPresented: $addingBill) { NewBillView() }
             .sheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) {
                 NavigationStack {
                     NotBuiltYet(title: sheet ?? "")
@@ -109,7 +114,7 @@ struct PlanView: View {
         return VStack(spacing: Space.s) {
             HStack {
                 SectionTitle("Bills before payday")
-                Button("+ Bill") { page = "New bill" }
+                Button("+ Bill") { addingBill = true }
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(KoppiColor.accent)
                     .buttonStyle(.plain)
@@ -121,7 +126,7 @@ struct PlanView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(shown) { bill in
-                        Button { page = bill.name } label: {
+                        Button { page = "Bills" } label: {
                             ListRow(symbol: bill.systemImage,
                                     title: bill.name,
                                     detail: bill.dueDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)),

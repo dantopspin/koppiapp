@@ -30,8 +30,15 @@ struct PlanView: View {
             .toolbar {
                 ScreenTitle("Plan")
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("What if I spend", systemImage: "dollarsign.circle.dashed") { sheet = "What if I spend" }
-                        .tint(KoppiColor.accent)
+                    Button { sheet = "What if I spend" } label: {
+                        // A dollar in a dashed ring: money not spent yet.
+                        ZStack {
+                            Image(systemName: "circle.dashed").font(.system(size: 21, weight: .medium))
+                            Image(systemName: "dollarsign").font(.system(size: 11, weight: .bold))
+                        }
+                    }
+                    .tint(KoppiColor.accent)
+                    .accessibilityLabel(Text("What if I spend"))
                     Button("Configure your plan", systemImage: "slider.horizontal.3") { page = "Your plan" }
                         .tint(KoppiColor.accent)
                 }

@@ -25,8 +25,10 @@ struct TopFade: View {
     var body: some View {
         GeometryReader { proxy in
             let inset = proxy.safeAreaInsets.top
+            // Solid behind the title and buttons, then a short fade below them.
+            let solid = max(0, inset - Space.l) / max(1, inset + Space.s)
             LinearGradient(stops: [.init(color: KoppiColor.background.opacity(0.98), location: 0),
-                                   .init(color: KoppiColor.background.opacity(0.98), location: 0.65),
+                                   .init(color: KoppiColor.background.opacity(0.98), location: solid),
                                    .init(color: KoppiColor.background.opacity(0), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .frame(height: inset + Space.s)

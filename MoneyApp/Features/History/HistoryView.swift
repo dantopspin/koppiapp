@@ -17,6 +17,7 @@ struct HistoryView: View {
     @State private var kind = HistoryFilter.all
     @State private var search = ""
     @State private var searching = false
+    @FocusState private var searchFocused: Bool
     @State private var selectedDay: Date?
     @State private var showFilter = false
     @State private var page: String?
@@ -28,15 +29,18 @@ struct HistoryView: View {
             ScrollViewReader { proxy in
                 let sections = sections(for: choices)
                 List {
-                    Group {
-                        summary(sections)
-                            .padding(.top, Space.l)
-                        dayStrip(sections, proxy: proxy)
-                            .padding(.top, Space.l)
-                        typeMenu
-                            .padding(.top, Space.s)
-                    }
-                    .plainRow()
+                    summary(sections)
+                        .padding(.top, Space.l)
+                        .plainRow()
+                    // Edge to edge, so older days peek in from the side.
+                    dayStrip(sections, proxy: proxy)
+                        .padding(.top, Space.l)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(KoppiColor.background)
+                    typeMenu
+                        .padding(.top, Space.s)
+                        .plainRow()
 
                     if sections.isEmpty {
                         Text("No payments match")
@@ -71,12 +75,17 @@ struct HistoryView: View {
             .navigationTitle("History")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
-            .searchable(text: $search, isPresented: $searching,
-                        placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("Search payments"))
+            // The search field takes the header's place, as on the mockup.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if searching { searchBar }
+            }
+            .toolbar(searching ? .hidden : .visible, for: .navigationBar)
             .toolbar {
-                if !searching { ScreenTitle("History") }
+                ScreenTitle("History")
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Search", systemImage: "magnifyingglass") { searching = true }
+                    Button("Search", systemImage: "magnifyingglass") {
+                        searching = true
+                    }
                         .tint(KoppiColor.accent)
                     Button("Charts", systemImage: "chart.bar") { page = "Charts" }
                         .tint(KoppiColor.accent)
@@ -115,6 +124,35 @@ struct HistoryView: View {
         if let category = choices.category { tokens.append(.category(category)) }
         return store.daySections(matching: search, tokens: tokens, filter: kind,
                                  range: choices.period.range(today: store.now, calendar: store.calendar))
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: Space.s) {
+            HStack(spacing: Space.s) {
+                Image(systemName: "magnifyingglass").foregroundStyle(KoppiColor.secondary)
+                TextField("Search payments", text: $search)
+                    .focused($searchFocused)
+                    .submitLabel(.search)
+            }
+            .padding(.horizontal, Space.l)
+            .frame(height: 44)
+            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+            Button {
+                search = ""
+                searching = false
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Close search"))
+        }
+        .padding(.horizontal, Space.xl)
+        .padding(.vertical, Space.s)
+        .background(KoppiColor.background)
+        .onAppear { searchFocused = true }
     }
 
     private func anchor(_ day: Date) -> String { "day-\(Int(day.timeIntervalSinceReferenceDate))" }
@@ -231,6 +269,7 @@ struct HistoryView: View {
             }
         }
         .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, Space.xl, for: .scrollContent)
         .defaultScrollAnchor(.trailing)
         .frame(height: 72)
     }

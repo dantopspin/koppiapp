@@ -46,7 +46,7 @@ struct LogPaymentIntent: AppIntent {
         }
         // Keep mutation, durable write and rollback in one actor turn.
         try store.commitPaymentChanges(restoring: prior)
-        guard ExternalFinancePrivacy.allowsDisclosure() else {
+        guard ExternalFinancePrivacy.allowsDisclosure(), store.hasActivatedBudget else {
             return .result(dialog: "Saved.")
         }
         let left = Money(minorUnits: store.allowance.remainingToday, currencyCode: store.currencyCode)

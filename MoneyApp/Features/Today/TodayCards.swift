@@ -112,7 +112,9 @@ struct TodayCards: View {
                 .font(.medeo(13, relativeTo: .footnote))
                 .padding(.top, Space.m)
             } else {
-                Text("Set up a budget to see today's number.")
+                Text(UserDefaults.standard.bool(forKey: MoneyStore.paydayPendingKey)
+                     ? "Choose your payday to see today's number."
+                     : "Set up a budget to see today's number.")
                     .font(.medeo(17))
                     .padding(.top, Space.xl)
             }

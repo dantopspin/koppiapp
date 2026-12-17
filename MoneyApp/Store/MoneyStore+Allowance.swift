@@ -121,9 +121,10 @@ extension MoneyStore {
     /// cards moving in and out of the daily number.
     func updatePlan(payday: Date, rhythm: PayRhythm) {
         guard !isWriteBlocked, plan.activation != .trackingOnly else { return }
+        // First, so what the save republishes already sees a chosen payday.
+        UserDefaults.standard.removeObject(forKey: Self.paydayPendingKey)
         applyPlanDates(payday: payday, rhythm: rhythm)
         persist()
-        UserDefaults.standard.removeObject(forKey: Self.paydayPendingKey)
     }
 
     /// True from the moment setup opens until a payday is chosen. Today shows
@@ -365,7 +366,9 @@ extension MoneyStore {
 
     /// Structural gate only. Existing date/valuation checks still apply.
     var hasActivatedBudget: Bool {
-        budgetActivation == .active && !cards.isEmpty &&
+        // No number from a payday nobody has chosen.
+        !UserDefaults.standard.bool(forKey: Self.paydayPendingKey) &&
+            budgetActivation == .active && !cards.isEmpty &&
             cards.allSatisfy { !$0.isActive || $0.hasKnownBalance(at: plan.start) }
     }
 

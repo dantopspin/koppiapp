@@ -262,12 +262,6 @@ struct SettingsView: View {
             unbuilt("Edit plan", "slider.horizontal.3")
             unbuilt("This cycle", "arrow.triangle.2.circlepath")
             unbuilt("Categories", "square.grid.2x2")
-            NavigationLink {
-                CurrencyRates()
-            } label: {
-                row("Currency & exchange rates", "dollarsign.arrow.circlepath")
-            }
-            .modifier(Grouped())
         }
     }
 

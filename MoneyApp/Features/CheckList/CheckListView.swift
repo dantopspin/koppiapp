@@ -78,6 +78,14 @@ struct CheckListView: View {
                     if let answer { undoBanner(answer) }
                     if !ready.isEmpty { keepButton(ready: ready, chosen: chosen) }
                 }
+                .background {
+                    if answer != nil || !ready.isEmpty {
+                        LinearGradient(stops: [.init(color: KoppiColor.background.opacity(0), location: 0),
+                                               .init(color: KoppiColor.background, location: 0.2)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea()
+                    }
+                }
             }
             .task(id: answer?.id) {
                 guard answer != nil else { return }
@@ -287,14 +295,8 @@ struct CheckListView: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, Space.xl)
-        .padding(.top, Space.l)
+        .padding(.top, answer == nil ? Space.l : 0)
         .padding(.bottom, Space.s)
-        .background {
-            LinearGradient(stops: [.init(color: KoppiColor.background.opacity(0), location: 0),
-                                   .init(color: KoppiColor.background, location: 0.3)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-        }
     }
 
     private func undoBanner(_ answer: Answer) -> some View {
@@ -310,8 +312,9 @@ struct CheckListView: View {
         }
         .padding(.horizontal, Space.l)
         .frame(minHeight: 48)
-        .background(.regularMaterial, in: Capsule())
+        .background(Color(light: 0xF2F2F7, dark: 0x2C2C2E), in: Capsule())
         .padding(.horizontal, Space.xl)
+        .padding(.top, Space.l)
         .padding(.bottom, Space.s)
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }

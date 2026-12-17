@@ -158,7 +158,7 @@ struct YourPlanView: View {
                 }
             }
             NavigationLink {
-                NotBuiltYet(title: "Category limits")
+                CategoryLimitsView()
             } label: {
                 LabeledContent("Category limits") { Text(verbatim: "\(store.plan.categoryLimits.count) set") }
             }

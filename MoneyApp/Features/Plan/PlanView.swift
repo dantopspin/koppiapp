@@ -57,6 +57,8 @@ struct PlanView: View {
                 case "Bills": BillsView()
                 case "Your plan": YourPlanView()
                 case "Savings goals": SavingsGoalsView()
+                case "Subscriptions": SubscriptionsView()
+                case "Category limits": CategoryLimitsView()
                 default: NotBuiltYet(title: title)
                 }
             }

@@ -21,11 +21,30 @@ struct NewBillView: View {
 
     /// Set when editing. Changes apply from the next unpaid date on.
     private let editing: Bill?
+    /// Opened from Subscriptions: the same bill, asked for in that screen's words.
+    private let asSubscription: Bool
+    private let prefilled: Bool
+    @State private var addAnyway = false
     /// What the fields held on opening, so saving an untouched bill changes nothing.
     @State private var opened: [String] = []
 
-    init(editing bill: Bill? = nil) {
+    init(editing bill: Bill? = nil, subscription isSubscription: Bool = false,
+         suggestion: RecurringSuggestions.Candidate? = nil) {
         editing = bill
+        asSubscription = isSubscription
+        prefilled = suggestion != nil
+        if isSubscription {
+            _subscription = State(initialValue: true)
+            _category = State(initialValue: .bills)
+        }
+        if let suggestion {
+            _name = State(initialValue: suggestion.name)
+            _amount = State(initialValue: LiveAmountFormat.display(
+                NSDecimalNumber(decimal: suggestion.amount.decimalValue).stringValue, locale: .current))
+            _category = State(initialValue: suggestion.category)
+            _due = State(initialValue: suggestion.nextDue)
+            _repeats = State(initialValue: suggestion.repeats)
+        }
         guard let bill else { return }
         _name = State(initialValue: bill.name)
         _amount = State(initialValue: LiveAmountFormat.display(
@@ -54,8 +73,14 @@ struct NewBillView: View {
 
     private var title: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    private var duplicate: Bool {
+        guard asSubscription, editing == nil, !title.isEmpty else { return false }
+        let typed = MerchantRule.normalized(title)
+        return store.subscriptionsModel.summary.active.contains { MerchantRule.normalized($0.name) == typed }
+    }
+
     private var valid: Bool {
-        guard let money, !title.isEmpty else { return false }
+        guard let money, !title.isEmpty, !duplicate || addAnyway else { return false }
         return !installments || money.minorUnits >= count
     }
 
@@ -64,23 +89,26 @@ struct NewBillView: View {
             Form {
                 Section {
                     LabeledContent("Name") {
-                        TextField("Rent", text: $name)
+                        TextField(asSubscription ? "Netflix" : "Rent", text: $name)
                             .multilineTextAlignment(.trailing)
                             .focused($naming)
                     }
-                    LabeledContent(installments ? "Total" : "Amount") {
+                    LabeledContent(asSubscription ? LocalizedStringKey("Price") : installments ? "Total" : "Amount") {
                         TextField(Money(minorUnits: 0, currencyCode: currency).shown(main: store.currencyCode, tidy: true),
                                   text: $amount)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .groupedAmount($amount, currencyCode: currency)
                     }
-                    Picker("Category", selection: $category) {
-                        ForEach(store.categories(isIncome: false), id: \.self) {
-                            Text(verbatim: store.categoryName($0)).tag($0)
+                    if !asSubscription {
+                        Picker("Category", selection: $category) {
+                            ForEach(store.categories(isIncome: false), id: \.self) {
+                                Text(verbatim: store.categoryName($0)).tag($0)
+                            }
                         }
                     }
-                    DatePicker("Next due", selection: $due, in: store.startOfToday..., displayedComponents: .date)
+                    DatePicker(asSubscription ? LocalizedStringKey("Next renewal") : "Next due", selection: $due,
+                               in: store.startOfToday..., displayedComponents: .date)
                     if installments {
                         LabeledContent("Repeats") { Text("Every month") }
                     } else {
@@ -91,27 +119,39 @@ struct NewBillView: View {
                 }
                 .listRowBackground(Self.row)
 
-                Section {
-                    Toggle("Subscription", isOn: $subscription)
-                        .disabled(installments)
-                    if editing == nil { Toggle("Monthly installments", isOn: $installments) }
-                    if installments {
-                        Stepper("\(count) payments", value: $count, in: 2...120)
+                if duplicate {
+                    Section {
+                        Toggle("Add anyway", isOn: $addAnyway)
+                    } footer: {
+                        Text("\(title) is already in your subscriptions.").formNote()
                     }
-                } footer: {
-                    Group {
-                        if installments { Text("The total is split across the payments.") }
-                        if editing != nil { Text("Changes apply from the next unpaid date. Paid ones stay as they were.") }
-                    }
-                    .formNote()
+                    .listRowBackground(Self.row)
                 }
-                .listRowBackground(Self.row)
+
+                if !asSubscription {
+                    Section {
+                        Toggle("Subscription", isOn: $subscription)
+                            .disabled(installments)
+                        if editing == nil { Toggle("Monthly installments", isOn: $installments) }
+                        if installments {
+                            Stepper("\(count) payments", value: $count, in: 2...120)
+                        }
+                    } footer: {
+                        Group {
+                            if installments { Text("The total is split across the payments.") }
+                            if editing != nil { Text("Changes apply from the next unpaid date. Paid ones stay as they were.") }
+                        }
+                        .formNote()
+                    }
+                    .listRowBackground(Self.row)
+                }
             }
             .font(.medeo(17))
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)
             .tint(KoppiColor.accent)
-            .navigationTitle(editing == nil ? "New bill" : "Edit bill")
+            .navigationTitle(asSubscription ? (editing == nil ? "New subscription" : "Edit subscription")
+                             : editing == nil ? "New bill" : "Edit bill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -129,7 +169,7 @@ struct NewBillView: View {
                     if let editing {
                         due = store.nextEditableDue(for: editing)
                         opened = fields
-                    } else {
+                    } else if !prefilled {
                         naming = true
                     }
                 }

@@ -246,7 +246,7 @@ struct AddPaymentView: View {
     private func typed(_ code: String) -> String {
         let input = model.input
         // A loaded amount shows as money ($2.50); a typed one as typed ($2.5).
-        if input.isCalculating || input.text.isEmpty || model.keyTicks == 0 {
+        if input.isCalculating || input.text.isEmpty || model.amountIsLoaded {
             let money = Money(minorUnits: input.minorUnits, currencyCode: code)
             return money.shown(main: store.currencyCode, tidy: true)
         }

@@ -120,6 +120,9 @@ final class AddPaymentModel {
     private(set) var keyTicks = 0
     /// Bumped when a key is refused, for an error haptic.
     private(set) var refusedTicks = 0
+    /// The amount came from a saved payment and hasn't been touched: the first
+    /// digit replaces it, so typing 5 over $10 is $5 and not $105.
+    private(set) var amountIsLoaded = false
 
     init(editing payment: Payment?, currencyCode: String) {
         kind = payment?.kind ?? .moneyOut
@@ -137,6 +140,7 @@ final class AddPaymentModel {
         editingID = payment?.id
         billID = payment?.billID
         original = payment
+        amountIsLoaded = payment != nil
     }
 
     /// A new payment that starts as a copy of `template`: Today's Log again → Edit amount.
@@ -146,6 +150,7 @@ final class AddPaymentModel {
         self.init(editing: nil, currencyCode: template.amount.currencyCode)
         kind = template.kind
         input = AmountInput(money: template.amount)
+        amountIsLoaded = true
         if template.kind == .moneyIn {
             incomeCategory = template.category
         } else {
@@ -202,7 +207,16 @@ final class AddPaymentModel {
 
     func press(_ key: AmountInput.Key) {
         guard !needsCurrencyReview else { return }
-        if input.press(key) {
+        var next = input
+        if amountIsLoaded {
+            switch key {
+            case .digit, .decimal: next = AmountInput(fractionDigits: input.fractionDigits)
+            default: break
+            }
+        }
+        if next.press(key) {
+            input = next
+            amountIsLoaded = false
             keyTicks += 1
         } else {
             refusedTicks += 1
@@ -222,6 +236,7 @@ final class AddPaymentModel {
               payment.categoryAllocations == nil, payment.addedBy == nil,
               payment.amount.currencyCode == amountCurrencyCode, payment.amount.minorUnits > 0 else { return false }
         input = AmountInput(money: payment.amount)
+        amountIsLoaded = true
         selectCategory(payment.category)
         note = payment.note
         return true
@@ -382,7 +397,7 @@ final class AddPaymentModel {
 
         guard let allowance = store.availableAllowance else { return nil }
         let remaining = allowance.remainingToday
-        if let original { return editMeter(of: original, remaining: remaining, in: store) }
+        if let original, !input.isEmpty { return editMeter(of: original, remaining: remaining, in: store) }
         if input.isEmpty {
             return remaining >= 0 ? .left(remaining) : .over(0.subtractingClamped(remaining))
         }

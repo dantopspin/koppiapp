@@ -24,14 +24,14 @@ enum KoppiPulse {
                          isWriteBlocked: store.isWriteBlocked,
                          activitiesAllowed: ActivityAuthorizationInfo().areActivitiesEnabled) else { return }
         let expires = Date.now.addingTimeInterval(reminderLifetime)
-        let content = content(pendingCount: store.checkItems.count, expiresAt: expires)
+        let next = content(pendingCount: store.checkItems.count, expiresAt: expires)
         // One reminder at a time: a later capture updates its count.
-        if let running = running.first {
-            await running.update(content)
+        if let current = running.first {
+            await current.update(next)
             return
         }
         // Unsupported environments or denied authorization must not fail capture.
-        _ = try? Activity.request(attributes: KoppiPulseAttributes(), content: content, pushType: nil)
+        _ = try? Activity.request(attributes: KoppiPulseAttributes(), content: next, pushType: nil)
     }
 
     /// Called whenever the Check list changes.

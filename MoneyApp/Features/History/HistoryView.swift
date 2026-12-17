@@ -340,7 +340,9 @@ struct HistoryView: View {
         if payment.kind == .move, let to = payment.destinationCardID.flatMap({ store.card(id: $0)?.name }) {
             detail = "\(from ?? "") → \(to)"
         } else {
-            detail = [store.categoryName(payment.category), from].compactMap(\.self).joined(separator: " · ")
+            let category = store.categoryName(payment.category)
+            detail = [category == store.displayTitle(for: payment) ? nil : category, from]
+                .compactMap(\.self).joined(separator: " · ")
         }
         let prefix = switch payment.kind {
         case .moneyOut: "−"

@@ -102,7 +102,8 @@ struct TodayPaymentsSection: View {
     }
 
     private func detail(_ payment: Payment) -> String {
-        [store.categoryName(payment.category), store.card(id: payment.cardID)?.name]
+        let category = store.categoryName(payment.category)
+        return [category == store.displayTitle(for: payment) ? nil : category, store.card(id: payment.cardID)?.name]
             .compactMap(\.self)
             .joined(separator: " · ")
     }

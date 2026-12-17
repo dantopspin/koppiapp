@@ -362,14 +362,18 @@ final class AddPaymentModel {
         case left(Int)
         case over(Int)
         case countsOn(Date)
+        /// Dated before today, so today's spending doesn't include it.
+        case recorded(Date)
+        /// An edit that moves what is left today.
+        case changed(from: Int, to: Int)
         /// `converted` is set when the amount is typed in another currency.
         case leftAfter(Int, converted: Money?)
         case overAfter(Int, converted: Money?)
     }
 
-    /// Hidden while editing and for bill payments, which don't come out of today.
+    /// Hidden for bill payments, which don't come out of today.
     func meter(in store: MoneyStore) -> Meter? {
-        guard !needsCurrencyReview, !isEditing, billID == nil else { return nil }
+        guard !needsCurrencyReview, billID == nil else { return nil }
         if kind == .moneyIn {
             guard !input.isEmpty, let card = cardID.flatMap({ store.card(id: $0) }) else { return .moneyIn }
             return .goesTo(cardName: card.name)
@@ -378,10 +382,13 @@ final class AddPaymentModel {
 
         guard let allowance = store.availableAllowance else { return nil }
         let remaining = allowance.remainingToday
+        if let original { return editMeter(of: original, remaining: remaining, in: store) }
         if input.isEmpty {
             return remaining >= 0 ? .left(remaining) : .over(0.subtractingClamped(remaining))
         }
-        guard store.calendar.isDate(date, inSameDayAs: store.now) else { return .countsOn(date) }
+        guard store.calendar.isDate(date, inSameDayAs: store.now) else {
+            return date > store.now ? .countsOn(date) : .recorded(date)
+        }
         let typed = Money(minorUnits: input.minorUnits, currencyCode: currencyCode(in: store))
         guard let inPlan = store.toPlanCurrency(typed) else { return nil }
         let converted = typed.currencyCode == store.currencyCode ? nil : inPlan
@@ -389,6 +396,23 @@ final class AddPaymentModel {
         return left >= 0
             ? .leftAfter(left, converted: converted)
             : .overAfter(0.subtractingClamped(left), converted: converted)
+    }
+
+    /// Today's number already holds the saved payment: take that out, put the edit in.
+    private func editMeter(of original: Payment, remaining: Int, in store: MoneyStore) -> Meter? {
+        func todays(_ money: Money, on day: Date, from card: Card.ID?) -> Int? {
+            guard store.calendar.isDate(day, inSameDayAs: store.now),
+                  card.flatMap({ store.card(id: $0) })?.skipsDailyNumber != true else { return 0 }
+            return store.toPlanCurrency(money)?.minorUnits
+        }
+        let typed = Money(minorUnits: input.minorUnits, currencyCode: currencyCode(in: store))
+        guard let before = original.kind == .moneyOut
+                  ? todays(original.amount, on: original.date, from: original.cardID) : 0,
+              let after = todays(typed, on: date, from: cardID) else { return nil }
+        let left = remaining.addingClamped(before).subtractingClamped(after)
+        if left < 0 { return .overAfter(0.subtractingClamped(left), converted: nil) }
+        if left == remaining { return .left(left) }
+        return remaining >= 0 ? .changed(from: remaining, to: left) : .leftAfter(left, converted: nil)
     }
 
     func makePayment(currencyCode: String, destinationCurrency: String? = nil) -> Payment? {

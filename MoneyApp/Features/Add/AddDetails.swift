@@ -232,5 +232,7 @@ struct AddCalendarSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.height(480)])
         .presentationDragIndicator(.visible)
+        // Solid: the default glass lets the keypad and chips show through the days.
+        .presentationBackground(KoppiColor.background)
     }
 }

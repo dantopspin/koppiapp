@@ -245,7 +245,8 @@ struct AddPaymentView: View {
     /// What has been typed, keeping a trailing point or zero as it was typed.
     private func typed(_ code: String) -> String {
         let input = model.input
-        if input.isCalculating || input.text.isEmpty {
+        // A loaded amount shows as money ($2.50); a typed one as typed ($2.5).
+        if input.isCalculating || input.text.isEmpty || model.keyTicks == 0 {
             let money = Money(minorUnits: input.minorUnits, currencyCode: code)
             return money.shown(main: store.currencyCode, tidy: true)
         }
@@ -348,6 +349,10 @@ struct AddPaymentView: View {
         case .overAfter(let n, _): return ("\(money(n)) over today's money", red)
         case .countsOn(let date):
             return ("Counts on \(date.formatted(.dateTime.day().month(.abbreviated)))", KoppiColor.secondary)
+        case .recorded(let date):
+            return ("Recorded on \(date.formatted(.dateTime.day().month(.abbreviated)))", KoppiColor.secondary)
+        case .changed(let before, let after):
+            return ("Left today \(money(before)) → \(money(after))", KoppiColor.ink)
         case .goesTo(let name): return ("Goes to \(name)", KoppiColor.secondary)
         case .moneyIn: return ("Money in", KoppiColor.secondary)
         case nil: return (" ", KoppiColor.secondary)
@@ -430,10 +435,16 @@ struct AddPaymentView: View {
     // MARK: Save
 
     private var saveButton: some View {
-        let ready = model.canSave && (model.kind != .move || model.destinationCardID != nil)
+        let valid = model.canSave && (model.kind != .move || model.destinationCardID != nil)
+        let unchanged = valid && editing != nil && !model.hasMeaningfulDraft
+        let ready = valid && !unchanged
         let code = model.currencyCode(in: store)
         let title: String
-        if ready {
+        if unchanged {
+            title = "No changes yet"
+        } else if ready && editing != nil {
+            title = "Save changes"
+        } else if ready {
             let verb = model.kind == .move ? "Move" : "Save"
             title = "\(verb) \(Money(minorUnits: model.input.minorUnits, currencyCode: code).shown(main: store.currencyCode))"
         } else {

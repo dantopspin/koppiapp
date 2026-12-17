@@ -278,7 +278,7 @@ struct EditCardView: View {
                 } else {
                     HStack(spacing: Space.xs) {
                         Text(verbatim: symbol).foregroundStyle(KoppiColor.secondary)
-                        TextField(model.changingCurrency ? "New balance" : "0", text: $balanceText)
+                        TextField(model.changingCurrency && !isNew ? "New balance" : "0", text: $balanceText)
                             // The decimal pad has no minus, which an overdrawn card needs.
                             .keyboardType((recorded?.minorUnits ?? 0) < 0 ? .numbersAndPunctuation : .decimalPad)
                             .multilineTextAlignment(.trailing)

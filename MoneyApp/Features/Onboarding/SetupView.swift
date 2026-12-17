@@ -97,7 +97,10 @@ struct SetupView: View {
                     // Its own style, so the system doesn't fade the words out.
                     .buttonStyle(Unfaded())
                     .disabled(!ready)
-                    Button(action: done) {
+                    Button {
+                        store.adoptCardCurrency()
+                        done()
+                    } label: {
                         Text("Set up later")
                             .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
                             .foregroundStyle(KoppiColor.secondary)
@@ -165,6 +168,7 @@ struct SetupView: View {
 
     private func start() {
         guard let payday else { return }
+        store.adoptCardCurrency()
         store.updatePlan(payday: payday, rhythm: rhythm)
         done()
     }

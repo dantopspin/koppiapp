@@ -54,6 +54,8 @@ enum LockCover {
         cover.windowLevel = .alert + 1
         cover.rootViewController = UIHostingController(rootView: LockScreen())
         cover.makeKeyAndVisible()
+        // Drawn before iOS takes its picture of the app.
+        cover.layoutIfNeeded()
         window = cover
     }
 }

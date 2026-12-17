@@ -22,8 +22,16 @@ struct RootTabView: View {
         .preferredColorScheme(appearance.scheme)
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { AppLock.shared.background() }
-            guard phase == .active else { return }
+            // Cover now, not on the next redraw: SwiftUI holds that back until the
+            // app returns, which left money readable. `.inactive` hides it from the
+            // app switcher too.
+            guard phase == .active else {
+                let lock = AppLock.shared
+                LockCover.show(lock.isLocked || (lock.isEnabled && !lock.isBusy))
+                return
+            }
             AppLock.shared.foreground()
+            LockCover.show(AppLock.shared.isLocked)
             Task { await AppLock.shared.automaticUnlock() }
             store.refreshLiveClock(force: true)
             Task {
@@ -32,12 +40,12 @@ struct RootTabView: View {
             }
         }
         .onChange(of: AppLock.shared.isLocked) { _, locked in LockCover.show(locked) }
-        .task {
+        .onAppear {
             // There's no onboarding screen yet: the app opens straight to Today.
             AppLock.shared.updateOnboarding(true)
             LockCover.show(AppLock.shared.isLocked)
-            await AppLock.shared.automaticUnlock()
         }
+        .task { await AppLock.shared.automaticUnlock() }
     }
 }
 

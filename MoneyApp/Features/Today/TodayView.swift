@@ -44,15 +44,19 @@ struct TodayView: View {
             }
             .sheet(isPresented: $adding) { AddPaymentView(currencyCode: store.currencyCode) }
             .sheet(item: $sheet) { item in
-                NavigationStack {
-                    NotBuiltYet(title: item.rawValue)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Close", systemImage: "xmark") { sheet = nil }
+                if item == .checkList {
+                    CheckListView()
+                } else {
+                    NavigationStack {
+                        NotBuiltYet(title: item.rawValue)
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) {
+                                    Button("Close", systemImage: "xmark") { sheet = nil }
+                                }
                             }
-                        }
+                    }
+                    .presentationDetents([.medium])
                 }
-                .presentationDetents([.medium])
             }
         }
     }

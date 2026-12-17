@@ -16,10 +16,20 @@ struct AddPaymentView: View {
     /// working it out again would count the amount twice while the sheet closes.
     @State private var leaving: (text: String, color: Color)?
     private let editing: Payment?
+    /// Set when this is "Fix it" on a caught payment: saving keeps it.
+    private let capture: CheckItem?
+    @State private var generation: UUID?
 
     init(editing: Payment? = nil, currencyCode: String) {
         self.editing = editing
+        capture = nil
         _model = State(initialValue: AddPaymentModel(editing: editing, currencyCode: currencyCode))
+    }
+
+    init(fixing item: CheckItem, currencyCode: String) {
+        editing = item.asPayment
+        capture = item
+        _model = State(initialValue: AddPaymentModel(editing: item.asPayment, currencyCode: currencyCode))
     }
 
     var body: some View {
@@ -46,6 +56,7 @@ struct AddPaymentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .navigationDestination(item: $page) { NotBuiltYet(title: $0) }
+            .onAppear { if generation == nil { generation = store.ledgerGeneration } }
         }
         .interactiveDismissDisabled(model.hasMeaningfulDraft)
         .sheet(isPresented: $showCalendar) { AddCalendarSheet(model: model) }
@@ -144,7 +155,11 @@ struct AddPaymentView: View {
 
     private var moreMenu: some View {
             Menu {
-                if let editing {
+                if let capture {
+                    Button("Delete payment", systemImage: "trash", role: .destructive) {
+                        if store.reject(capture) { dismiss() } else { problem = "Please try again." }
+                    }
+                } else if let editing {
                     Button("Duplicate", systemImage: "plus.square.on.square") { duplicate(editing) }
                     if model.kind == .moneyOut {
                         Button("Split across categories", systemImage: "arrow.triangle.branch") { page = "Split across categories" }
@@ -316,7 +331,7 @@ struct AddPaymentView: View {
             .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
             .frame(height: 20)
         } else {
-            let line = leaving ?? status
+            let line = leaving ?? (capture == nil ? status : (text: "Counts once you keep it", color: KoppiColor.secondary))
             Text(verbatim: line.text)
                 .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(line.color)
@@ -440,12 +455,14 @@ struct AddPaymentView: View {
 
     private var saveButton: some View {
         let valid = model.canSave && (model.kind != .move || model.destinationCardID != nil)
-        let unchanged = valid && editing != nil && !model.hasMeaningfulDraft
+        let unchanged = valid && capture == nil && editing != nil && !model.hasMeaningfulDraft
         let ready = valid && !unchanged
         let code = model.currencyCode(in: store)
         let title: String
         if unchanged {
             title = "No changes yet"
+        } else if ready && capture != nil {
+            title = "Save and keep"
         } else if ready && editing != nil {
             title = "Save changes"
         } else if ready {
@@ -478,7 +495,14 @@ struct AddPaymentView: View {
             return
         }
         let line = status
-        guard store.save(payment) else {
+        let stored: Bool
+        if let capture {
+            stored = store.saveReviewedPayment(payment, original: capture.asPayment,
+                                               ledgerGeneration: generation ?? store.ledgerGeneration)
+        } else {
+            stored = store.save(payment)
+        }
+        guard stored else {
             problem = store.saveProblem.map { String(localized: $0.message) } ?? "Please try again."
             return
         }

@@ -62,8 +62,11 @@ extension MoneyStore {
             bill("Apps", 300, 27, "square.grid.2x2", subscription: true),
         ]
         let checks = [
-            CheckItem(amount: usd(450), merchant: "Coffee Lab", source: .applePay, suggestedCategory: .eatingOut, suggestedCardID: main.id, date: day(0, hour: 9)),
-            CheckItem(amount: usd(1_899), merchant: "Bookshop", source: .bankAlert, suggestedCategory: .shopping, suggestedCardID: main.id, date: day(-1, hour: 18)),
+            CheckItem(amount: usd(620), merchant: "Blue Bottle", source: .applePay, suggestedCategory: .eatingOut, suggestedCardID: main.id, date: day(0, hour: 9)),
+            CheckItem(amount: usd(480), merchant: "Yandex Go", source: .bankAlert, suggestedCategory: .transport, suggestedCardID: main.id, date: day(0, hour: 8)),
+            CheckItem(amount: usd(350), merchant: "Bakery", source: .voice, suggestedCategory: .groceries, suggestedCardID: main.id, date: day(0, hour: 8)),
+            CheckItem(amount: usd(1_840), merchant: "Green Market", source: .photo, suggestedCategory: .groceries, suggestedCardID: main.id, date: day(-1, hour: 19), isMaybeDuplicate: true),
+            CheckItem(amount: usd(1_240), merchant: "Uber", source: .applePay, suggestedCategory: .transport, suggestedCardID: main.id, date: day(-1, hour: 23), needsCardSelection: true),
         ]
         var snapshot = MoneySnapshot(
             cards: [travel, joint, savings, cash, main], payments: payments, bills: bills, plan: plan,

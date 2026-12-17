@@ -1219,6 +1219,29 @@ extension MoneyStore {
                           bulkConfirmableIDs: Set(bulkConfirmableCheckItems.map(\.id)))
     }
 
+    /// Keep a capture that didn't say which card paid, on the one the user chose.
+    @discardableResult
+    func confirm(_ item: CheckItem, on cardID: Card.ID) -> Bool {
+        guard !isWriteBlocked, let index = checkItems.firstIndex(of: item) else { return false }
+        var chosen = item
+        chosen.suggestedCardID = cardID
+        chosen.needsCardSelection = false
+        checkItems[index] = chosen
+        if confirm(chosen) { return true }
+        if let current = checkItems.firstIndex(of: chosen) { checkItems[current] = item }
+        return false
+    }
+
+    /// Something that looks like this capture is already saved or waiting.
+    func mayAlreadyBeRecorded(_ item: CheckItem) -> Bool {
+        if item.isMaybeDuplicate || !recordedCaptureCandidates(item).isEmpty { return true }
+        func matches(_ cardID: Card.ID, _ amount: Money, _ date: Date) -> Bool {
+            cardID == item.suggestedCardID && amount == item.amount && calendar.isDate(date, inSameDayAs: item.date)
+        }
+        return payments.contains { $0.kind == .moneyOut && matches($0.cardID, $0.amount, $0.date) }
+            || checkItems.contains { $0.id != item.id && matches($0.suggestedCardID, $0.amount, $0.date) }
+    }
+
     /// Side-effect-free eligibility shared by the button and the actual mutation.
     var bulkConfirmableCheckItems: [CheckItem] {
         guard !isWriteBlocked else { return [] }

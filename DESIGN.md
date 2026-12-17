@@ -47,3 +47,7 @@ Read this before building or changing UI.
     Why: a finance app should feel predictable.
 23. Haptics on important actions.
 24. The privacy eye is tap-only: small, visible, hard to hit by accident. Hidden means amounts are hidden everywhere.
+
+## History
+25. Tapping a day in the strip scrolls the list to it. The highlight follows scrolling only if it's smooth on a real iPhone. Keep `List` and its swipe actions.
+    Why: keeps Apple's swipe to delete and edit.

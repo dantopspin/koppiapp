@@ -52,7 +52,7 @@ final class MoneyStore {
     var payments: [Payment] { didSet { paymentsRevision &+= 1; revision &+= 1; persistenceRevision &+= 1 } }
     var bills: [Bill] { didSet { billsRevision &+= 1; revision &+= 1; persistenceRevision &+= 1 } }
     var plan: SpendingPlan { didSet { planRevision &+= 1; revision &+= 1; persistenceRevision &+= 1 } }
-    var checkItems: [CheckItem] { didSet { persistenceRevision &+= 1 } }
+    var checkItems: [CheckItem] { didSet { persistenceRevision &+= 1; KoppiPulse.checkListChanged(in: self) } }
     var debts: [Debt] { didSet { debtsRevision &+= 1; persistenceRevision &+= 1 } }
     var things: [OwnedThing] { didSet { thingsRevision &+= 1; persistenceRevision &+= 1 } }
     var netWorthHistory: [NetWorthObservation] { didSet { persistenceRevision &+= 1; revision &+= 1 } }

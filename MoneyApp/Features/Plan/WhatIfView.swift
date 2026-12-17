@@ -67,17 +67,24 @@ struct WhatIfView: View {
                 .foregroundStyle(KoppiColor.secondary)
             HStack(spacing: 0) {
                 if leads { Text(verbatim: symbol) }
-                TextField("0", text: $typed)
-                    .keyboardType(.decimalPad)
-                    .focused($typing)
-                    .fixedSize()
-                    .groupedAmount($typed, currencyCode: currency)
-                    .accessibilityLabel(Text("Amount"))
+                // The box takes its width from the same figure set as plain text. No
+                // scale factor here: a text field answers it by shrinking what's typed.
+                Text(verbatim: typed.isEmpty ? "0" : typed)
+                    .hidden()
+                    .padding(.trailing, Space.xs)
+                    .overlay {
+                        TextField("0", text: $typed)
+                            .keyboardType(.decimalPad)
+                            .focused($typing)
+                            .groupedAmount($typed, currencyCode: currency)
+                            .accessibilityLabel(Text("Amount"))
+                    }
                 if !leads { Text(verbatim: " " + symbol) }
             }
-            .font(.medeo(40, weight: .semibold, relativeTo: .largeTitle))
+            // Long figures step down in size rather than run off the sheet.
+            .font(.medeo(typed.count <= 10 ? 48 : max(24, 480 / CGFloat(typed.count)),
+                         weight: .semibold, relativeTo: .largeTitle))
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture { typing = true }
@@ -97,7 +104,7 @@ struct WhatIfView: View {
             Hairline(color: KoppiColor.rowLine).padding(.vertical, Space.m)
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 amount(abs(today - spend))
-                    .font(.medeo(48, weight: .semibold, relativeTo: .largeTitle))
+                    .font(.medeo(40, weight: .semibold, relativeTo: .largeTitle))
                     .contentTransition(.numericText())
                 Text(today - spend < 0 ? LocalizedStringKey("over today") : "left today")
                     .font(.medeo(17))
@@ -108,6 +115,7 @@ struct WhatIfView: View {
             amount(abs(today), prefix: today < 0 ? "was −" : "was ")
                 .font(.medeo(13, relativeTo: .footnote))
                 .foregroundStyle(KoppiColor.secondary)
+                .opacity(spend == 0 ? 0 : 1)
 
             VStack(spacing: 0) {
                 if days > 1 {
@@ -140,13 +148,13 @@ struct WhatIfView: View {
             } label: {
                 Text("Add as payment")
                     .font(.medeo(16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(spend == 0 ? KoppiColor.secondary : Color.white)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(KoppiColor.violet, in: Capsule())
+                    .background(spend == 0 ? Color(light: 0xF4F4F5, dark: 0x1C1C1E) : KoppiColor.violet,
+                                in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(spend == 0)
-            .opacity(spend == 0 ? 0.4 : 1)
             Text("Nothing is saved.")
                 .font(.medeo(13, relativeTo: .footnote))
                 .foregroundStyle(KoppiColor.secondary)

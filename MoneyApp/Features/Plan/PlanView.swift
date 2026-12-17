@@ -155,8 +155,8 @@ struct PlanView: View {
         }
     }
 
-    private func tool(_ title: String, _ symbol: String, divided: Bool = true,
-                      @ViewBuilder value: () -> some View) -> some View {
+    private func tool<Value: View>(_ title: String, _ symbol: String, divided: Bool = true,
+                                   @ViewBuilder value: () -> Value) -> some View {
         Button { page = title } label: {
             HStack(spacing: Space.m) {
                 Image(systemName: symbol)

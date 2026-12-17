@@ -65,6 +65,7 @@ struct HistoryView: View {
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
             .modifier(SoftScrollEdges())
+            .overlay { TopFade().allowsHitTesting(false) }
             .safeAreaInset(edge: .bottom) { UndoBanner() }
             .sensoryFeedback(.warning, trigger: deleted)
             .navigationTitle("History")

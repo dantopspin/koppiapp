@@ -9,13 +9,6 @@ struct MoneyApp: App {
     @State private var store = MoneyStore.shared
     #endif
 
-    init() {
-        // The calendar that pops up from a date field doesn't take SwiftUI's
-        // tint, so it is set on the UIKit views. Calendars only, nothing else.
-        UIDatePicker.appearance().tintColor = UIColor(KoppiColor.violet)
-        UICalendarView.appearance().tintColor = UIColor(KoppiColor.violet)
-    }
-
     var body: some Scene {
         WindowGroup {
             RootTabView()

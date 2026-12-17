@@ -40,7 +40,7 @@ struct TodayView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .navigationDestination(isPresented: $showSettings) {
-                NotBuiltYet(title: "Settings")
+                SettingsView()
             }
             .sheet(isPresented: $adding) { AddPaymentView(currencyCode: store.currencyCode) }
             .sheet(item: $sheet) { item in

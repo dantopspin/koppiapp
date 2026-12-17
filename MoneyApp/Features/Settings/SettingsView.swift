@@ -1,0 +1,473 @@
+import StoreKit
+import SwiftUI
+import UIKit
+
+/// Settings, from the approved board. Rows whose screen isn't built say so.
+struct SettingsView: View {
+    @Environment(MoneyStore.self) private var store
+    @Environment(\.requestReview) private var requestReview
+    @Environment(\.openURL) private var openURL
+    @AppStorage("profile.name") private var name = ""
+    @AppStorage("profile.joined") private var joined = 0.0
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
+    @AppStorage(Haptics.key) private var haptics = true
+    @AppStorage(Reminders.billsKey) private var bills = true
+    @AppStorage(Reminders.morningKey) private var morning = true
+    @AppStorage(Reminders.limitsKey) private var limits = false
+    @AppStorage("today.maskBalances") private var hidden = false
+    @State private var purchases = PurchaseManager()
+    @State private var notificationsAllowed = false
+    @State private var editing: Card?
+    @State private var adding: Card?
+    @State private var renaming = false
+    @State private var nameDraft = ""
+    @State private var confirmErase = false
+    @State private var proNeeded = false
+    @State private var eraseProblem: String?
+
+    private var lock: AppLock { .shared }
+
+    private var isPro: Bool {
+        #if DEBUG
+        true // So adding cards can be tried before the paywall exists.
+        #else
+        purchases.isPro
+        #endif
+    }
+
+    var body: some View {
+        List {
+            profile
+            Section {
+                NavigationLink {
+                    CurrencyRates()
+                } label: {
+                    LabeledContent { Text(verbatim: store.currencyCode) } label: {
+                        Text("Currency").font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                    }
+                }
+                .modifier(Grouped())
+            }
+            cards
+            Section {
+                unbuilt("Apple Pay capture", "wave.3.right.circle")
+            }
+            preferences
+            reminders
+            financial
+            Section("Transaction capture") {
+                unbuilt("Bank alerts", "building.columns")
+                unbuilt("Transaction rules", "wand.and.stars")
+            }
+            privacy
+            Section("Membership") {
+                LabeledContent { Text(isPro ? "Active" : "Free") } label: { row("Koppi Pro", "star") }
+                    .modifier(Grouped())
+            }
+            data
+            about
+            Section("Danger zone") {
+                Button("Delete all data", role: .destructive) { confirmErase = true }
+                    .modifier(Grouped())
+                    .confirmationDialog("Delete all data?", isPresented: $confirmErase, titleVisibility: .visible) {
+                        Button("Delete everything", role: .destructive, action: erase)
+                    } message: {
+                        Text("This removes your financial records from this iPhone. It can't be undone.")
+                    }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(KoppiColor.background)
+        .font(.medeo(15, relativeTo: .subheadline))
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar(.hidden, for: .tabBar)
+        .sheet(item: $editing) { card in
+            EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
+        }
+        .sheet(item: $adding) { card in
+            EditCardView(card: card, balance: nil, defaultCurrency: store.currencyCode, isNew: true)
+        }
+        .alert("Your name", isPresented: $renaming) {
+            TextField("Name", text: $nameDraft)
+            Button("Save") { name = nameDraft.trimmingCharacters(in: .whitespaces) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Koppi Pro", isPresented: $proNeeded) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("More than two cards needs Pro. The paywall isn't built yet.")
+        }
+        .alert("Couldn't delete", isPresented: Binding(get: { eraseProblem != nil }, set: { if !$0 { eraseProblem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: eraseProblem ?? "")
+        }
+        .task {
+            if joined == 0 { joined = Date.now.timeIntervalSinceReferenceDate }
+            notificationsAllowed = await Reminders.isAllowed()
+            await purchases.refreshEntitlements()
+        }
+    }
+
+    // MARK: Sections
+
+    private var profile: some View {
+        Section {
+            Button {
+                nameDraft = name
+                renaming = true
+            } label: {
+                HStack(spacing: Space.m) {
+                    Text(verbatim: String(name.first ?? "K").uppercased())
+                        .font(.medeo(28, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 64, height: 64)
+                        .background(KoppiColor.violet, in: Circle())
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(verbatim: name.isEmpty ? "Add your name" : name)
+                            .font(.medeo(22, weight: .semibold, relativeTo: .title2))
+                        Text("Joined \(Date(timeIntervalSinceReferenceDate: joined), format: .dateTime.month(.abbreviated).year())")
+                            .font(.medeo(13, relativeTo: .footnote))
+                            .foregroundStyle(KoppiColor.secondary)
+                    }
+                    Spacer()
+                    Text(isPro ? "Pro" : "Free")
+                        .font(.medeo(11, weight: .bold, relativeTo: .caption2))
+                        .padding(.horizontal, Space.s)
+                        .frame(height: 24)
+                        .background(KoppiColor.violet.opacity(0.22), in: Capsule())
+                }
+                .foregroundStyle(KoppiColor.ink)
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        }
+    }
+
+    private var cards: some View {
+        Section {
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.s) {
+                    ForEach(store.activeCards) { card in
+                        Button { editing = card } label: { SettingsCard(card: card) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, Space.xl)
+                .padding(.vertical, Space.xs)
+            }
+            .scrollIndicators(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: -Space.xl, bottom: 0, trailing: -Space.xl))
+            if !store.archivedCards.isEmpty {
+                NavigationLink {
+                    ArchivedCards()
+                } label: {
+                    LabeledContent { Text(verbatim: "\(store.archivedCards.count)") } label: { row("Archived cards", "archivebox") }
+                }
+                .modifier(Grouped())
+            }
+        } header: {
+            HStack {
+                Text("Cards")
+                Spacer()
+                Button(isPro || store.cards.count < 2 ? "Add card" : "Card · Pro", systemImage: "plus") {
+                    if isPro || store.cards.count < 2 {
+                        adding = Card(name: "", currencyCode: store.currencyCode, tint: .ocean, openingBalance: 0)
+                    } else {
+                        proNeeded = true
+                    }
+                }
+                .font(.subheadline.weight(.medium))
+                .textCase(nil)
+            }
+        } footer: {
+            Text("Tap a card to rename it, change its colour or currency.")
+        }
+    }
+
+    private var preferences: some View {
+        Section {
+            Picker(selection: $appearance) {
+                ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+            } label: {
+                row("Appearance", "circle.lefthalf.filled")
+            }
+            .pickerStyle(.menu)
+            .modifier(Grouped())
+            Toggle(isOn: $haptics) { row("Haptics", "iphone.radiowaves.left.and.right") }
+                .modifier(Grouped())
+            // iOS owns the per-app language, so this opens Koppi's page in Settings.
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            } label: {
+                LabeledContent {
+                    Text(verbatim: languageName)
+                } label: {
+                    row("Language", "globe")
+                }
+            }
+            .foregroundStyle(KoppiColor.ink)
+            .modifier(Grouped())
+            unbuilt("Voice language", "mic")
+        } header: {
+            Text("Preferences")
+        } footer: {
+            Text("Changing language doesn't change your currency or number format.")
+        }
+    }
+
+    private var languageName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale.current.localizedString(forLanguageCode: code)?.capitalized ?? code
+    }
+
+    private var reminders: some View {
+        Section {
+            reminder("Bills due tomorrow", "calendar.badge.exclamationmark", $bills)
+            reminder("Morning number", "sun.max", $morning)
+            reminder("Spending limit alerts", "gauge.with.dots.needle.67percent", $limits)
+        } header: {
+            Text("Reminders")
+        } footer: {
+            Text("Limit alerts fire at 80% and 100% of a category limit. If a switch won't stay on, allow notifications for Koppi in iOS Settings.")
+        }
+    }
+
+    /// Off until iOS allows notifications, whatever was saved.
+    private func reminder(_ title: LocalizedStringKey, _ icon: String, _ saved: Binding<Bool>) -> some View {
+        Toggle(isOn: Binding(
+            get: { notificationsAllowed && saved.wrappedValue },
+            set: { on in
+                saved.wrappedValue = on
+                Task {
+                    if on { notificationsAllowed = await Reminders.requestPermission() }
+                    await Reminders.reschedule(for: store)
+                }
+            }
+        )) { row(title, icon) }
+        .modifier(Grouped())
+    }
+
+    private var financial: some View {
+        Section("Financial settings") {
+            unbuilt("Edit plan", "slider.horizontal.3")
+            unbuilt("This cycle", "arrow.triangle.2.circlepath")
+            unbuilt("Categories", "square.grid.2x2")
+            NavigationLink {
+                CurrencyRates()
+            } label: {
+                row("Currency & exchange rates", "dollarsign.arrow.circlepath")
+            }
+            .modifier(Grouped())
+        }
+    }
+
+    private var privacy: some View {
+        Section {
+            Toggle(isOn: Binding(
+                get: { lock.isEnabled },
+                set: { on in Task { await lock.setEnabled(on) } }
+            )) { row("App lock", "faceid") }
+            .disabled(lock.isBusy)
+            .modifier(Grouped())
+            Toggle(isOn: $hidden) { row("Hide balances", "eye.slash") }
+                .modifier(Grouped())
+        } header: {
+            Text("Privacy & security")
+        } footer: {
+            Text("App lock asks for Face ID, Touch ID or your passcode when opening Koppi. Widgets and Shortcuts are not locked.")
+        }
+    }
+
+    private var data: some View {
+        Section("Data management") {
+            ShareLink(item: PaymentsCSVFile(payments: store.payments, cards: store.cards, customCategories: store.customCategories),
+                      preview: SharePreview("Koppi payments")) {
+                row("Export CSV", "square.and.arrow.up")
+            }
+            .foregroundStyle(KoppiColor.ink)
+            .modifier(Grouped())
+            unbuilt("Import", "square.and.arrow.down")
+            unbuilt("Local backup & restore", "externaldrive")
+        }
+    }
+
+    private var about: some View {
+        Section("Help & about") {
+            unbuilt("Show tutorials again", "sparkles")
+            unbuilt("How Koppi works", "questionmark.circle")
+            Button { requestReview() } label: { row("Rate Koppi", "heart") }
+                .foregroundStyle(KoppiColor.ink)
+                .modifier(Grouped())
+            link("Privacy Policy", "hand.raised", LegalLinks.privacy)
+            link("Terms of Use", "doc.text", LegalLinks.terms)
+            link("Help & support", "envelope", LegalLinks.support)
+        }
+    }
+
+    // MARK: Rows
+
+    private func row(_ title: LocalizedStringKey, _ icon: String) -> some View {
+        Label {
+            Text(title).font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+        } icon: {
+            Image(systemName: icon).foregroundStyle(KoppiColor.accent)
+        }
+    }
+
+    private func unbuilt(_ title: String, _ icon: String) -> some View {
+        NavigationLink {
+            NotBuiltYet(title: title)
+        } label: {
+            row(LocalizedStringKey(title), icon)
+        }
+        .modifier(Grouped())
+    }
+
+    private func link(_ title: LocalizedStringKey, _ icon: String, _ url: URL) -> some View {
+        Link(destination: url) { row(title, icon) }
+            .foregroundStyle(KoppiColor.ink)
+            .modifier(Grouped())
+    }
+
+    private func erase() {
+        do {
+            try store.deleteAll(appLock: .shared)
+        } catch {
+            eraseProblem = error.localizedDescription
+        }
+    }
+}
+
+/// The grouped-row look: #f8f8f9 and 52pt tall.
+private struct Grouped: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(minHeight: 36)
+            .listRowBackground(Color(light: 0xF8F8F9, dark: 0x1C1C1E))
+    }
+}
+
+private struct SettingsCard: View {
+    let card: Card
+    @Environment(MoneyStore.self) private var store
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                CardSymbol(symbol: card.symbol)
+                Text(verbatim: card.name).font(.medeo(17, weight: .semibold))
+                if let lastFour = card.lastFour {
+                    Text(verbatim: "•• \(lastFour)").font(.medeo(13, relativeTo: .footnote))
+                }
+            }
+            Spacer(minLength: 0)
+            Group {
+                if let balance = store.availableBalance(of: card) {
+                    Amount(balance)
+                } else {
+                    Text("Set balance")
+                }
+            }
+            .font(.medeo(28, weight: .semibold, relativeTo: .title))
+            .tracking(-0.5)
+            Spacer(minLength: 0)
+            Text(card.isSpendable ? "In your daily number" : "Not counted")
+                .font(.medeo(13, relativeTo: .footnote))
+        }
+        .lineLimit(1)
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.m)
+        .frame(minWidth: 200, minHeight: 120, alignment: .leading)
+        .foregroundStyle(card.tint.foreground)
+        .background {
+            shape.fill(card.tint.fill)
+                .overlay(CardPattern(pattern: card.pattern, color: card.tint.foreground).clipShape(shape))
+        }
+    }
+}
+
+private struct ArchivedCards: View {
+    @Environment(MoneyStore.self) private var store
+    @State private var failed = false
+
+    var body: some View {
+        List(store.archivedCards) { card in
+            HStack(spacing: Space.m) {
+                RoundedRectangle(cornerRadius: 5).fill(card.tint.fill).frame(width: 32, height: 22)
+                Text(verbatim: card.name)
+                Spacer()
+                Button("Restore") {
+                    if !store.restoreCard(id: card.id) { failed = true }
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(KoppiColor.accent)
+            }
+            .font(.medeo(17))
+        }
+        .overlay {
+            if store.archivedCards.isEmpty {
+                ContentUnavailableView("No archived cards", systemImage: "archivebox")
+            }
+        }
+        .navigationTitle("Archived cards")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Couldn't restore", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+private struct CurrencyRates: View {
+    @Environment(MoneyStore.self) private var store
+    @State private var updating = false
+    @State private var failed = false
+
+    private let shown = ["USD", "EUR", "CNY", "KZT", "RUB"]
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Main currency", value: store.currencyCode)
+            } footer: {
+                Text("Totals are converted at these rates. Card balances stay in their own currency. Changing the main currency isn't built yet.")
+            }
+            Section("Exchange rates") {
+                if let rates = store.rates {
+                    ForEach(shown.filter { $0 != store.currencyCode }, id: \.self) { code in
+                        if let rate = rates.rate(from: store.currencyCode, to: code) {
+                            LabeledContent("1 \(store.currencyCode) → \(code)",
+                                           value: rate.formatted(.number.precision(.significantDigits(4))))
+                        }
+                    }
+                    LabeledContent("Updated", value: rates.updatedAt.formatted(date: .abbreviated, time: .shortened))
+                } else {
+                    Text("No rates yet.")
+                }
+                Button(updating ? "Updating…" : "Update rates now") {
+                    updating = true
+                    Task {
+                        failed = !(await store.refreshRates(force: true))
+                        updating = false
+                    }
+                }
+                .disabled(updating)
+                if failed {
+                    Text("Couldn't update. Check your connection.").foregroundStyle(KoppiColor.secondary)
+                }
+                Link("Rates by Exchange Rate API", destination: URL(string: "https://www.exchangerate-api.com")!)
+                    .font(.footnote)
+            }
+        }
+        .font(.medeo(15, relativeTo: .subheadline))
+        .navigationTitle("Currency")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

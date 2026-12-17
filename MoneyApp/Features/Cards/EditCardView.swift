@@ -16,9 +16,11 @@ struct EditCardView: View {
     @State private var problem: String?
     @State private var saved = 0
     private let card: Card
+    private let isNew: Bool
 
-    init(card: Card, balance: Money?, defaultCurrency: String) {
+    init(card: Card, balance: Money?, defaultCurrency: String, isNew: Bool = false) {
         self.card = card
+        self.isNew = isNew
         self.recorded = balance
         _model = State(initialValue: CardEditorModel(card: card, defaultCurrency: defaultCurrency))
         let text = balance.map { Self.plain($0.decimalValue, digits: $0.fractionDigits) } ?? ""
@@ -39,7 +41,7 @@ struct EditCardView: View {
                     .pickerStyle(.segmented)
                     choices.frame(height: 104, alignment: .top)
                     fields
-                    actions
+                    if !isNew { actions }
                 }
                 .padding(.horizontal, Space.xl)
                 .padding(.vertical, Space.s)
@@ -47,7 +49,7 @@ struct EditCardView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
-            .navigationTitle("Edit card")
+            .navigationTitle(isNew ? "New card" : "Edit card")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -65,14 +67,14 @@ struct EditCardView: View {
         .presentationDragIndicator(.visible)
         // Nothing is converted, so a new currency needs its balance typed again.
         .onChange(of: model.currencyCode) {
-            balanceText = model.changingCurrency ? "" : startingBalanceText
+            if !isNew { balanceText = model.changingCurrency ? "" : startingBalanceText }
         }
         .alert("Couldn't save", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(verbatim: problem ?? "")
         }
-        .sensoryFeedback(.success, trigger: saved)
+        .haptic(.success, trigger: saved)
     }
 
     // MARK: The card as it will look
@@ -82,7 +84,7 @@ struct EditCardView: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Space.s) {
                 CardSymbol(symbol: model.symbol, size: 17)
-                Text(verbatim: model.trimmedName.isEmpty ? card.name : model.trimmedName)
+                Text(verbatim: model.trimmedName.isEmpty ? (isNew ? "Card name" : card.name) : model.trimmedName)
                     .font(.medeo(17, weight: .semibold))
                 if model.lastFour.count == 4 {
                     Text(verbatim: "•• \(model.lastFour)").font(.medeo(13, relativeTo: .footnote))
@@ -92,7 +94,7 @@ struct EditCardView: View {
             .lineLimit(1)
             .frame(height: 20)
             Group {
-                if let shown = typedBalance ?? (model.changingCurrency ? nil : recorded) {
+                if let shown = typedBalance ?? (model.changingCurrency || isNew ? nil : recorded) {
                     Amount(shown)
                 } else {
                     Text("Set balance")
@@ -279,11 +281,11 @@ struct EditCardView: View {
                             .keyboardType((recorded?.minorUnits ?? 0) < 0 ? .numbersAndPunctuation : .decimalPad)
                             .multilineTextAlignment(.trailing)
                             .fixedSize()
-                            .disabled(recorded == nil)
+                            .disabled(recorded == nil && !isNew)
                     }
                 }
             }
-            if model.changingCurrency {
+            if model.changingCurrency && !isNew {
                 note("Not converted. Enter the balance in \(currencyCode).")
                     .padding(.bottom, Space.m)
             }
@@ -407,7 +409,30 @@ struct EditCardView: View {
             && (!model.changingCurrency || typedBalance != nil)
     }
 
+    private func add() {
+        model.openingBalance = typedBalance?.decimalValue
+        guard model.canSave || balanceText.isEmpty else {
+            problem = "\(currencyCode) can't hold that amount. Check the balance."
+            return
+        }
+        let next = model.makeCard()
+        Task {
+            do {
+                #if DEBUG
+                try await store.saveCardWithEntitlement(next, lookup: { true })
+                #else
+                try await store.saveCardWithEntitlement(next)
+                #endif
+                saved += 1
+                dismiss()
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+    }
+
     private func save() {
+        if isNew { return add() }
         // A new currency restates the opening balance. Otherwise the balance is
         // corrected on today's date, after the card itself is saved.
         if model.changingCurrency {

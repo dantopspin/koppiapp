@@ -70,7 +70,7 @@ struct HistoryView: View {
             .modifier(SoftScrollEdges())
             .overlay { TopFade().allowsHitTesting(false) }
             .safeAreaInset(edge: .bottom) { UndoBanner() }
-            .sensoryFeedback(.warning, trigger: deleted)
+            .haptic(.warning, trigger: deleted)
             .navigationTitle("History")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)

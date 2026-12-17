@@ -4,6 +4,7 @@ struct RootTabView: View {
     @Environment(MoneyStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = AppTab.today
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
 
     var body: some View {
         TabView(selection: $tab) {
@@ -18,10 +19,24 @@ struct RootTabView: View {
             }
         }
         .tint(KoppiColor.accent)
+        .preferredColorScheme(appearance.scheme)
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { AppLock.shared.background() }
             guard phase == .active else { return }
+            AppLock.shared.foreground()
+            Task { await AppLock.shared.automaticUnlock() }
             store.refreshLiveClock(force: true)
-            Task { await KoppiPulse.refresh(store: store, endExpired: true) }
+            Task {
+                await KoppiPulse.refresh(store: store, endExpired: true)
+                await Reminders.reschedule(for: store)
+            }
+        }
+        .onChange(of: AppLock.shared.isLocked) { _, locked in LockCover.show(locked) }
+        .task {
+            // There's no onboarding screen yet: the app opens straight to Today.
+            AppLock.shared.updateOnboarding(true)
+            LockCover.show(AppLock.shared.isLocked)
+            await AppLock.shared.automaticUnlock()
         }
     }
 }

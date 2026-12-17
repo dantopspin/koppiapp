@@ -54,9 +54,9 @@ struct AddPaymentView: View {
         } message: {
             Text(verbatim: problem ?? "")
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: model.keyTicks)
-        .sensoryFeedback(.error, trigger: model.refusedTicks)
-        .sensoryFeedback(.success, trigger: saved)
+        .haptic(.impact(weight: .light), trigger: model.keyTicks)
+        .haptic(.error, trigger: model.refusedTicks)
+        .haptic(.success, trigger: saved)
         .onAppear {
             model.start(in: store)
             scrolledCard = model.cardID

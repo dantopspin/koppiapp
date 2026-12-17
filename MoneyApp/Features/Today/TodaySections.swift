@@ -38,7 +38,7 @@ struct QuickLogSection: View {
                     }
                 }
             }
-            .sensoryFeedback(.success, trigger: logged)
+            .haptic(.success, trigger: logged)
         }
     }
 

@@ -27,6 +27,7 @@ struct HistoryFilterSheet: View {
                     }
                 }
             }
+            .contentMargins(.top, Space.s, for: .scrollContent)
             .pickerStyle(.menu)
             .tint(KoppiColor.accent)
             .safeAreaInset(edge: .bottom) {
@@ -55,7 +56,9 @@ struct HistoryFilterSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        // Only as tall as its three rows and button, as on the mockup.
+        .presentationDetents([.height(330), .large])
+        .presentationDragIndicator(.visible)
         .onAppear { draft = choices }
     }
 }

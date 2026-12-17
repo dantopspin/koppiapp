@@ -1,12 +1,18 @@
 import SwiftUI
 
-/// A placeholder shell so the engine compiles and its tests have a host.
-/// The real screens replace this.
 @main
 struct MoneyApp: App {
+    #if DEBUG
+    // Debug builds show the mockup's demo numbers. Release uses the real ledger.
+    @State private var store = MoneyStore.designDemo()
+    #else
+    @State private var store = MoneyStore.shared
+    #endif
+
     var body: some Scene {
         WindowGroup {
-            Text(verbatim: "Koppi")
+            RootTabView()
+                .environment(store)
         }
     }
 }

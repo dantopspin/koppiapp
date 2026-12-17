@@ -39,6 +39,10 @@ struct BackupView: View {
                     .disabled(working || store.isWriteBlocked || store.sharing.isActive)
                     .modifier(SettingsRowStyle())
                 Group {
+                    if working {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
                     if let preview {
                         LabeledContent("Created", value: preview.createdAt.formatted(date: .abbreviated, time: .shortened))
                         LabeledContent("Cards", value: "\(preview.cardCount)")
@@ -62,12 +66,6 @@ struct BackupView: View {
                 Text("Restore")
             } footer: {
                 Text("The file is checked before anything changes.")
-            }
-
-            if working {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
             }
         }
         .settingsPage("Backup & restore")
@@ -125,13 +123,20 @@ struct BackupView: View {
     }
 
     private func restore(_ value: LocalBackupPreview) {
-        do {
-            try store.restoreFromBackup(value)
-            preview = nil
-            file = nil
-            restored = true
-        } catch {
-            problem = error.localizedDescription
+        working = true
+        preview = nil
+        Task {
+            // Let the spinner reach the screen before the store starts working.
+            try? await Task.sleep(for: .milliseconds(100))
+            do {
+                try store.restoreFromBackup(value)
+                file = nil
+                restored = true
+            } catch {
+                preview = value
+                problem = error.localizedDescription
+            }
+            working = false
         }
     }
 }

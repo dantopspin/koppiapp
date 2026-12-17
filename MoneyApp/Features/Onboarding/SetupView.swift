@@ -32,17 +32,19 @@ struct SetupView: View {
                         adding = Card(name: "", currencyCode: store.currencyCode, tint: .ocean, openingBalance: 0)
                     }
                 } header: {
-                    Text("Your money")
+                    caption("Your money")
                 } footer: {
-                    Text("Add the bank card or cash you spend from, with its balance.")
+                    caption("Add the bank card or cash you spend from, with its balance.")
                 }
                 .modifier(SettingsRowStyle())
 
-                Section("Payday") {
+                Section {
                     DatePicker("Next payday", selection: $payday, in: tomorrow..., displayedComponents: .date)
                     Picker("Repeats", selection: $rhythm) {
                         ForEach(PayRhythm.allCases) { Text($0.title).tag($0) }
                     }
+                } header: {
+                    caption("Payday")
                 }
                 .modifier(SettingsRowStyle())
             }
@@ -63,12 +65,14 @@ struct SetupView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: Space.xs) {
                     Button(action: start) {
-                        Text("Start")
+                        Text(ready ? "Start" : "Add a card to start")
                             .font(.medeo(16, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(ready ? Color.white : KoppiColor.secondary)
                             .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(ready ? KoppiColor.violet : Color.gray.opacity(0.4), in: Capsule())
+                            .background(ready ? KoppiColor.violet : KoppiColor.tappable, in: Capsule())
                     }
+                    // Its own style, so the system doesn't fade the words out.
+                    .buttonStyle(Unfaded())
                     .disabled(!ready)
                     Button(action: done) {
                         Text("Set up later")
@@ -97,6 +101,12 @@ struct SetupView: View {
         .onChange(of: store.plan.rhythm) { readPlan() }
     }
 
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.medeo(13, relativeTo: .footnote))
+            .foregroundStyle(KoppiColor.secondary)
+    }
+
     private func readPlan() {
         payday = max(store.plan.end, tomorrow)
         rhythm = store.plan.rhythm ?? .monthly
@@ -105,6 +115,12 @@ struct SetupView: View {
     private func start() {
         store.updatePlan(payday: payday, rhythm: rhythm)
         done()
+    }
+}
+
+private struct Unfaded: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 

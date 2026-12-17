@@ -36,8 +36,8 @@ struct ShowcaseView: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, Space.xxl)
             .padding(.top, Space.m)
+            .modifier(Entrance(blur: reduceMotion ? 0 : 14))
             .id(page)
-            .transition(.opacity)
 
             GeometryReader { space in
                 let scale = min(1, space.size.width / 342, space.size.height / 400)
@@ -49,10 +49,8 @@ struct ShowcaseView: View {
                     .dynamicTypeSize(.large)
             }
             .padding(.top, Space.xxl)
+            .modifier(Entrance(x: reduceMotion ? 0 : forward ? 120 : -120))
             .id(page)
-            .transition(reduceMotion ? .opacity : .asymmetric(
-                insertion: .offset(x: forward ? 120 : -120).combined(with: .opacity),
-                removal: .opacity))
 
             dots
             buttons
@@ -102,6 +100,7 @@ struct ShowcaseView: View {
         }
         .frame(height: 16)
         .padding(.vertical, Space.s)
+        .animation(.easeInOut(duration: 0.3), value: page)
         .accessibilityElement()
         .accessibilityLabel("Page \(page + 1) of 4")
     }
@@ -144,7 +143,7 @@ struct ShowcaseView: View {
 
     private func go(_ next: Int) {
         forward = next > page
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.45)) { page = next }
+        page = next
     }
 
     private func turnOnReminders() {
@@ -161,6 +160,23 @@ struct ShowcaseView: View {
         UserDefaults.standard.set(bills, forKey: Reminders.billsKey)
         UserDefaults.standard.set(limits, forKey: Reminders.limitsKey)
         done()
+    }
+}
+
+/// Fades a page in, sliding or unblurring it, each time it is made anew.
+private struct Entrance: ViewModifier {
+    var x: CGFloat = 0
+    var blur: CGFloat = 0
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(x: shown ? 0 : x)
+            .blur(radius: shown ? 0 : blur)
+            .onAppear {
+                withAnimation(.smooth(duration: 0.65)) { shown = true }
+            }
     }
 }
 

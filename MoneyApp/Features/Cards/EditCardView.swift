@@ -213,6 +213,8 @@ struct EditCardView: View {
             line
             row("Name") {
                 TextField("Card name", text: $model.name)
+                    // Bank names are not words to correct.
+                    .autocorrectionDisabled()
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(KoppiColor.secondary)
             }

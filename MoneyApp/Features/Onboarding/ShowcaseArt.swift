@@ -70,15 +70,19 @@ struct ShowcaseNumber: View {
         .background { CaseBackground() }
     }
 
-    /// Three cards that take turns at the front, halfway through the loop.
+    /// Three cards that take turns at the front, halfway through the loop: the
+    /// front card goes to the back and the other two step forward.
     private func stack(_ loop: Double) -> some View {
-        // Depth 0 is the front. Each step moves every card one place round.
         let steps = ramp(loop, 0.50, 0.58) + ramp(loop, 0.64, 0.72) + ramp(loop, 0.78, 0.86)
+        let turns = Int(steps)
+        let part = steps - Double(turns)
         return ZStack(alignment: .top) {
             ForEach(0..<3, id: \.self) { index in
-                let depth = (Double(index) + steps).truncatingRemainder(dividingBy: 3)
-                // The last part of a turn brings the back card forward again.
-                let place = depth > 2 ? 2 * (3 - depth) : depth
+                // 0 is the front, 2 the back.
+                let from = (index + 3 - turns % 3) % 3
+                let place = from == 0 ? 2 * part : Double(from) - part
+                // The leaving card drops behind the others halfway there.
+                let depth = from == 0 ? (part < 0.5 ? 4 : 0) : 3 - place
                 HStack(alignment: .top) {
                     Text(verbatim: Self.cards[index].0)
                     Spacer()
@@ -93,7 +97,7 @@ struct ShowcaseNumber: View {
                 .shadow(color: .black.opacity(0.12), radius: 6, y: -4)
                 .scaleEffect(1 - 0.04 * place, anchor: .top)
                 .offset(y: 80 - 40 * place)
-                .zIndex(3 - depth)
+                .zIndex(depth)
             }
         }
         .padding(.horizontal, Space.s)

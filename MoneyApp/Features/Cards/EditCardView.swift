@@ -335,11 +335,12 @@ struct EditCardView: View {
 
     private var currencyCode: String { model.currencyCode }
 
+    /// Written the way every other amount in the app is: "$" for the main currency.
     private var symbol: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currencyCode
-        return currencyCode == store.currencyCode ? formatter.currencySymbol : currencyCode
+        Money(minorUnits: 0, currencyCode: currencyCode)
+            .shown(main: store.currencyCode, tidy: true)
+            .replacingOccurrences(of: "0", with: "")
+            .trimmingCharacters(in: .whitespaces)
     }
 
     private static func plain(_ value: Decimal, digits: Int) -> String {
@@ -370,7 +371,9 @@ struct EditCardView: View {
               let next = store.reconciliationPreview(cardID: card.id, target: typed, baseline: recorded),
               next.remainingToday != now.remainingToday else { return nil }
         func text(_ minorUnits: Int) -> String {
-            Money(minorUnits: minorUnits, currencyCode: store.currencyCode).shown(main: store.currencyCode)
+            let amount = Money(minorUnits: minorUnits, currencyCode: store.currencyCode)
+            let shown = amount.magnitude.shown(main: store.currencyCode)
+            return minorUnits < 0 ? "\(shown) over" : shown
         }
         return "Left today \(text(now.remainingToday)) → \(text(next.remainingToday))"
     }

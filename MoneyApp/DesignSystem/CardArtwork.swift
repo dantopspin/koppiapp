@@ -9,7 +9,7 @@ enum CardStyle {
 
     /// SF Symbol names, saved on the card as they are.
     static let symbols: [(symbol: String?, name: String)] = [
-        (nil, "None"), ("house", "Home"), ("paperplane", "Plane"), ("banknote", "Savings"), ("cart", "Cart"),
+        (nil, "None"), ("house", "Home"), ("airplane", "Plane"), ("banknote", "Savings"), ("cart", "Cart"),
         ("heart", "Heart"), ("car", "Car"), ("gift", "Gift"), ("briefcase", "Work"), ("pawprint", "Pet"),
     ]
 

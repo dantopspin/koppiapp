@@ -51,3 +51,6 @@ Read this before building or changing UI.
 ## History
 25. Tapping a day in the strip scrolls the list to it. The highlight follows scrolling only if it's smooth on a real iPhone. Keep `List` and its swipe actions.
     Why: keeps Apple's swipe to delete and edit.
+
+## Settings
+26. Settings is a pushed page with the system back button, not a sheet with a close button. Its large left title follows the board; revisit the title style in the build.

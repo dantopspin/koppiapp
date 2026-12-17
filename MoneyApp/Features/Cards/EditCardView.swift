@@ -63,6 +63,10 @@ struct EditCardView: View {
             }
         }
         .presentationDragIndicator(.visible)
+        // Nothing is converted, so a new currency needs its balance typed again.
+        .onChange(of: model.currencyCode) {
+            balanceText = model.changingCurrency ? "" : startingBalanceText
+        }
         .alert("Couldn't save", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -88,7 +92,7 @@ struct EditCardView: View {
             .lineLimit(1)
             .frame(height: 20)
             Group {
-                if let shown = typedBalance ?? recorded {
+                if let shown = typedBalance ?? (model.changingCurrency ? nil : recorded) {
                     Amount(shown)
                 } else {
                     Text("Set balance")
@@ -221,8 +225,12 @@ struct EditCardView: View {
             currencyRow
             line
             Toggle("Money in To spend", isOn: $model.isSpendable)
-                .disabled(store.hasLinkedSavingsGoal(cardID: card.id) && !card.isSpendable)
+                .disabled(heldByGoal)
                 .frame(minHeight: 48)
+            if heldByGoal {
+                note("A savings goal uses this card, so it stays out.")
+                    .padding(.bottom, Space.m)
+            }
             if !model.isSpendable {
                 line
                 Toggle("Spending counts against today", isOn: $model.countsSpending)
@@ -233,6 +241,16 @@ struct EditCardView: View {
         .padding(.horizontal, Space.l)
         .background(Color(light: 0xF8F8F9, dark: 0x1C1C1E),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// A card a savings goal sits on can't join the daily number.
+    private var heldByGoal: Bool { store.hasLinkedSavingsGoal(cardID: card.id) && !card.isSpendable }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.medeo(13, relativeTo: .footnote))
+            .foregroundStyle(KoppiColor.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var line: some View {
@@ -256,7 +274,7 @@ struct EditCardView: View {
                 } else {
                     HStack(spacing: Space.xs) {
                         Text(verbatim: symbol).foregroundStyle(KoppiColor.secondary)
-                        TextField("0", text: $balanceText)
+                        TextField(model.changingCurrency ? "New balance" : "0", text: $balanceText)
                             // The decimal pad has no minus, which an overdrawn card needs.
                             .keyboardType((recorded?.minorUnits ?? 0) < 0 ? .numbersAndPunctuation : .decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -264,6 +282,10 @@ struct EditCardView: View {
                             .disabled(recorded == nil)
                     }
                 }
+            }
+            if model.changingCurrency {
+                note("Not converted. Enter the balance in \(currencyCode).")
+                    .padding(.bottom, Space.m)
             }
             if let difference, !hidden {
                 HStack {

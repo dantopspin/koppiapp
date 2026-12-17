@@ -213,19 +213,23 @@ struct AddCalendarSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: Space.l) {
             DatePicker("Day", selection: Binding(get: { model.date }, set: { model.selectDate($0) }),
                        in: ...max(store.now, model.date), displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .tint(KoppiColor.violet)
-                .padding(.horizontal, Space.xl)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
+            Button { dismiss() } label: {
+                Text("Done")
+                    .font(.medeo(16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(KoppiColor.violet, in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.xxl)
+        .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.height(480)])
         .presentationDragIndicator(.visible)
     }

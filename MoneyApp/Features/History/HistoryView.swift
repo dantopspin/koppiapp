@@ -111,7 +111,7 @@ struct HistoryView: View {
 
     private func sections(for choices: HistoryChoices) -> [DaySection] {
         var tokens: [HistoryToken] = []
-        if let id = choices.cardID, let card = store.card(id: id) { tokens.append(.card(id, card.name)) }
+        if let id = choices.cardID, let card = store.card(id: id) { tokens.append(.card(id, name: card.name)) }
         if let category = choices.category { tokens.append(.category(category)) }
         return store.daySections(matching: search, tokens: tokens, filter: kind,
                                  range: choices.period.range(today: store.now, calendar: store.calendar))

@@ -82,7 +82,7 @@ struct WhatIfView: View {
                 if !leads { Text(verbatim: " " + symbol) }
             }
             // Long figures step down in size rather than run off the sheet.
-            .font(.medeo(typed.count <= 10 ? 48 : max(24, 480 / CGFloat(typed.count)),
+            .font(.medeo(typed.count <= 10 ? 40 : max(20, 400 / CGFloat(typed.count)),
                          weight: .semibold, relativeTo: .largeTitle))
             .lineLimit(1)
             .frame(maxWidth: .infinity)
@@ -104,7 +104,7 @@ struct WhatIfView: View {
             Hairline(color: KoppiColor.rowLine).padding(.vertical, Space.m)
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 amount(abs(today - spend))
-                    .font(.medeo(40, weight: .semibold, relativeTo: .largeTitle))
+                    .font(.medeo(52, weight: .semibold, relativeTo: .largeTitle))
                     .contentTransition(.numericText())
                 Text(today - spend < 0 ? LocalizedStringKey("over today") : "left today")
                     .font(.medeo(17))

@@ -28,7 +28,8 @@ struct NewBillView: View {
         editing = bill
         guard let bill else { return }
         _name = State(initialValue: bill.name)
-        _amount = State(initialValue: NSDecimalNumber(decimal: bill.amount.decimalValue).stringValue)
+        _amount = State(initialValue: LiveAmountFormat.display(
+            NSDecimalNumber(decimal: bill.amount.decimalValue).stringValue, locale: .current))
         _category = State(initialValue: bill.category ?? .bills)
         _repeats = State(initialValue: bill.repeats)
         _subscription = State(initialValue: bill.isSubscription == true)
@@ -43,8 +44,9 @@ struct NewBillView: View {
     private static let row = Color(light: 0xF8F8F9, dark: 0x1C1C1E)
 
     private var money: Money? {
-        guard let value = Decimal(string: amount.replacingOccurrences(of: ",", with: "."),
-                                  locale: Locale(identifier: "en_US_POSIX")),
+        guard let value = LiveAmountFormat.canonical(amount, locale: .current,
+                                                     fractionDigits: CurrencyInfo.fractionDigits(for: currency))
+                .flatMap(LiveAmountFormat.decimal),
               let money = Money.checked(major: value, currencyCode: currency),
               money.minorUnits > 0 else { return nil }
         return money
@@ -71,6 +73,7 @@ struct NewBillView: View {
                                   text: $amount)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
+                            .groupedAmount($amount, currencyCode: currency)
                     }
                     Picker("Category", selection: $category) {
                         ForEach(store.categories(isIncome: false), id: \.self) {

@@ -170,3 +170,15 @@ struct FormNote: ViewModifier {
 extension View {
     func formNote() -> some View { modifier(FormNote()) }
 }
+
+extension View {
+    /// Commas appear while an amount is typed, not only once it is saved.
+    func groupedAmount(_ text: Binding<String>, currencyCode: String, allowsNegative: Bool = false) -> some View {
+        onChange(of: text.wrappedValue) { old, new in
+            let shown = LiveAmountFormat.regrouped(new, previous: old, locale: .current,
+                                                   fractionDigits: CurrencyInfo.fractionDigits(for: currencyCode),
+                                                   allowsNegative: allowsNegative)
+            if shown != new { text.wrappedValue = shown }
+        }
+    }
+}

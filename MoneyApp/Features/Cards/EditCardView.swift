@@ -282,6 +282,7 @@ struct EditCardView: View {
                             .multilineTextAlignment(.trailing)
                             .fixedSize()
                             .disabled(recorded == nil && !isNew)
+                            .groupedAmount($balanceText, currencyCode: currencyCode, allowsNegative: true)
                     }
                 }
             }
@@ -368,16 +369,15 @@ struct EditCardView: View {
     }
 
     private static func plain(_ value: Decimal, digits: Int) -> String {
-        value.formatted(.number.grouping(.never).precision(.fractionLength(digits)))
+        value.formatted(.number.grouping(.automatic).precision(.fractionLength(digits)))
     }
 
     /// The typed balance, or `nil` while it isn't a number.
     private var typedBalance: Money? {
-        let point = Locale.current.decimalSeparator ?? "."
-        var text = balanceText.replacingOccurrences(of: "−", with: "-")
-            .replacingOccurrences(of: point, with: ".")
-        text = text.trimmingCharacters(in: .whitespaces)
-        guard text.range(of: #"^-?[0-9]{1,12}(\.[0-9]*)?$"#, options: .regularExpression) != nil,
+        // Any precision here: Money rounds to what the currency holds.
+        guard let text = LiveAmountFormat.canonical(balanceText, locale: .current, fractionDigits: 8,
+                                                    allowsNegative: true),
+              text.range(of: #"^-?[0-9]{1,12}(\.[0-9]*)?$"#, options: .regularExpression) != nil,
               let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
         return Money.checked(major: value, currencyCode: currencyCode)
     }

@@ -79,6 +79,7 @@ struct YourPlanView: View {
                             .multilineTextAlignment(.trailing)
                             .focused($typing)
                             .accessibilityLabel(Text("Put aside"))
+                            .groupedAmount($typed, currencyCode: store.currencyCode)
                     }
                 }
                 .fontWeight(.semibold)
@@ -103,16 +104,18 @@ struct YourPlanView: View {
         .listRowBackground(Self.row)
     }
 
-    /// The figure as it is typed: no symbol, no grouping, nothing for zero.
+    /// The figure as it is typed: no symbol, nothing for zero.
     private func plain(_ minorUnits: Int) -> String {
         guard minorUnits != 0 else { return "" }
-        return NSDecimalNumber(decimal: Money(minorUnits: minorUnits, currencyCode: store.currencyCode).decimalValue).stringValue
+        let value = Money(minorUnits: minorUnits, currencyCode: store.currencyCode).decimalValue
+        return LiveAmountFormat.display(NSDecimalNumber(decimal: value).stringValue, locale: .current)
     }
 
     private func commit() {
-        let text = typed.replacingOccurrences(of: ",", with: ".")
-        if text.isEmpty { store.setAside(0); return }
-        guard let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")),
+        if typed.isEmpty { store.setAside(0); return }
+        let digits = CurrencyInfo.fractionDigits(for: store.currencyCode)
+        guard let value = LiveAmountFormat.canonical(typed, locale: .current, fractionDigits: digits)
+                .flatMap(LiveAmountFormat.decimal),
               let money = Money.checked(major: value, currencyCode: store.currencyCode) else { return }
         store.setAside(money.minorUnits)
     }

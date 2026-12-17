@@ -71,6 +71,19 @@ struct AmountInputTests {
         #expect(input.minorUnits == 500)
     }
 
+    @Test func commasAppearKeyByKey() {
+        let en = Locale(identifier: "en_US")
+        func type(_ keys: String) -> String {
+            keys.reduce("") { shown, key in
+                LiveAmountFormat.regrouped(shown + String(key), previous: shown, locale: en, fractionDigits: 2)
+            }
+        }
+        #expect(type("9999") == "9,999")
+        #expect(type("1234567.5") == "1,234,567.5")
+        #expect(type("12.345") == "12.34")
+        #expect(LiveAmountFormat.regrouped("9,99", previous: "9,999", locale: en, fractionDigits: 2) == "999")
+    }
+
     @MainActor @Test func groupingAndTypedPrecisionArePresentationOnly() {
         let en = Locale(identifier: "en_US")
         let de = Locale(identifier: "de_DE")

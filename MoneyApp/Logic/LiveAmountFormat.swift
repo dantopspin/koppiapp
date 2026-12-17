@@ -105,6 +105,20 @@ enum LiveAmountFormat {
                          fractionDigits: fractionDigits, allowsNegative: allowsNegative)
     }
 
+    /// What a text box should show after a keystroke: the same figure, grouped.
+    /// A key that would not make a number leaves the box as it was.
+    static func regrouped(_ proposed: String, previous: String, locale: Locale,
+                          fractionDigits: Int, allowsNegative: Bool = false) -> String {
+        // Already well formed, including text we set ourselves.
+        if let raw = canonical(proposed, locale: locale, fractionDigits: fractionDigits,
+                               allowsNegative: allowsNegative),
+           display(raw, locale: locale) == proposed { return proposed }
+        guard let raw = editingCanonical(proposed, previous: previous, locale: locale,
+                                         fractionDigits: fractionDigits, allowsNegative: allowsNegative)
+        else { return previous }
+        return display(raw, locale: locale)
+    }
+
     static func decimal(_ raw: String) -> Decimal? {
         guard !raw.isEmpty, raw != "-" else { return nil }
         let complete = raw.hasSuffix(".") ? String(raw.dropLast()) : raw

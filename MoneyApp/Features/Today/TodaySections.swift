@@ -192,7 +192,7 @@ private struct ListRow: View {
                         .lineLimit(1)
                 }
                 .frame(minHeight: 52)
-                if divided { Divider() }
+                if divided { Hairline(color: KoppiColor.rowLine) }
             }
         }
         .accessibilityElement(children: .combine)

@@ -21,6 +21,8 @@ enum KoppiColor {
     static let secondary = Color(light: 0x6E6E73, dark: 0x98989F)
     static let background = Color(light: 0xFFFFFF, dark: 0x000000)
     static let tappable = Color(light: 0xF2F2F7, dark: 0x1C1C1E)
+    static let sectionLine = Color(light: 0xEAEAEC, dark: 0x38383A)
+    static let rowLine = Color(light: 0xE5E5EA, dark: 0x38383A)
 }
 
 extension Card.Tint {

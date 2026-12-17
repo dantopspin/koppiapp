@@ -34,6 +34,7 @@ struct TodayView: View {
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
             .modifier(SoftScrollEdges())
+            .overlay { TopFade() }
             .safeAreaInset(edge: .bottom) { UndoBanner() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -110,7 +111,10 @@ struct TodayView: View {
     private var buttons: some View {
         HStack(spacing: Space.m) {
             pill("Type", systemImage: "pencil", fill: KoppiColor.violet, text: .white) { sheet = .type }
-            pill("Say", systemImage: "mic", fill: Color(uiColor: .tertiarySystemFill), text: KoppiColor.ink) { sheet = .say }
+            pill("Say", systemImage: "mic", fill: Color(uiColor: UIColor { traits in
+                UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255,
+                        alpha: traits.userInterfaceStyle == .dark ? 0.28 : 0.12)
+            }), text: KoppiColor.ink) { sheet = .say }
         }
     }
 
@@ -137,13 +141,39 @@ private struct SoftScrollEdges: ViewModifier {
     }
 }
 
+struct Hairline: View {
+    let color: Color
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        // Half a point, as on the mockup, but never thinner than one pixel.
+        Rectangle().fill(color).frame(height: max(0.5, 1 / scale))
+    }
+}
+
+/// Keeps what scrolls under the top buttons from showing through them.
+private struct TopFade: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let inset = proxy.safeAreaInsets.top
+            LinearGradient(stops: [.init(color: KoppiColor.background.opacity(0.98), location: 0),
+                                   .init(color: KoppiColor.background.opacity(0.98), location: 0.65),
+                                   .init(color: KoppiColor.background.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: inset + Space.s)
+                .offset(y: -inset)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A thin line centred in a gap.
 struct SectionDivider: View {
     let height: CGFloat
 
     var body: some View {
-        Divider()
-            .opacity(0.6)
+        Hairline(color: KoppiColor.sectionLine)
             .frame(height: height)
     }
 }

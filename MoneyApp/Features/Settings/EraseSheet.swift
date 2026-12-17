@@ -101,6 +101,8 @@ struct EraseSheet: View {
     private func erase() {
         do {
             try store.deleteAll(appLock: .shared)
+            // The demo store has no file, so it doesn't reset this itself.
+            UserDefaults.standard.set(false, forKey: "hasFinishedOnboarding")
             erased += 1
             dismiss()
         } catch {

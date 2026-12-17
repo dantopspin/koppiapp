@@ -123,7 +123,12 @@ extension MoneyStore {
         guard !isWriteBlocked, plan.activation != .trackingOnly else { return }
         applyPlanDates(payday: payday, rhythm: rhythm)
         persist()
+        UserDefaults.standard.removeObject(forKey: Self.paydayPendingKey)
     }
+
+    /// True from the moment setup opens until a payday is chosen. Today shows
+    /// "Get started" while it is, so skipping setup is never a dead end.
+    static let paydayPendingKey = "setup.paydayPending"
 
     private func applyPlanDates(payday: Date, rhythm: PayRhythm) {
         let end = max(calendar.startOfDay(for: payday), calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday)

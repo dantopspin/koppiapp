@@ -5,17 +5,29 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = AppTab.today
     @AppStorage(Appearance.key) private var appearance = Appearance.system
+    /// Also read by capture, Siri and widgets, which wait for it.
+    @AppStorage("hasFinishedOnboarding") private var onboarded = false
 
     var body: some View {
-        TabView(selection: $tab) {
-            Tab("Today", systemImage: "house", value: AppTab.today) {
-                TodayView(showHistory: { tab = .history })
-            }
-            Tab("Plan", systemImage: "calendar", value: AppTab.plan) {
-                PlanView()
-            }
-            Tab("History", systemImage: "clock", value: AppTab.history) {
-                HistoryView()
+        Group {
+            if onboarded {
+                TabView(selection: $tab) {
+                    Tab("Today", systemImage: "house", value: AppTab.today) {
+                        TodayView(showHistory: { tab = .history })
+                    }
+                    Tab("Plan", systemImage: "calendar", value: AppTab.plan) {
+                        PlanView()
+                    }
+                    Tab("History", systemImage: "clock", value: AppTab.history) {
+                        HistoryView()
+                    }
+                }
+            } else {
+                OnboardingView {
+                    tab = .today
+                    onboarded = true
+                    AppLock.shared.updateOnboarding(true)
+                }
             }
         }
         .tint(KoppiColor.accent)
@@ -42,10 +54,7 @@ struct RootTabView: View {
         }
         .onChange(of: AppLock.shared.isLocked) { _, locked in LockCover.show(locked) }
         .onAppear {
-            // There's no onboarding screen yet: the app opens straight to Today.
-            // Capture, Siri and widgets refuse to run until this is set.
-            UserDefaults.standard.set(true, forKey: "hasFinishedOnboarding")
-            AppLock.shared.updateOnboarding(true)
+            AppLock.shared.updateOnboarding(onboarded)
             LockCover.show(AppLock.shared.isLocked)
         }
         .task { await AppLock.shared.automaticUnlock() }

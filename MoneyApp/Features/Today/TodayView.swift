@@ -5,6 +5,7 @@ struct TodayView: View {
 
     @Environment(MoneyStore.self) private var store
     @AppStorage("today.maskBalances") private var hidden = false
+    @AppStorage(MoneyStore.paydayPendingKey) private var paydayPending = false
     @State private var sheet: Placeholder?
     @State private var showSettings = false
     @State private var adding = false
@@ -21,6 +22,10 @@ struct TodayView: View {
                     TodayCards()
                     buttons.padding(.top, Space.m)
                     SectionDivider(height: Space.xxl)
+                    if paydayPending {
+                        GetStartedSection()
+                        SectionDivider(height: Space.xxxl)
+                    }
                     QuickLogSection()
                     SectionDivider(height: Space.xxxl)
                     TodayPaymentsSection(showHistory: showHistory)

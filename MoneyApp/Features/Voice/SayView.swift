@@ -162,7 +162,15 @@ struct SayView: View {
         case .unavailable:
             caption("Speech recognition isn't available right now. You can still type.")
         case .unrecognized:
-            caption("Nothing was heard. Try again.")
+            caption("Speech wasn't recognised. Try again, or type it.")
+            #if DEBUG
+            if let failure = capture.failure {
+                Text(verbatim: failure)
+                    .font(.medeo(13, relativeTo: .footnote))
+                    .foregroundStyle(KoppiColor.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            #endif
         case .interrupted:
             caption("Recording stopped. Try again.")
         case .failed(let message):
@@ -332,9 +340,14 @@ struct SayView: View {
 
     private var languageRow: some View {
         let current = capture.recognitionLocale.identifier
-        let choices = VoiceLanguage.prominentIdentifiers(
-            from: SFSpeechRecognizer.supportedLocales().map(\.identifier),
-            selected: current, systemIdentifier: Locale.current.identifier)
+        let supported = SFSpeechRecognizer.supportedLocales().map(\.identifier)
+        var choices = VoiceLanguage.prominentIdentifiers(
+            from: supported, selected: current, systemIdentifier: Locale.current.identifier)
+        // A region like en-CN takes English's one slot; US English must stay pickable.
+        if let us = supported.first(where: { VoiceLanguage.equivalent($0, "en-US") }),
+           !choices.contains(where: { VoiceLanguage.equivalent($0, us) }) {
+            choices.insert(us, at: 0)
+        }
         return Menu {
             Picker("Language", selection: Binding(
                 get: { choices.first { VoiceLanguage.equivalent($0, current) } ?? current },
@@ -359,7 +372,8 @@ struct SayView: View {
             Spacer(minLength: Space.s)
             Text(verbatim: value)
                 .foregroundStyle(KoppiColor.secondary)
-                .multilineTextAlignment(.trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 13))
                 .foregroundStyle(KoppiColor.secondary)

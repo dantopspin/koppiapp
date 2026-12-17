@@ -19,6 +19,8 @@ final class SpeechCapture {
     }
 
     private(set) var transcript = ""
+    /// Apple's own words for why recognition ended, to diagnose a silent failure.
+    private(set) var failure: String?
     private(set) var status: Status = .idle
     private(set) var isCapturePending = false
     private(set) var isFinalizing = false
@@ -137,11 +139,13 @@ final class SpeechCapture {
 
             sessionRevision &+= 1
             transcript = ""
+            failure = nil
             transcriptRevision &+= 1
             needsTranscriptConfirmation = false
             status = .listening
-            task = SpeechCapture.recognize(with: recognizer, request: request) { [weak self] text, isFinal, failed in
+            task = SpeechCapture.recognize(with: recognizer, request: request) { [weak self] text, isFinal, failed, reason in
                 Task { @MainActor in
+                    if let reason, self?.sessionID == id { self?.failure = reason }
                     self?.receiveRecognition(session: id, text: text, isFinal: isFinal, failed: failed)
                 }
             }
@@ -304,10 +308,11 @@ final class SpeechCapture {
     private nonisolated static func recognize(
         with recognizer: SFSpeechRecognizer,
         request: SFSpeechAudioBufferRecognitionRequest,
-        onUpdate: @escaping @Sendable (String?, Bool, Bool) -> Void
+        onUpdate: @escaping @Sendable (String?, Bool, Bool, String?) -> Void
     ) -> SFSpeechRecognitionTask {
         recognizer.recognitionTask(with: request) { result, error in
-            onUpdate(result?.bestTranscription.formattedString, result?.isFinal ?? false, error != nil)
+            let reason = (error as NSError?).map { "\($0.domain) \($0.code): \($0.localizedDescription)" }
+            onUpdate(result?.bestTranscription.formattedString, result?.isFinal ?? false, error != nil, reason)
         }
     }
 

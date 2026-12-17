@@ -61,6 +61,7 @@ enum UndoableChange: Equatable, Sendable {
     func maskedFeedback(locale: Locale) -> String {
         let title = AppLanguage.localized("Payment", locale: locale)
         switch self {
+        case .saved(let payment) where payment.billID != nil: return AppLanguage.localized("Paid \(title)", locale: locale)
         case .saved: return AppLanguage.localized("Saved \(title)", locale: locale)
         case .quickLogged: return AppLanguage.localized("Logged \(title)", locale: locale)
         case .deleted: return AppLanguage.localized("Deleted \(title)", locale: locale)

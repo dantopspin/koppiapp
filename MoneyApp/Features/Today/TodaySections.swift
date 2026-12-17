@@ -169,6 +169,8 @@ struct UndoBanner: View {
         // Past tense: it has already happened, and Undo takes it back.
         let title = change.payment.displayTitle
         return switch change {
+        // Marking a bill paid records its payment; say what was done, not how.
+        case .saved(let payment) where payment.billID != nil: AppLanguage.localized("Paid \(title)")
         case .saved: AppLanguage.localized("Saved \(title)")
         case .quickLogged(let payment):
             AppLanguage.localized("Logged \(title)") + " " + payment.amount.shown(main: store.currencyCode)

@@ -45,7 +45,11 @@ struct PlanView: View {
                 }
             }
             .navigationDestination(item: $page) { title in
-                if title == "Bills" { BillsView() } else { NotBuiltYet(title: title) }
+                switch title {
+                case "Bills": BillsView()
+                case "Your plan": YourPlanView()
+                default: NotBuiltYet(title: title)
+                }
             }
             .safeAreaInset(edge: .bottom) { UndoBanner() }
             .sheet(isPresented: $addingBill) { NewBillView() }

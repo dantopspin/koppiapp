@@ -630,6 +630,13 @@ extension MoneyStore {
     }
 
     func reserveCap(plan: SpendingPlan, payments: [Payment], bills: [Bill], rates: RateTable?) -> Int {
+        let out = periodOutgoings(plan: plan, payments: payments, bills: bills, rates: rates)
+        return max(0, plan.limit.minorUnits.subtractingClamped(out.bills).subtractingClamped(out.spent))
+    }
+
+    /// What has already come out of this period's money: its bills, paid or not,
+    /// and everyday spending. Your plan shows both, so its sum meets Plan's card.
+    func periodOutgoings(plan: SpendingPlan, payments: [Payment], bills: [Bill], rates: RateTable?) -> (bills: Int, spent: Int) {
         let billed = bills.filter { $0.dueDate < plan.end && (!$0.isPaid || plan.contains($0.dueDate) || $0.paidOn.map { plan.contains($0) } == true) }
             .map { $0.reservedUnits(in: plan.currencyCode, rates: rates, unresolvedHold: max(0, plan.spendable)) }
             .clampedSum
@@ -637,7 +644,7 @@ extension MoneyStore {
         let everyday = payments.countedTowardDailyNumber(cards: cards).filter { plan.contains($0.date) && $0.date < cutoff && $0.isSpending && $0.isEveryday }
             .map { $0.allowanceUnits(in: plan.currencyCode, rates: rates, unresolvedHold: max(0, plan.limit.minorUnits)) }
             .clampedSum
-        return max(0, plan.limit.minorUnits.subtractingClamped(billed).subtractingClamped(everyday))
+        return (billed, everyday)
     }
 
     func spent(on category: SpendCategory) -> Int {

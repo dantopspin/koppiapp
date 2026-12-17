@@ -24,7 +24,6 @@ struct SettingsView: View {
     @State private var nameDraft = ""
     @State private var confirmErase = false
     @State private var proNeeded = false
-    @State private var eraseProblem: String?
 
     private var lock: AppLock { .shared }
 
@@ -70,11 +69,6 @@ struct SettingsView: View {
             Section("Danger zone") {
                 Button("Delete all data", role: .destructive) { confirmErase = true }
                     .modifier(SettingsRowStyle())
-                    .confirmationDialog("Delete all data?", isPresented: $confirmErase, titleVisibility: .visible) {
-                        Button("Delete everything", role: .destructive, action: erase)
-                    } message: {
-                        Text("This removes your financial records from this iPhone. It can't be undone.")
-                    }
             }
         }
         .listStyle(.insetGrouped)
@@ -84,6 +78,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .toolbar(.hidden, for: .tabBar)
+        .sheet(isPresented: $confirmErase) { EraseSheet() }
         .sheet(item: $editing) { card in
             EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
         }
@@ -99,11 +94,6 @@ struct SettingsView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("More than two cards needs Pro. The paywall isn't built yet.")
-        }
-        .alert("Couldn't delete", isPresented: Binding(get: { eraseProblem != nil }, set: { if !$0 { eraseProblem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(verbatim: eraseProblem ?? "")
         }
         .task {
             if joined == 0 { joined = Date.now.timeIntervalSinceReferenceDate }
@@ -331,14 +321,6 @@ struct SettingsView: View {
         Link(destination: url) { row(title, icon) }
             .foregroundStyle(KoppiColor.ink)
             .modifier(SettingsRowStyle())
-    }
-
-    private func erase() {
-        do {
-            try store.deleteAll(appLock: .shared)
-        } catch {
-            eraseProblem = error.localizedDescription
-        }
     }
 }
 

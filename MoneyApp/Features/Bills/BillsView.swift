@@ -10,6 +10,7 @@ struct BillsView: View {
     @State private var day: Date?
     @State private var adding = false
     @State private var stopping: Bill?
+    @State private var editing: Bill?
     @State private var paid = 0
 
     var body: some View {
@@ -36,7 +37,7 @@ struct BillsView: View {
                         rows(later)
                     }
                     if !due.isEmpty {
-                        note("Swipe a bill left to mark it paid. Paid bills leave this list.")
+                        note("Tap a bill to edit it. Swipe left to mark it paid.")
                     }
                 } else {
                     BillCalendar(calendar: store.calendar, marked: unpaid.map(\.dueDate), selected: $day)
@@ -66,6 +67,7 @@ struct BillsView: View {
         }
         .safeAreaInset(edge: .bottom) { UndoBanner() }
         .sheet(isPresented: $adding) { NewBillView() }
+        .sheet(item: $editing) { NewBillView(editing: $0) }
         .haptic(.success, trigger: paid)
         .confirmationDialog("Stop this bill?", isPresented: Binding(
             get: { stopping != nil }, set: { if !$0 { stopping = nil } }
@@ -104,11 +106,18 @@ struct BillsView: View {
         ForEach(bills) { bill in
             let payable = store.canMarkPaid(bill)
             let stoppable = bill.seriesClosed != true && bill.dueDate >= store.startOfToday
-            ListRow(symbol: bill.systemImage,
-                    title: bill.name,
-                    detail: detail(bill),
-                    amount: bill.amount,
-                    divided: bill.id != bills.last?.id)
+            Button {
+                // Installments are a fixed schedule, and a stopped bill is history.
+                if !bill.isInstallment && bill.seriesClosed != true { editing = bill }
+            } label: {
+                ListRow(symbol: bill.systemImage,
+                        title: bill.name,
+                        detail: detail(bill),
+                        amount: bill.amount,
+                        divided: bill.id != bills.last?.id)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
                 .swipeActions(edge: .trailing, allowsFullSwipe: payable) {
                     if payable {
                         Button("Mark paid") { if store.markPaid(bill) { paid += 1 } }

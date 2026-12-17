@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A bill to count before it happens.
+/// A bill to count before it happens: a new one, or an edit to one.
 struct NewBillView: View {
     @Environment(MoneyStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -19,12 +19,33 @@ struct NewBillView: View {
     @State private var generation: UUID?
     @FocusState private var naming: Bool
 
+    /// Set when editing. Changes apply from the next unpaid date on.
+    private let editing: Bill?
+    /// What the fields held on opening, so saving an untouched bill changes nothing.
+    @State private var opened: [String] = []
+
+    init(editing bill: Bill? = nil) {
+        editing = bill
+        guard let bill else { return }
+        _name = State(initialValue: bill.name)
+        _amount = State(initialValue: NSDecimalNumber(decimal: bill.amount.decimalValue).stringValue)
+        _category = State(initialValue: bill.category ?? .bills)
+        _repeats = State(initialValue: bill.repeats)
+        _subscription = State(initialValue: bill.isSubscription == true)
+    }
+
+    private var currency: String { editing?.amount.currencyCode ?? store.currencyCode }
+
+    private var fields: [String] {
+        [name, amount, "\(category)", due.formatted(date: .numeric, time: .omitted), repeats.rawValue, "\(subscription)"]
+    }
+
     private static let row = Color(light: 0xF8F8F9, dark: 0x1C1C1E)
 
     private var money: Money? {
         guard let value = Decimal(string: amount.replacingOccurrences(of: ",", with: "."),
                                   locale: Locale(identifier: "en_US_POSIX")),
-              let money = Money.checked(major: value, currencyCode: store.currencyCode),
+              let money = Money.checked(major: value, currencyCode: currency),
               money.minorUnits > 0 else { return nil }
         return money
     }
@@ -46,7 +67,7 @@ struct NewBillView: View {
                             .focused($naming)
                     }
                     LabeledContent(installments ? "Total" : "Amount") {
-                        TextField(Money(minorUnits: 0, currencyCode: store.currencyCode).shown(main: store.currencyCode, tidy: true),
+                        TextField(Money(minorUnits: 0, currencyCode: currency).shown(main: store.currencyCode, tidy: true),
                                   text: $amount)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -70,12 +91,13 @@ struct NewBillView: View {
                 Section {
                     Toggle("Subscription", isOn: $subscription)
                         .disabled(installments)
-                    Toggle("Monthly installments", isOn: $installments)
+                    if editing == nil { Toggle("Monthly installments", isOn: $installments) }
                     if installments {
                         Stepper("\(count) payments", value: $count, in: 2...120)
                     }
                 } footer: {
                     if installments { Text("The total is split across the payments.") }
+                    if editing != nil { Text("Changes apply from the next unpaid date. Paid ones stay as they were.") }
                 }
                 .listRowBackground(Self.row)
             }
@@ -83,7 +105,7 @@ struct NewBillView: View {
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)
             .tint(KoppiColor.accent)
-            .navigationTitle("New bill")
+            .navigationTitle(editing == nil ? "New bill" : "Edit bill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -98,7 +120,12 @@ struct NewBillView: View {
             .onAppear {
                 if generation == nil {
                     generation = store.ledgerGeneration
-                    naming = true
+                    if let editing {
+                        due = store.nextEditableDue(for: editing)
+                        opened = fields
+                    } else {
+                        naming = true
+                    }
                 }
             }
             .alert("Couldn't save the bill", isPresented: $problem) {
@@ -113,14 +140,23 @@ struct NewBillView: View {
 
     private func save() {
         guard let money, valid else { return }
+        if editing != nil, fields == opened { dismiss(); return }
+        // Keep a bill's own icon unless its category changed.
+        let symbol = editing.map { ($0.category ?? .bills) == category ? $0.systemImage : store.categorySymbol(category) }
+            ?? store.categorySymbol(category)
         let bill = Bill(name: title, amount: money, dueDate: store.calendar.startOfDay(for: due),
                         repeats: installments ? .monthly : repeats,
-                        systemImage: store.categorySymbol(category), category: category,
+                        systemImage: symbol, category: category,
                         isSubscription: subscription && !installments)
-        let done = installments
-            ? store.addInstallments(bill, count: count, seriesID: series,
-                                    ledgerGeneration: generation ?? store.ledgerGeneration)
-            : store.addBill(bill)
+        let done: Bool
+        if let editing {
+            done = store.replaceBillSeries(editing, with: bill)
+        } else if installments {
+            done = store.addInstallments(bill, count: count, seriesID: series,
+                                         ledgerGeneration: generation ?? store.ledgerGeneration)
+        } else {
+            done = store.addBill(bill)
+        }
         guard done else { problem = true; return }
         saved += 1
         dismiss()

@@ -37,6 +37,8 @@ struct RulesView: View {
                 Text("Rules suggest a category when a new payment has the same note. Your choice always wins. Swipe a rule to delete it.")
             }
         }
+        // Swiping away the last rule left the footer drawn over the empty row; rebuild the list instead.
+        .id(store.merchantRules.isEmpty)
         .settingsPage("Transaction rules")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

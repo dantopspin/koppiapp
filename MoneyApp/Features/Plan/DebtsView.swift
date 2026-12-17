@@ -26,13 +26,13 @@ struct DebtsView: View {
                 if open.isEmpty {
                     EmptyLine("Nothing open.")
                 } else {
-                    ForEach(open) { row($0, last: $0.id == open.last?.id) }
+                    ForEach(open, id: \.rowKey) { row($0, last: $0.id == open.last?.id) }
                 }
                 if !settled.isEmpty {
                     SectionTitle("Paid back")
                         .frame(height: 32)
                         .padding(.top, Space.xxl)
-                    ForEach(settled) { row($0, last: $0.id == settled.last?.id) }
+                    ForEach(settled, id: \.rowKey) { row($0, last: $0.id == settled.last?.id) }
                 }
                 Text("Swipe an open debt left to mark it paid back. Lending and borrowing never change your daily number.")
                     .font(.medeo(13, relativeTo: .footnote))
@@ -110,6 +110,12 @@ struct DebtsView: View {
     }
 }
 
+private extension Debt {
+    /// A new identity on each side, so a row leaves one list and appears in the
+    /// other instead of flying across the headings with its swipe still open.
+    var rowKey: String { "\(isOpen ? "open" : "paid")-\(id.uuidString)" }
+}
+
 private struct DebtEditor: Identifiable {
     let id = UUID()
     let debt: Debt?
@@ -162,6 +168,8 @@ private struct DebtEditorView: View {
                         TextField("Name", text: $person)
                             .multilineTextAlignment(.trailing)
                             .focused($naming)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
                     }
                     LabeledContent("Amount") {
                         TextField("0", text: $amount)

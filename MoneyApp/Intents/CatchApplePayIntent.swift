@@ -282,13 +282,12 @@ struct CatchApplePayIntent: LiveActivityIntent {
             let confirmation = await confirmPrompt(proposal, categoryName, locale)
 
             switch confirmation {
-            case .cancelled:
-                // Explicit user cancellation must not mutate financial state.
-                return .cancelled
             case .failed(let error):
                 throw error
-            case .presentationUnavailable:
-                // Revalidate authorization & readiness before silent Check list fallback.
+            case .cancelled, .presentationUnavailable:
+                // The money is already spent, so Cancel only declines adding it now.
+                // It stays in the Check list, where it can still be deleted.
+                // Revalidate authorization & readiness before queueing.
                 try await Self.authorizeCapture(lookup: isPro)
                 guard generation == store.ledgerGeneration else { return .cancelled }
                 guard !store.isWriteBlocked else { throw CocoaError(.fileWriteUnknown) }

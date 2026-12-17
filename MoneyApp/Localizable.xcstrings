@@ -4603,24 +4603,24 @@
         }
       }
     },
-    "Asks iOS to show a confirmation prompt right after a supported Wallet automation. Cancelling does not log an expense.": {
+    "Asks iOS to show a confirmation prompt right after a supported Wallet automation. Cancelling keeps the payment in the Check list.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asks iOS to show a confirmation prompt right after a supported Wallet automation. Cancelling does not log an expense."
+            "value": "Asks iOS to show a confirmation prompt right after a supported Wallet automation. Cancelling keeps the payment in the Check list."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Қолдау көрсетілетін Wallet автоматизациясынан кейін iOS жүйелік растауын сұрайды. Бас тарту шығынды жазбайды."
+            "value": "Қолдау көрсетілетін Wallet автоматизациясынан кейін iOS жүйелік растауын сұрайды. Бас тартсаңыз, төлем тексеру тізімінде қалады."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запрашивает у iOS системное подтверждение сразу после поддерживаемой автоматизации Wallet. Отмена не записывает расход."
+            "value": "Запрашивает у iOS системное подтверждение сразу после поддерживаемой автоматизации Wallet. При отмене оплата остаётся в списке проверки."
           }
         }
       }
@@ -43856,24 +43856,24 @@
         }
       }
     },
-    "iOS decides when a system prompt can appear. Cancelling does not log an expense. When App Lock or hidden balances are active, payments stay in the Check list instead.": {
+    "iOS decides when a system prompt can appear. Cancelling keeps the payment in the Check list. When App Lock or hidden balances are active, payments stay in the Check list instead.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS decides when a system prompt can appear. Cancelling does not log an expense. When App Lock or hidden balances are active, payments stay in the Check list instead."
+            "value": "iOS decides when a system prompt can appear. Cancelling keeps the payment in the Check list. When App Lock or hidden balances are active, payments stay in the Check list instead."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Жүйелік сұрауды қашан көрсетуді iOS өзі шешеді. Бас тарту шығынды жазбайды. Қолданба құлпы немесе жасырын сомалар қосулы болса, төлемдер тексеру тізімінде қалады."
+            "value": "Жүйелік сұрауды қашан көрсетуді iOS өзі шешеді. Бас тартсаңыз, төлем тексеру тізімінде қалады. Қолданба құлпы немесе жасырын сомалар қосулы болса, төлемдер тексеру тізімінде қалады."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS сама решает, когда можно показать системный запрос. Отмена не записывает расход. При включённой блокировке или скрытых суммах оплаты остаются в списке проверки."
+            "value": "iOS сама решает, когда можно показать системный запрос. При отмене оплата остаётся в списке проверки. При включённой блокировке или скрытых суммах оплаты остаются в списке проверки."
           }
         }
       }

@@ -25,7 +25,7 @@ enum ApplePayReviewMode: String, CaseIterable, Identifiable, Codable, Sendable {
         case .reviewLater:
             "Saves captured payments silently to Koppi's Check list so you can confirm them later."
         case .reviewImmediately:
-            "Asks iOS to show a confirmation prompt right after a supported Wallet automation. Cancelling does not log an expense."
+            "Asks iOS to show a confirmation prompt right after a supported Wallet automation. Cancelling keeps the payment in the Check list."
         }
     }
 

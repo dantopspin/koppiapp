@@ -303,7 +303,7 @@ struct ApplePayConfirmationTests {
         let (defaults, suite) = makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(ApplePayReviewMode.reviewImmediately.rawValue, forKey: ApplePayReviewMode.storageKey)
-        for confirmation: CatchApplePayIntent.ConfirmationOutcome in [.confirmed, .presentationUnavailable] {
+        for confirmation: CatchApplePayIntent.ConfirmationOutcome in [.confirmed, .cancelled, .presentationUnavailable] {
             let store = makeStore()
             var replacementPayments: [Payment] = []
             var replacementInbox: [CheckItem] = []
@@ -324,7 +324,7 @@ struct ApplePayConfirmationTests {
         }
     }
 
-    @Test func cancellationMakesZeroMutations() async throws {
+    @Test func cancellationKeepsThePaymentInTheCheckList() async throws {
         let (defaults, suite) = makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(ApplePayReviewMode.reviewImmediately.rawValue, forKey: ApplePayReviewMode.storageKey)
@@ -345,9 +345,9 @@ struct ApplePayConfirmationTests {
             confirmPrompt: { _, _, _ in .cancelled }
         )
 
-        #expect(outcome == .cancelled)
+        #expect(outcome == .queuedForCheckList)
         #expect(store.payments.isEmpty)
-        #expect(store.checkItems.isEmpty)
+        #expect(store.checkItems.count == 1)
     }
 
     @Test func entitlementLossDuringPromptAbortsWithoutSaving() async {

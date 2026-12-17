@@ -19,6 +19,8 @@ final class CardEditorModel {
         }
     }
     var tint: Card.Tint
+    var symbol: String?
+    var pattern: String?
     var lastFour: String {
         didSet {
             let digits = String(lastFour.filter(\.isNumber).prefix(4))
@@ -38,6 +40,8 @@ final class CardEditorModel {
         name = card?.name ?? ""
         currencyCode = card?.currencyCode ?? defaultCurrency
         tint = card?.tint ?? .violet
+        symbol = card?.symbol
+        pattern = card?.pattern
         lastFour = card?.lastFour ?? ""
         isSpendable = card?.isSpendable ?? true
         countsSpending = card?.countsSpending ?? true
@@ -86,6 +90,8 @@ final class CardEditorModel {
             isSpendable: isSpendable,
             countsSpending: countsSpending ? nil : false
         )
+        card.symbol = symbol
+        card.pattern = pattern
         if let existing {
             if existing.currencyCode == currencyCode { card.openingBalance = existing.openingBalance }
             card.balanceAdjustments = existing.balanceAdjustments

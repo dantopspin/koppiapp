@@ -201,6 +201,7 @@ struct AddPaymentView: View {
         let selected = card.id == model.cardID
         return VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                CardSymbol(symbol: card.symbol)
                 Text(verbatim: card.name).font(.medeo(17, weight: .semibold))
                 if let lastFour = card.lastFour {
                     Text(verbatim: "•• \(lastFour)").font(.medeo(13, relativeTo: .footnote))
@@ -238,7 +239,10 @@ struct AddPaymentView: View {
         .padding(.vertical, Space.l)
         .frame(height: 164)
         .foregroundStyle(card.tint.foreground)
-        .background(card.tint.fill, in: shape)
+        .background {
+            shape.fill(card.tint.fill)
+                .overlay(CardPattern(pattern: card.pattern, color: card.tint.foreground).clipShape(shape))
+        }
         .contentShape(shape)
     }
 

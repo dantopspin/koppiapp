@@ -7,6 +7,8 @@ struct TodayCards: View {
     /// Back to front. Cards not listed sit behind in their saved order.
     @State private var order: [Card.ID] = []
     @State private var showAll = false
+    @State private var editing: Card?
+    @Namespace private var zoom
 
     private let caseHeight: CGFloat = 208
     private let peek: CGFloat = 44
@@ -26,9 +28,13 @@ struct TodayCards: View {
             toSpend
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, card in
                 let isFront = index == shown.count - 1
-                Button { bringForward(card.id) } label: {
+                // A tap brings a card forward; a tap on the front one edits it.
+                Button {
+                    if isFront { editing = card } else { bringForward(card.id) }
+                } label: {
                     CardFace(card: card, isFront: isFront)
                         .frame(height: isFront ? frontHeight : 80, alignment: .top)
+                        .matchedTransitionSource(id: card.id, in: zoom)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, Space.s)
@@ -40,6 +46,10 @@ struct TodayCards: View {
         .frame(height: caseHeight - 24 + CGFloat(max(0, shown.count - 1)) * peek + (shown.isEmpty ? 24 : frontHeight),
                alignment: .top)
         .sheet(isPresented: $showAll) { allCards }
+        .sheet(item: $editing) { card in
+            EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
+                .navigationTransition(.zoom(sourceID: card.id, in: zoom))
+        }
     }
 
     private func bringForward(_ id: Card.ID) {
@@ -178,6 +188,7 @@ private struct CardFace: View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                CardSymbol(symbol: card.symbol)
                 Text(verbatim: card.name).font(.medeo(17, weight: .semibold))
                 if let lastFour = card.lastFour {
                     Text(verbatim: "•• \(lastFour)").font(.medeo(13, relativeTo: .footnote))
@@ -224,6 +235,7 @@ private struct CardFace: View {
         .foregroundStyle(card.tint.foreground)
         .background {
             shape.fill(card.tint.fill)
+                .overlay(CardPattern(pattern: card.pattern, color: card.tint.foreground).clipShape(shape))
                 .overlay(shape.strokeBorder(.white.opacity(0.35), lineWidth: 1))
                 .shadow(color: Color(hex: 0x140A46).opacity(0.24), radius: 8, y: -5)
         }

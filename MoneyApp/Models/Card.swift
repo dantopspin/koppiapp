@@ -4,6 +4,7 @@ import Foundation
 struct Card: Identifiable, Hashable, Codable, Sendable {
     enum Tint: String, CaseIterable, Codable, Hashable, Sendable {
         case violet, ink, lavender, bone, mint, ocean, sun, berry
+        case navy, forest, cocoa, graphite
     }
 
     /// Nil retains the legacy opening balance contract. A confirmed anchor
@@ -85,6 +86,9 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
     var isArchived: Bool?
 
     var isActive: Bool { isArchived != true }
+    /// The look picked on Edit card: an SF Symbol name and a pattern name.
+    var symbol: String? = nil
+    var pattern: String? = nil
 
     init(
         id: UUID = UUID(),
@@ -110,7 +114,7 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, name, currencyCode, tint, lastFour, openingBalance, isSpendable, balanceAdjustments, isArchived, statementBalances
-        case balanceConfidence, reconciliationCheckpoints, countsSpending
+        case balanceConfidence, reconciliationCheckpoints, countsSpending, symbol, pattern
     }
 
     /// Cards saved before spendable existed were all lived on, so they stay that way.
@@ -129,6 +133,8 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
         isSpendable = try container.decodeIfPresent(Bool.self, forKey: .isSpendable) ?? true
         countsSpending = try container.decodeIfPresent(Bool.self, forKey: .countsSpending)
         isArchived = try container.decodeIfPresent(Bool.self, forKey: .isArchived)
+        symbol = try container.decodeIfPresent(String.self, forKey: .symbol)
+        pattern = try container.decodeIfPresent(String.self, forKey: .pattern)
         guard hasValidBalanceConfidence else {
             throw DecodingError.dataCorruptedError(forKey: .balanceConfidence, in: container, debugDescription: "Invalid account balance confidence")
         }

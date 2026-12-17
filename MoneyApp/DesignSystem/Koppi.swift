@@ -35,12 +35,16 @@ extension Card.Tint {
         case .bone: Color(hex: 0xF4BD98)
         case .ink, .lavender: Color(hex: 0xA8B0BD)
         case .berry: Color(hex: 0x8C3B5E)
+        case .navy: Color(hex: 0x2F4F7F)
+        case .forest: Color(hex: 0x2F5D50)
+        case .cocoa: Color(hex: 0x6B4F45)
+        case .graphite: Color(hex: 0x55565E)
         }
     }
 
     var foreground: Color {
         switch self {
-        case .violet, .berry: .white
+        case .violet, .berry, .navy, .forest, .cocoa, .graphite: .white
         default: Color(hex: 0x111518)
         }
     }

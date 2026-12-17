@@ -17,7 +17,7 @@
                BlueprintIdentifier = "3D4C91345015A4DD0A099400"
                BuildableName = "MoneyApp.app"
                BlueprintName = "MoneyApp"
-               ReferencedContainer = "container:MoneyApp.xcodeproj">
+               ReferencedContainer = "container:Koppi.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -35,7 +35,7 @@
                BlueprintIdentifier = "DFEE19449146DDDB4DD78AD1"
                BuildableName = "MoneyAppTests.xctest"
                BlueprintName = "MoneyAppTests"
-               ReferencedContainer = "container:MoneyApp.xcodeproj">
+               ReferencedContainer = "container:Koppi.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -57,7 +57,7 @@
                BlueprintIdentifier = "3D4C91345015A4DD0A099400"
                BuildableName = "MoneyApp.app"
                BlueprintName = "MoneyApp"
-               ReferencedContainer = "container:MoneyApp.xcodeproj">
+               ReferencedContainer = "container:Koppi.xcodeproj">
             </BuildableReference>
       </BuildableProductRunnable>
       <StoreKitConfigurationFileReference
@@ -77,7 +77,7 @@
                BlueprintIdentifier = "3D4C91345015A4DD0A099400"
                BuildableName = "MoneyApp.app"
                BlueprintName = "MoneyApp"
-               ReferencedContainer = "container:MoneyApp.xcodeproj">
+               ReferencedContainer = "container:Koppi.xcodeproj">
             </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

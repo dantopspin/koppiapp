@@ -38,14 +38,14 @@ jobs:
 
       - name: Build the app and tests
         run: |
-          xcodebuild build-for-testing -project MoneyApp.xcodeproj -scheme MoneyApp \
+          xcodebuild build-for-testing -project Koppi.xcodeproj -scheme Koppi \
             -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath build \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 \
             || { .github/report.sh "Build errors" build.log "error:|note: expanded"; exit 1; }
 
       - name: Run the tests
         run: |
-          xcodebuild test-without-building -project MoneyApp.xcodeproj -scheme MoneyApp \
+          xcodebuild test-without-building -project Koppi.xcodeproj -scheme Koppi \
             -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath build > test.log 2>&1 \
             || { .github/report.sh "Test failures" test.log "✘|error:|\*\* TEST"; exit 1; }
           grep -E 'Test run with' test.log | tail -1 | sed 's/^/::notice title=Tests::/'

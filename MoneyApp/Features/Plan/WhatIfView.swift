@@ -95,11 +95,13 @@ struct WhatIfView: View {
         let today = store.allowance.remainingToday
         // The same figure Plan's payday card shows.
         let aside = store.plan.setAside ?? 0
-        let left = max(0, store.maxSetAside - aside)
+        // Already short: the sums start from there, not from zero.
+        let free = store.uncommitted
+        let left = free < 0 ? free : max(0, free - aside)
         let spend = self.spend
         let days = store.daysUntilPayday
         let beyond = max(0, spend - left)
-        let atRisk = max(0, beyond - aside)
+        let atRisk = max(0, spend - free)
         return VStack(spacing: 0) {
             Hairline(color: KoppiColor.rowLine).padding(.vertical, Space.m)
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {

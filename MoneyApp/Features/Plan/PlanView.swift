@@ -73,6 +73,8 @@ struct PlanView: View {
     private var payday: some View {
         // What is left to live on until payday, once bills and set-aside are out.
         let left = max(0, store.maxSetAside - (store.plan.setAside ?? 0))
+        // Zero would read as "nothing spare, but fine" when the bills aren't covered.
+        let short = max(0, -store.uncommitted)
         return VStack(alignment: .leading, spacing: Space.m) {
             HStack {
                 Text("Next payday").font(.medeo(17, weight: .semibold))
@@ -84,16 +86,21 @@ struct PlanView: View {
             }
             .frame(minHeight: 20)
             if store.hasActivatedBudget {
-                Amount(Money(minorUnits: left, currencyCode: store.currencyCode))
-                    .font(.medeo(64, weight: .semibold, relativeTo: .largeTitle))
-                    .tracking(-1)
-                    .shadow(color: Color(hex: 0x1E1464).opacity(0.35), radius: 0, y: 1.5)
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .frame(height: 64)
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Amount(Money(minorUnits: short > 0 ? short : left, currencyCode: store.currencyCode))
+                        .font(.medeo(64, weight: .semibold, relativeTo: .largeTitle))
+                        .tracking(-1)
+                        .shadow(color: Color(hex: 0x1E1464).opacity(0.35), radius: 0, y: 1.5)
+                        .contentTransition(.numericText())
+                    if short > 0 {
+                        Text("short").font(.medeo(17))
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .frame(height: 64)
                 HStack {
-                    Text("After bills and set-aside")
+                    Text(short > 0 ? LocalizedStringKey("Bills at risk") : "After bills and set-aside")
                     Spacer()
                     Text(verbatim: "\(store.daysUntilPayday) days to payday")
                 }

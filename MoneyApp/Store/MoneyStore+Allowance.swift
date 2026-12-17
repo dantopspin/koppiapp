@@ -634,6 +634,13 @@ extension MoneyStore {
         return max(0, plan.limit.minorUnits.subtractingClamped(out.bills).subtractingClamped(out.spent))
     }
 
+    /// This period's money less its bills and everyday spending, before any
+    /// set-aside. Below zero, the bills are not covered: by that much.
+    var uncommitted: Int {
+        let out = periodOutgoings(plan: plan, payments: payments, bills: bills, rates: rates)
+        return plan.limit.minorUnits.subtractingClamped(out.bills).subtractingClamped(out.spent)
+    }
+
     /// What has already come out of this period's money: its bills, paid or not,
     /// and everyday spending. Your plan shows both, so its sum meets Plan's card.
     func periodOutgoings(plan: SpendingPlan, payments: [Payment], bills: [Bill], rates: RateTable?) -> (bills: Int, spent: Int) {

@@ -129,14 +129,20 @@ struct PlanView: View {
         return VStack(spacing: Space.s) {
             HStack {
                 SectionTitle("Bills before payday")
-                Button("+ Bill") { addingBill = true }
+                Button("View all") { page = "Bills" }
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(KoppiColor.accent)
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Add bill"))
+                    .accessibilityLabel(Text("View all bills"))
             }
             .frame(height: 32)
-            if shown.isEmpty {
+            if store.bills.isEmpty {
+                Button("Add your first bill") { addingBill = true }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(KoppiColor.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .buttonStyle(.plain)
+            } else if shown.isEmpty {
                 EmptyLine("No bills before payday.")
             } else {
                 VStack(spacing: 0) {
@@ -151,13 +157,6 @@ struct PlanView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                }
-                if due.count > shown.count {
-                    Button("View all \(due.count)") { page = "Bills" }
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(KoppiColor.accent)
-                        .frame(height: 44)
-                        .buttonStyle(.plain)
                 }
             }
         }

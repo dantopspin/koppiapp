@@ -174,6 +174,7 @@ struct UndoBanner: View {
         case .saved(let payment): goalMove(payment) ?? AppLanguage.localized("Saved \(title)")
         case .quickLogged(let payment):
             AppLanguage.localized("Logged \(title)") + " " + payment.amount.shown(main: store.currencyCode)
+        case .savedBatch(let payments, _): AppLanguage.localized("Saved \(payments.count) payments")
         case .deleted: AppLanguage.localized("Deleted \(title)")
         }
     }

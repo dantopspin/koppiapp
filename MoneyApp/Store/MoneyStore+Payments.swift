@@ -591,6 +591,8 @@ extension MoneyStore {
         switch change {
         case .saved(let payment), .quickLogged(let payment):
             if deletePayment(payment, offersUndo: false) { clearUndo() }
+        case .savedBatch(let batch, let billSeries):
+            undoBatch(batch, billSeries: billSeries)
         case .deleted(let payment, let billPaidOn, let place):
             let legacyMove = payment.kind == .move && payment.destinationCardID == nil && payment.destinationAmount == nil
             guard !isWriteBlocked, allowsAnchoredPaymentChange(from: nil, to: payment),
@@ -627,6 +629,21 @@ extension MoneyStore {
                 return
             }
         }
+    }
+
+    /// All or nothing: the payments still there and the bills made with them go
+    /// in one write. Keeps Undo if that write fails.
+    private func undoBatch(_ batch: [Payment], billSeries: Set<UUID>) {
+        let ids = Set(batch.map(\.id))
+        let saved = payments.filter { ids.contains($0.id) }
+        guard saved.allSatisfy(canDeletePayment) else { clearUndo(); return }
+        let prior = snapshot
+        pruneTripBudgetPayments(ids)
+        payments.removeAll { ids.contains($0.id) }
+        recordPaymentDeletions(saved)
+        bills.removeAll { billSeries.contains($0.recurringID) }
+        do { try commitPaymentChanges(restoring: prior) } catch { return }
+        clearUndo()
     }
 
     /// "Mark paid": records the bill's payment and marks it paid today.
@@ -731,10 +748,20 @@ extension MoneyStore {
         guard saveSpoken(items, cardID: cardID, persistImmediately: false) else { return false }
         do {
             try commitPaymentChanges(restoring: prior)
-            return true
         } catch {
             return false
         }
+        offerUndoForSpoken(since: prior)
+        return true
+    }
+
+    private func offerUndoForSpoken(since prior: MoneySnapshot) {
+        let oldPayments = Set(prior.payments.map(\.id))
+        let oldBills = Set(prior.bills.map(\.id))
+        let added = payments.filter { !oldPayments.contains($0.id) }
+        let series = Set(bills.filter { !oldBills.contains($0.id) }.map(\.recurringID))
+        guard let first = added.first else { return }
+        offerUndo(added.count == 1 && series.isEmpty ? .saved(first) : .savedBatch(added, billSeries: series))
     }
 
     func nextDueDate(after date: Date, repeats: Bill.Repeat) -> Date {

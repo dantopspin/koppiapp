@@ -516,16 +516,10 @@ struct SayView: View {
 
     private func save() {
         guard canSave, let id = card?.id, let generation else { return }
-        let before = Set(store.payments.map(\.id))
         guard store.saveReviewedSpoken(items, cardID: id, reviewedCurrency: currency,
                                        ledgerGeneration: generation) else {
             saveFailed = true
             return
-        }
-        // One plain payment gets the same Undo as Type. A batch or a new bill doesn't.
-        if items.count == 1, items[0].repeats == nil,
-           let payment = store.payments.first(where: { !before.contains($0.id) }) {
-            store.offerUndo(.saved(payment))
         }
         saved += 1
         dismiss()

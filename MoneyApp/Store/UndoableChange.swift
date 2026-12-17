@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one change Undo can reverse: a payment just saved, or one just deleted.
+/// The one change Undo can reverse: what was just saved, or a payment just deleted.
 enum UndoableChange: Equatable, Sendable {
     case saved(Payment)
     /// A payment logged in one tap from Today's Log again row. Undone exactly like
@@ -8,6 +8,9 @@ enum UndoableChange: Equatable, Sendable {
     /// long it stays (`FinancialInteractionTiming.quickLogUndoWindow`) and that the tab bar doesn't tick
     /// a second time: the pill's own press already gave the tap its one haptic.
     case quickLogged(Payment)
+    /// One "Save all" from Say: its payments (never empty) and the repeating
+    /// bills it created, undone together.
+    case savedBatch([Payment], billSeries: Set<UUID>)
     /// Keeps the linked bill's paid date so Undo can mark it paid again, and where
     /// the payment sat, so it goes back among payments of the same time in its place.
     case deleted(Payment, billPaidOn: Date?, place: Place)
@@ -41,6 +44,7 @@ enum UndoableChange: Equatable, Sendable {
     var payment: Payment {
         switch self {
         case .saved(let payment), .quickLogged(let payment), .deleted(let payment, _, _): payment
+        case .savedBatch(let payments, _): payments[0]
         }
     }
 
@@ -52,6 +56,7 @@ enum UndoableChange: Equatable, Sendable {
         let title = masked ? AppLanguage.localized("Payment") : payment.displayTitle
         switch self {
         case .saved, .quickLogged: return AppLanguage.localized("Add \(title)")
+        case .savedBatch(let payments, _): return AppLanguage.localized("Add \(payments.count) payments")
         case .deleted: return AppLanguage.localized("Delete \(title)")
         }
     }
@@ -64,6 +69,7 @@ enum UndoableChange: Equatable, Sendable {
         case .saved(let payment) where payment.billID != nil: return AppLanguage.localized("Paid \(title)", locale: locale)
         case .saved: return AppLanguage.localized("Saved \(title)", locale: locale)
         case .quickLogged: return AppLanguage.localized("Logged \(title)", locale: locale)
+        case .savedBatch(let payments, _): return AppLanguage.localized("Saved \(payments.count) payments", locale: locale)
         case .deleted: return AppLanguage.localized("Deleted \(title)", locale: locale)
         }
     }

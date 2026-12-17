@@ -896,6 +896,7 @@ extension MoneyStore {
         merchant: String,
         source: CheckItem.Source = .applePay,
         cardLastFour: String? = nil,
+        cardName: String? = nil,
         at captureDate: Date? = nil,
         persistImmediately: Bool = true,
         bankAlertEvidence: BankAlertEvidence? = nil
@@ -909,11 +910,18 @@ extension MoneyStore {
             matchingCurrencyCards.filter { $0.lastFour == suffix }
         } ?? []
         let matchingDefault = defaultCard.flatMap { $0.currencyCode == amount.currencyCode ? $0 : nil }
+        let nameMatches = cardName.map { wanted in
+            matchingCurrencyCards.filter {
+                $0.name.compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            }
+        } ?? []
 
         let resolvedCard: Card?
         var needsCardSelection = false
         if lastFourMatches.count == 1 {
             resolvedCard = lastFourMatches[0]
+        } else if nameMatches.count == 1 {
+            resolvedCard = nameMatches[0]
         } else if source == .bankAlert {
             if let matchingDefault, matchingCurrencyCards.count == 1 {
                 resolvedCard = matchingDefault
@@ -934,6 +942,10 @@ extension MoneyStore {
                 ?? defaultCard
         }
         guard let cardID = resolvedCard?.id else { return false }
+        // Wallet named a card that Koppi cannot match: ask rather than guess.
+        if cardName != nil, nameMatches.count != 1, lastFourMatches.count != 1, matchingCurrencyCards.count > 1 {
+            needsCardSelection = true
+        }
         // A supplied but unmatched/ambiguous suffix is positive evidence
         // against automatic routing, even when only one currency card exists.
         if (source == .bankAlert || source == .applePay), cardLastFour != nil, lastFourMatches.count != 1 {

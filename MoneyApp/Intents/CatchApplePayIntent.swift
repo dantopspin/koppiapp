@@ -11,24 +11,29 @@ struct CatchApplePayIntent: LiveActivityIntent {
     static let description = IntentDescription("Koppi Pro: puts a card payment in the Check list to confirm later. Set up a Wallet transaction automation.")
     static let isDiscoverable = true
 
+    /// Text, not a number: Wallet sends the amount formatted with its currency,
+    /// and sometimes empty. Optional so an empty value still reaches `perform()`.
     @Parameter(title: "Amount")
-    var amount: Double
+    var amountText: String?
 
     @Parameter(title: "Merchant")
-    var merchant: String
+    var merchant: String?
 
-    /// Wallet knows what the payment was in. Without it a tap abroad would be
-    /// logged at face value in the card's own currency: 8 euros as 8 pounds.
-    @Parameter(title: "Currency code", description: "For example EUR. Leave empty for the card's own currency.")
+    /// Only needed when the amount text does not say which currency it is.
+    @Parameter(title: "Currency code", description: "For example EUR. Usually read from the amount.")
     var currencyCode: String?
+
+    @Parameter(title: "Card name", description: "Pass Card or Pass from the transaction. Name the card the same in Koppi.")
+    var cardName: String?
 
     /// Optional user-configured account hint, not a Wallet data availability claim.
     @Parameter(title: "Card last four", description: "Optional: enter only the last four digits of the card selected in your automation.")
     var cardLastFour: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Catch \(\.$amount) at \(\.$merchant)") {
+        Summary("Catch \(\.$amountText) at \(\.$merchant)") {
             \.$currencyCode
+            \.$cardName
             \.$cardLastFour
         }
     }
@@ -93,28 +98,90 @@ struct CatchApplePayIntent: LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let store = MoneyStore.shared
-        let defaults = UserDefaults.standard
         let generation = store.ledgerGeneration
-        let outcome = try await Self.execute(
-            amount: amount,
-            merchant: merchant,
-            currencyCode: currencyCode,
-            cardLastFour: cardLastFour,
-            store: store,
-            defaults: defaults,
-            captureDate: .now,
-            hasFinishedOnboarding: { defaults.bool(forKey: "hasFinishedOnboarding") },
-            isPro: { await PurchaseManager.hasActiveProEntitlement() },
-            isAppLocked: { AppLock.shared.isLocked },
-            isBalanceMasked: { defaults.bool(forKey: "today.maskBalances") },
-            confirmPrompt: { proposal, categoryName, locale in
-                await self.presentConfirmation(proposal: proposal, categoryName: categoryName, locale: locale)
+        do {
+            let outcome = try await Self.captureWallet(
+                amountText: amountText,
+                merchant: merchant,
+                currencyCode: currencyCode,
+                cardName: cardName,
+                cardLastFour: cardLastFour,
+                store: store,
+                confirmPrompt: { proposal, categoryName, locale in
+                    await self.presentConfirmation(proposal: proposal, categoryName: categoryName, locale: locale)
+                }
+            )
+            if outcome != .cancelled { ApplePayCaptureLog.record(succeeded: true) }
+            if outcome == .queuedForCheckList {
+                await KoppiPulse.afterCapture(store: store, generation: generation)
             }
-        )
-        if outcome == .queuedForCheckList {
-            await KoppiPulse.afterCapture(store: store, generation: generation)
+        } catch {
+            // Data erased or replaced mid-run: nothing to report.
+            guard generation == store.ledgerGeneration else { throw error }
+            ApplePayCaptureLog.record(succeeded: false)
+            guard await ApplePayCaptureLog.notifyFailure() else { throw error }
         }
         return .result()
+    }
+
+    /// Reads the Wallet text values, then runs the shared capture path.
+    @MainActor
+    static func captureWallet(
+        amountText: String?,
+        merchant: String?,
+        currencyCode: String?,
+        cardName: String?,
+        cardLastFour: String?,
+        store: MoneyStore,
+        defaults: UserDefaults = .standard,
+        captureDate: Date = .now,
+        locale: Locale = .current,
+        hasFinishedOnboarding: @MainActor () -> Bool = { UserDefaults.standard.bool(forKey: "hasFinishedOnboarding") },
+        isPro: @MainActor () async -> Bool = { await PurchaseManager.hasActiveProEntitlement() },
+        confirmPrompt: @MainActor (MoneyStore.ApplePayProposal, String, Locale) async -> ConfirmationOutcome
+    ) async throws -> ExecutionOutcome {
+        func clean(_ value: String?) -> String? {
+            let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        let name = clean(cardName)
+        let lastFour = clean(cardLastFour)
+        let explicit = clean(currencyCode)?.uppercased()
+
+        let byLastFour = lastFour.map { hint in store.activeCards.filter { $0.lastFour == hint } } ?? []
+        let byName = name.map { wanted in
+            store.activeCards.filter {
+                $0.name.compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            }
+        } ?? []
+        let card = byLastFour.count == 1 ? byLastFour.first : byName.count == 1 ? byName.first : store.defaultCard
+
+        guard let amountText, let money = WalletAmount.parse(
+            amountText,
+            explicitCurrency: explicit,
+            cardCurrency: card?.currencyCode ?? store.currencyCode,
+            regionCurrency: locale.currency?.identifier,
+            locale: locale
+        ) else {
+            throw CocoaError(.validationMissingMandatoryProperty)
+        }
+
+        return try await execute(
+            amount: 0,
+            walletMoney: money,
+            merchant: clean(merchant) ?? "Apple Pay",
+            currencyCode: money.currencyCode,
+            cardName: name,
+            cardLastFour: lastFour,
+            store: store,
+            defaults: defaults,
+            captureDate: captureDate,
+            hasFinishedOnboarding: hasFinishedOnboarding,
+            isPro: isPro,
+            isAppLocked: { AppLock.shared.isLocked },
+            isBalanceMasked: { defaults.bool(forKey: "today.maskBalances") },
+            confirmPrompt: confirmPrompt
+        )
     }
 
     /// Testable end-to-end execution boundary shared by live `perform()` and unit tests.
@@ -123,8 +190,10 @@ struct CatchApplePayIntent: LiveActivityIntent {
         amount: Double,
         formattedAmount: String? = nil,
         decimalSeparator: String? = nil,
+        walletMoney: Money? = nil,
         merchant: String,
         currencyCode: String?,
+        cardName: String? = nil,
         cardLastFour: String? = nil,
         store: MoneyStore,
         defaults: UserDefaults = .standard,
@@ -171,7 +240,10 @@ struct CatchApplePayIntent: LiveActivityIntent {
             code = store.defaultCard?.currencyCode ?? store.currencyCode
         }
         let money: Money
-        if let formattedAmount {
+        if let walletMoney {
+            guard walletMoney.minorUnits > 0 else { throw CocoaError(.validationMissingMandatoryProperty) }
+            money = walletMoney
+        } else if let formattedAmount {
             // Text capture always requires an explicit currency and number convention.
             guard explicitCode != nil, let decimalSeparator,
                   let parsed = FormattedCaptureAmount.parse(formattedAmount, currencyCode: code, decimalSeparator: decimalSeparator) else {
@@ -202,7 +274,7 @@ struct CatchApplePayIntent: LiveActivityIntent {
 
         // Account-hinted captures use the normal reviewed queue. The immediate
         // prototype does not yet bind and revalidate the hint across its await.
-        if formattedAmount == nil, hint == nil, mode == .reviewImmediately,
+        if formattedAmount == nil, cardName == nil, hint == nil, mode == .reviewImmediately,
            let proposal = store.proposeApplePayCapture(amount: money, merchant: cleanedMerchant, at: captureDate),
            proposal.canConfirmImmediately {
             let locale = AppLanguage.activeEffectiveLocale(defaults: defaults)
@@ -223,7 +295,7 @@ struct CatchApplePayIntent: LiveActivityIntent {
                 guard Self.isReady(in: store, hasFinishedOnboarding: hasFinishedOnboarding()) else {
                     throw CocoaError(.featureUnsupported)
                 }
-                return try queueSilently(money: money, merchant: cleanedMerchant, cardLastFour: hint, captureDate: captureDate, store: store)
+                return try queueSilently(money: money, merchant: cleanedMerchant, cardName: cardName, cardLastFour: hint, captureDate: captureDate, store: store)
             case .confirmed:
                 // Revalidate Pro, readiness, lock/masking, account eligibility, and duplicate status after await.
                 try await Self.authorizeCapture(lookup: isPro)
@@ -233,7 +305,7 @@ struct CatchApplePayIntent: LiveActivityIntent {
                     throw CocoaError(.featureUnsupported)
                 }
                 if isAppLocked() || isBalanceMasked() {
-                    return try queueSilently(money: money, merchant: cleanedMerchant, cardLastFour: hint, captureDate: captureDate, store: store)
+                    return try queueSilently(money: money, merchant: cleanedMerchant, cardName: cardName, cardLastFour: hint, captureDate: captureDate, store: store)
                 }
                 switch store.commitImmediateApplePay(proposal: proposal) {
                 case .committed(let paymentID):
@@ -241,20 +313,21 @@ struct CatchApplePayIntent: LiveActivityIntent {
                 case .alreadyRecorded:
                     return .deduplicatedImmediate
                 case .ineligible:
-                    return try queueSilently(money: money, merchant: cleanedMerchant, cardLastFour: hint, captureDate: captureDate, store: store)
+                    return try queueSilently(money: money, merchant: cleanedMerchant, cardName: cardName, cardLastFour: hint, captureDate: captureDate, store: store)
                 case .writeFailed:
                     throw CocoaError(.fileWriteUnknown)
                 }
             }
         }
 
-        return try queueSilently(money: money, merchant: cleanedMerchant, cardLastFour: hint, captureDate: captureDate, store: store)
+        return try queueSilently(money: money, merchant: cleanedMerchant, cardName: cardName, cardLastFour: hint, captureDate: captureDate, store: store)
     }
 
     @MainActor
     private static func queueSilently(
         money: Money,
         merchant: String,
+        cardName: String?,
         cardLastFour: String?,
         captureDate: Date,
         store: MoneyStore
@@ -266,6 +339,7 @@ struct CatchApplePayIntent: LiveActivityIntent {
             amount: money,
             merchant: merchant,
             cardLastFour: cardLastFour,
+            cardName: cardName,
             at: captureDate,
             persistImmediately: false
         ) else {
@@ -364,7 +438,7 @@ enum FormattedCaptureAmount {
 struct CatchFormattedApplePayIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Catch a formatted card payment"
     static let description = IntentDescription("Koppi Pro: enter the formatted amount, currency code and decimal separator for review in the Check list.")
-    static let isDiscoverable = true
+    static let isDiscoverable = false
 
     @Parameter(title: "Amount")
     var amountText: String

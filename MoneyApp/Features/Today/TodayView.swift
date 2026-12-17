@@ -53,6 +53,8 @@ struct TodayView: View {
             .sheet(item: $sheet) { item in
                 if item == .checkList {
                     CheckListView()
+                } else if item == .say {
+                    SayView()
                 } else {
                     NavigationStack {
                         NotBuiltYet(title: item.rawValue)

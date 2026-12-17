@@ -19,45 +19,50 @@ struct BackupView: View {
                     ShareLink(item: file, preview: SharePreview("Koppi backup")) {
                         row("Save backup file", "square.and.arrow.up")
                     }
+                    .foregroundStyle(KoppiColor.ink)
+                    .modifier(SettingsRowStyle())
                 } else {
                     Button(action: create) { row("Create backup", "externaldrive") }
+                        .foregroundStyle(KoppiColor.ink)
                         .disabled(working || store.isWriteBlocked)
+                        .modifier(SettingsRowStyle())
                 }
             } header: {
                 Text("Back up")
             } footer: {
                 Text("Includes cards, payments, bills, goals, categories, rules and receipt photos. The file isn't encrypted, so keep it somewhere private.")
             }
-            .foregroundStyle(KoppiColor.ink)
-            .modifier(SettingsRowStyle())
 
             Section {
                 Button { picking = true } label: { row("Choose a backup file", "arrow.counterclockwise") }
                     .foregroundStyle(KoppiColor.ink)
                     .disabled(working || store.isWriteBlocked || store.sharing.isActive)
-                if let preview {
-                    LabeledContent("Created", value: preview.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("Cards", value: "\(preview.cardCount)")
-                    LabeledContent("Payments", value: "\(preview.paymentCount)")
-                    LabeledContent("Bills", value: "\(preview.billCount)")
-                    Button("Restore this backup", role: .destructive) { confirming = true }
-                        .frame(maxWidth: .infinity)
-                        .confirmationDialog("Replace all data?", isPresented: $confirming, titleVisibility: .visible) {
-                            Button("Replace with backup", role: .destructive) { restore(preview) }
-                        } message: {
-                            Text("Everything in Koppi on this iPhone is replaced by what's in the file.")
-                        }
+                    .modifier(SettingsRowStyle())
+                Group {
+                    if let preview {
+                        LabeledContent("Created", value: preview.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        LabeledContent("Cards", value: "\(preview.cardCount)")
+                        LabeledContent("Payments", value: "\(preview.paymentCount)")
+                        LabeledContent("Bills", value: "\(preview.billCount)")
+                        Button("Restore this backup", role: .destructive) { confirming = true }
+                            .frame(maxWidth: .infinity)
+                            .confirmationDialog("Replace all data?", isPresented: $confirming, titleVisibility: .visible) {
+                                Button("Replace with backup", role: .destructive) { restore(preview) }
+                            } message: {
+                                Text("Everything in Koppi on this iPhone is replaced by what's in the file.")
+                            }
+                    }
+                    if restored {
+                        Label("Backup restored", systemImage: "checkmark.circle")
+                            .foregroundStyle(KoppiColor.accent)
+                    }
                 }
-                if restored {
-                    Label("Backup restored", systemImage: "checkmark.circle")
-                        .foregroundStyle(KoppiColor.accent)
-                }
+                .modifier(SettingsRowStyle())
             } header: {
                 Text("Restore")
             } footer: {
                 Text("The file is checked before anything changes.")
             }
-            .modifier(SettingsRowStyle())
 
             if working {
                 ProgressView()

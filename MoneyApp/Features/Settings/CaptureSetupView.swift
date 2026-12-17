@@ -27,7 +27,7 @@ struct CaptureSetupView: View {
                      : "Koppi can't read other apps' notifications. Shortcuts can pass your bank's messages to it. Only outgoing payments are added, and the message isn't saved.")
                     .foregroundStyle(KoppiColor.secondary)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
                 if source == .applePay { lastRun }
             }
 
@@ -69,6 +69,7 @@ struct CaptureSetupView: View {
                      : "Ambiguous amounts, refunds and verification codes are ignored. To stop, delete the automation in Shortcuts.")
             }
         }
+        .contentMargins(.top, Space.s, for: .scrollContent)
         .settingsPage("Automatic capture")
     }
 

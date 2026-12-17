@@ -153,20 +153,26 @@ struct SettingsView: View {
 
     private var cards: some View {
         Section {
-            ScrollView(.horizontal) {
-                HStack(spacing: Space.s) {
-                    ForEach(store.activeCards) { card in
-                        Button { editing = card } label: { SettingsCard(card: card) }
-                            .buttonStyle(.plain)
+            if store.activeCards.isEmpty {
+                Text("No cards yet. Tap Add card.")
+                    .foregroundStyle(KoppiColor.secondary)
+                    .modifier(SettingsRowStyle())
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: Space.s) {
+                        ForEach(store.activeCards) { card in
+                            Button { editing = card } label: { SettingsCard(card: card) }
+                                .buttonStyle(.plain)
+                        }
                     }
+                    .padding(.horizontal, Space.xl)
+                    .padding(.vertical, Space.xs)
                 }
-                .padding(.horizontal, Space.xl)
-                .padding(.vertical, Space.xs)
+                .scrollIndicators(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: -Space.xl, bottom: 0, trailing: -Space.xl))
             }
-            .scrollIndicators(.hidden)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 0, leading: -Space.xl, bottom: 0, trailing: -Space.xl))
             if !store.archivedCards.isEmpty {
                 NavigationLink {
                     ArchivedCards()
@@ -190,7 +196,9 @@ struct SettingsView: View {
                 .textCase(nil)
             }
         } footer: {
-            Text("Tap a card to rename it, change its colour or currency.")
+            if !store.activeCards.isEmpty {
+                Text("Tap a card to rename it, change its colour or currency.")
+            }
         }
     }
 

@@ -414,7 +414,10 @@ private struct ArchivedCards: View {
                 .foregroundStyle(KoppiColor.accent)
             }
             .font(.medeo(17))
+            .modifier(Grouped())
         }
+        .scrollContentBackground(.hidden)
+        .background(KoppiColor.background)
         .overlay {
             if store.archivedCards.isEmpty {
                 ContentUnavailableView("No archived cards", systemImage: "archivebox")
@@ -439,6 +442,7 @@ private struct CurrencyRates: View {
         List {
             Section {
                 LabeledContent("Main currency", value: store.currencyCode)
+                    .modifier(Grouped())
             } footer: {
                 Text("Totals are converted at these rates. Card balances stay in their own currency. Changing the main currency isn't built yet.")
             }
@@ -468,8 +472,11 @@ private struct CurrencyRates: View {
                 Link("Rates by Exchange Rate API", destination: URL(string: "https://www.exchangerate-api.com")!)
                     .font(.footnote)
             }
+            .modifier(Grouped())
         }
         .font(.medeo(15, relativeTo: .subheadline))
+        .scrollContentBackground(.hidden)
+        .background(KoppiColor.background)
         .navigationTitle("Currency")
         .navigationBarTitleDisplayMode(.inline)
     }

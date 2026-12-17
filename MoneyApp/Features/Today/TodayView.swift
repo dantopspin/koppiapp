@@ -55,6 +55,8 @@ struct TodayView: View {
                     CheckListView()
                 } else if item == .say {
                     SayView()
+                } else if item == .scan {
+                    ScanView()
                 } else {
                     NavigationStack {
                         NotBuiltYet(title: item.rawValue)

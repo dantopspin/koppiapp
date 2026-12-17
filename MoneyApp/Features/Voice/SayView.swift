@@ -134,7 +134,7 @@ struct SayView: View {
             Hairline(color: KoppiColor.rowLine).padding(.leading, 50)
             languageRow
         }
-        .modifier(SayGroup())
+        .modifier(CaptureGroup())
 
         textBox("Or type it: coffee 5, taxi 12")
 
@@ -272,10 +272,10 @@ struct SayView: View {
                     }
                 }
             }
-            .modifier(SayGroup())
+            .modifier(CaptureGroup())
         }
 
-        accountRow.modifier(SayGroup())
+        accountRow.modifier(CaptureGroup())
 
         if editingText || unclear {
             textBox("Coffee 5, taxi 12")
@@ -605,13 +605,14 @@ private struct SpokenEditView: View {
     }
 }
 
-private struct SayGroup: ViewModifier {
+/// Shared with Scan.
+struct CaptureGroup: ViewModifier {
     func body(content: Content) -> some View {
         content.background(Color(light: 0xF8F8F9, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
 
-private struct GlassCircle: ViewModifier {
+struct GlassCircle: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
             content.glassEffect(.regular.interactive(), in: .circle)

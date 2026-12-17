@@ -27,7 +27,10 @@ enum ReceiptReader {
     }
 
     static func read(imageData: Data, fractionDigits: Int) async throws -> (reading: ReceiptReading, attachment: Data) {
+        // No paywall yet, so test builds read without Pro.
+        #if !DEBUG
         try await authorizeScan()
+        #endif
         try Task.checkCancellation()
         let (lines, normalized) = try await recognizedLines(imageData: imageData)
         // The attachment store downscales to 1600 px. Keep the smaller source

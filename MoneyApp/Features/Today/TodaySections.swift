@@ -171,10 +171,22 @@ struct UndoBanner: View {
         return switch change {
         // Marking a bill paid records its payment; say what was done, not how.
         case .saved(let payment) where payment.billID != nil: AppLanguage.localized("Paid \(title)")
-        case .saved: AppLanguage.localized("Saved \(title)")
+        case .saved(let payment): goalMove(payment) ?? AppLanguage.localized("Saved \(title)")
         case .quickLogged(let payment):
             AppLanguage.localized("Logged \(title)") + " " + payment.amount.shown(main: store.currencyCode)
         case .deleted: AppLanguage.localized("Deleted \(title)")
         }
+    }
+
+    /// A transfer in or out of a goal's account says which way it went.
+    private func goalMove(_ payment: Payment) -> String? {
+        guard payment.kind == .move else { return nil }
+        if let goal = store.savingsGoals.first(where: { $0.cardID == payment.destinationCardID }) {
+            return AppLanguage.localized("Added to \(goal.name)")
+        }
+        if let goal = store.savingsGoals.first(where: { $0.cardID == payment.cardID }) {
+            return AppLanguage.localized("Withdrawn from \(goal.name)")
+        }
+        return nil
     }
 }

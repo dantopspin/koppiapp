@@ -161,7 +161,9 @@ struct SavingsGoalsView: View {
             return ("\(shown(remaining)) to go", "The deadline, \(day(deadline)), has passed.")
         }
         if let date = row.estimatedCompletion {
-            return ("On track for \(day(date))", "Based on your transfers over the last 90 days")
+            // A guess from a few transfers: the month is as exact as it can honestly be.
+            let month = date.formatted(.dateTime.month(.abbreviated).year())
+            return ("On track for \(month)", "Based on your transfers over the last 90 days")
         }
         return ("\(shown(remaining)) to go", nil)
     }

@@ -29,6 +29,12 @@ struct CheckListView: View {
     private static let button = Color(light: 0xFFFFFF, dark: 0x2C2C2E)
     private static let red = Color(light: 0xC8102E, dark: 0xFF6961)
 
+    /// Leaving rows are gone before the others move; returning ones appear once there is room.
+    private static var fade: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeIn(duration: 0.15).delay(0.2)),
+                    removal: .opacity.animation(.easeOut(duration: 0.1)))
+    }
+
     var body: some View {
         let groups = store.checkReviewGroups
         let ready = groups.ready
@@ -57,10 +63,10 @@ struct CheckListView: View {
                                 }
                                 .buttonStyle(.plain)
                             }
-                            if large, !ready.isEmpty { heading("Ready to keep") }
-                            ForEach(ready) { readyRow($0).transition(.opacity) }
-                            if !review.isEmpty { heading("Needs a look") }
-                            ForEach(review) { reviewCard($0).transition(.opacity) }
+                            if large, !ready.isEmpty { heading("Ready to keep").geometryGroup().transition(Self.fade) }
+                            ForEach(ready) { readyRow($0).geometryGroup().transition(Self.fade) }
+                            if !review.isEmpty { heading("Needs a look").geometryGroup().transition(Self.fade) }
+                            ForEach(review) { reviewCard($0).geometryGroup().transition(Self.fade) }
                         }
                         .padding(.horizontal, Space.xl)
                         .padding(.bottom, Space.l)

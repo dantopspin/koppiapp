@@ -3,6 +3,9 @@ import SwiftUI
 /// Payday, what is set aside, and the sum behind Plan's number.
 struct YourPlanView: View {
     @Environment(MoneyStore.self) private var store
+    @AppStorage("today.maskBalances") private var hidden = false
+    @State private var typed = ""
+    @FocusState private var typing: Bool
 
     private static let row = Color(light: 0xF8F8F9, dark: 0x1C1C1E)
 
@@ -27,6 +30,18 @@ struct YourPlanView: View {
         .navigationTitle("Your plan")
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) { UndoBanner() }
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            // The number pad has no return key of its own.
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { typing = false }
+            }
+        }
+        .onChange(of: typing) { _, on in
+            if on { typed = plain(store.plan.setAside ?? 0) } else { commit() }
+        }
+        .onDisappear { if typing { commit() } }
     }
 
     private var payday: some View {
@@ -49,19 +64,56 @@ struct YourPlanView: View {
         let value = store.plan.setAside ?? 0
         let step = Money(major: 50, currencyCode: store.currencyCode).minorUnits
         return Section {
-            Stepper {
-                LabeledContent("Put aside") { amount(value).fontWeight(.semibold) }
-            } onIncrement: {
-                store.setAside(value + step)
-            } onDecrement: {
-                store.setAside(value - step)
+            HStack(spacing: Space.m) {
+                Text("Put aside")
+                Group {
+                    if hidden {
+                        amount(value).frame(maxWidth: .infinity, alignment: .trailing)
+                    } else {
+                        TextField("0", text: Binding(
+                            get: { typing ? typed : Money(minorUnits: value, currencyCode: store.currencyCode).shown(main: store.currencyCode) },
+                            set: { typed = $0 }))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .focused($typing)
+                            .accessibilityLabel(Text("Put aside"))
+                    }
+                }
+                .fontWeight(.semibold)
+                Stepper("Put aside") {
+                    store.setAside(value + step)
+                } onDecrement: {
+                    store.setAside(value - step)
+                }
+                .labelsHidden()
+                .disabled(typing)
             }
         } header: {
             Text("Set aside")
         } footer: {
-            Text("Kept until payday. It comes out of your daily number.")
+            VStack(alignment: .leading) {
+                Text("Kept until payday. It comes out of your daily number.")
+                // A typed figure above this is brought down to it, so say what it is.
+                if !hidden {
+                    Text("The most you can put aside is \(Money(minorUnits: store.maxSetAside, currencyCode: store.currencyCode).shown(main: store.currencyCode)).")
+                }
+            }
         }
         .listRowBackground(Self.row)
+    }
+
+    /// The figure as it is typed: no symbol, no grouping, nothing for zero.
+    private func plain(_ minorUnits: Int) -> String {
+        guard minorUnits != 0 else { return "" }
+        return NSDecimalNumber(decimal: Money(minorUnits: minorUnits, currencyCode: store.currencyCode).decimalValue).stringValue
+    }
+
+    private func commit() {
+        let text = typed.replacingOccurrences(of: ",", with: ".")
+        if text.isEmpty { store.setAside(0); return }
+        guard let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")),
+              let money = Money.checked(major: value, currencyCode: store.currencyCode) else { return }
+        store.setAside(money.minorUnits)
     }
 
     private var workings: some View {

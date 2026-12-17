@@ -9,6 +9,7 @@ struct TodayView: View {
     @State private var sheet: Placeholder?
     @State private var showSettings = false
     @State private var adding = false
+    @State private var settingUp = false
 
     enum Placeholder: String, Identifiable {
         case say = "Say", scan = "Scan it", checkList = "Check list"
@@ -23,7 +24,7 @@ struct TodayView: View {
                     buttons.padding(.top, Space.m)
                     SectionDivider(height: Space.xxl)
                     if paydayPending {
-                        GetStartedSection()
+                        GetStartedSection { settingUp = true }
                         SectionDivider(height: Space.xxxl)
                     }
                     QuickLogSection()
@@ -48,6 +49,7 @@ struct TodayView: View {
                 SettingsView()
             }
             .sheet(isPresented: $adding) { AddPaymentView(currencyCode: store.currencyCode) }
+            .sheet(isPresented: $settingUp) { SetupView { settingUp = false } }
             .sheet(item: $sheet) { item in
                 if item == .checkList {
                     CheckListView()

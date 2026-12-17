@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Shown on Today until a budget exists, so skipping setup is never a dead end.
 struct GetStartedSection: View {
+    /// Today owns the setup sheet: Start removes this list, and a sheet hung on it would be stranded.
+    let set: () -> Void
+
     @Environment(MoneyStore.self) private var store
-    @State private var settingUp = false
 
     private var steps: [(title: LocalizedStringKey, done: Bool)] {
         [("Set your budget", false),
@@ -29,9 +31,6 @@ struct GetStartedSection: View {
             .padding(.horizontal, Space.l)
             .background(Color(light: 0xF8F8F9, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .sheet(isPresented: $settingUp) {
-            SetupView { settingUp = false }
-        }
     }
 
     private func row(_ index: Int, _ title: LocalizedStringKey, _ done: Bool) -> some View {
@@ -44,7 +43,7 @@ struct GetStartedSection: View {
                 .foregroundStyle(index == 0 && !done ? KoppiColor.ink : KoppiColor.secondary)
             Spacer()
             if index == 0 && !done {
-                Button { settingUp = true } label: {
+                Button(action: set) {
                     Text("Set")
                         .font(.medeo(13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(.white)

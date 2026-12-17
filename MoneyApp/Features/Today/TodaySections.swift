@@ -139,66 +139,6 @@ struct DueBillsSection: View {
     }
 }
 
-private struct SectionTitle: View {
-    let title: LocalizedStringKey
-    init(_ title: LocalizedStringKey) { self.title = title }
-
-    var body: some View {
-        Text(title)
-            .font(.medeo(17, weight: .bold, relativeTo: .headline))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-private struct EmptyLine: View {
-    let text: LocalizedStringKey
-    init(_ text: LocalizedStringKey) { self.text = text }
-
-    var body: some View {
-        Text(text)
-            .font(.medeo(15, relativeTo: .subheadline))
-            .foregroundStyle(KoppiColor.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct ListRow: View {
-    let symbol: String
-    let title: String
-    let detail: String
-    let amount: Money
-    var prefix = ""
-    let divided: Bool
-
-    var body: some View {
-        HStack(spacing: Space.m) {
-            Image(systemName: symbol)
-                .font(.system(size: 18))
-                .foregroundStyle(KoppiColor.accent)
-                .frame(width: 28)
-            VStack(spacing: 0) {
-                HStack(spacing: Space.m) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(verbatim: title).font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
-                        Text(verbatim: detail)
-                            .font(.medeo(13, relativeTo: .footnote))
-                            .foregroundStyle(KoppiColor.secondary)
-                    }
-                    .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Amount(amount, prefix: prefix)
-                        .font(.medeo(17, weight: .medium))
-                        .lineLimit(1)
-                }
-                .frame(minHeight: 52)
-                if divided { Hairline(color: KoppiColor.rowLine) }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// A quick log is one tap, so it needs one tap to take back.
 struct UndoBanner: View {
     @Environment(MoneyStore.self) private var store

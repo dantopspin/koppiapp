@@ -111,26 +111,7 @@ struct TodayCards: View {
         .padding(Space.xl)
         .foregroundStyle(.white)
         .frame(height: caseHeight)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-            shape.fill(KoppiColor.violet)
-                .overlay {
-                    shape.fill(RadialGradient(colors: [.white.opacity(0.14), .clear],
-                                              center: .init(x: 0.18, y: 0), startRadius: 0, endRadius: 320))
-                }
-                .overlay {
-                    // The stitched edge that makes it a case rather than a card:
-                    // a light thread one point below a dark one.
-                    RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .strokeBorder(.white.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 4]))
-                        .padding(6)
-                        .offset(y: 1)
-                    RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .strokeBorder(Color(hex: 0x2C2178).opacity(0.55), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [5, 4]))
-                        .padding(6)
-                }
-                .shadow(color: KoppiColor.violet.opacity(0.28), radius: 14, y: 14)
-        }
+        .background { CaseBackground() }
     }
 
     private func meter(_ allowance: DailyAllowance) -> some View {

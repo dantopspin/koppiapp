@@ -11,10 +11,10 @@ struct RootTabView: View {
                 TodayView(showHistory: { tab = .history })
             }
             Tab("Plan", systemImage: "calendar", value: AppTab.plan) {
-                NotBuiltYet(title: "Plan")
+                PlanView()
             }
             Tab("History", systemImage: "clock", value: AppTab.history) {
-                NotBuiltYet(title: "History")
+                HistoryView()
             }
         }
         .tint(KoppiColor.accent)

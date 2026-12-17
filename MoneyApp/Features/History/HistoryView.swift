@@ -1,0 +1,339 @@
+import SwiftUI
+
+/// The choices in History's Filter sheet.
+struct HistoryChoices: Equatable {
+    var period: HistoryDateRange.Preset = .thisMonth
+    var cardID: Card.ID?
+    var category: SpendCategory?
+
+    var count: Int {
+        (period != .thisMonth ? 1 : 0) + (cardID != nil ? 1 : 0) + (category != nil ? 1 : 0)
+    }
+}
+
+struct HistoryView: View {
+    @Environment(MoneyStore.self) private var store
+    @State private var choices = HistoryChoices()
+    @State private var kind = HistoryFilter.all
+    @State private var search = ""
+    @State private var searching = false
+    @State private var selectedDay: Date?
+    @State private var showFilter = false
+    @State private var page: String?
+    @State private var editing: Payment?
+    @State private var deleted = 0
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                let sections = sections(for: choices)
+                List {
+                    Group {
+                        summary(sections)
+                            .padding(.top, Space.l)
+                        dayStrip(sections, proxy: proxy)
+                            .padding(.top, Space.l)
+                        typeMenu
+                            .padding(.top, Space.s)
+                    }
+                    .plainRow()
+
+                    if sections.isEmpty {
+                        Text("No payments match")
+                            .font(.medeo(15, relativeTo: .subheadline))
+                            .foregroundStyle(KoppiColor.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 96)
+                            .plainRow()
+                    }
+                    ForEach(sections) { section in
+                        Section {
+                            ForEach(section.payments) { payment in
+                                row(payment, divided: payment.id != section.payments.last?.id)
+                                    .id(payment.id == section.payments.first?.id ? anchor(section.day) : payment.id.uuidString)
+                            }
+                        } header: {
+                            header(section)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .listSectionSpacing(Space.l)
+                .environment(\.defaultMinListRowHeight, 0)
+                .scrollIndicators(.hidden)
+                .scrollContentBackground(.hidden)
+            }
+            .background(KoppiColor.background)
+            .foregroundStyle(KoppiColor.ink)
+            .modifier(SoftScrollEdges())
+            .safeAreaInset(edge: .bottom) { UndoBanner() }
+            .sensoryFeedback(.warning, trigger: deleted)
+            .navigationTitle("History")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+            .searchable(text: $search, isPresented: $searching,
+                        placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("Search payments"))
+            .toolbar {
+                if !searching { ScreenTitle("History") }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Search", systemImage: "magnifyingglass") { searching = true }
+                        .tint(KoppiColor.accent)
+                    Button("Charts", systemImage: "chart.bar") { page = "Charts" }
+                        .tint(KoppiColor.accent)
+                    Menu {
+                        Button("Spending calendar", systemImage: "calendar") { page = "Spending calendar" }
+                        Button("Recurring suggestions", systemImage: "arrow.triangle.2.circlepath") { page = "Recurring suggestions" }
+                        Button("Trip budgets", systemImage: "suitcase") { page = "Trip budgets" }
+                    } label: {
+                        Label("More", systemImage: "ellipsis")
+                    }
+                    .tint(KoppiColor.accent)
+                }
+            }
+            .navigationDestination(item: $page) { NotBuiltYet(title: $0) }
+            .sheet(isPresented: $showFilter) {
+                HistoryFilterSheet(choices: $choices, count: { draft in
+                    sections(for: draft).reduce(0) { $0 + $1.payments.count }
+                })
+            }
+            .sheet(item: $editing) { _ in
+                NavigationStack {
+                    NotBuiltYet(title: "Edit payment")
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close", systemImage: "xmark") { editing = nil }
+                            }
+                        }
+                }
+            }
+        }
+    }
+
+    private func sections(for choices: HistoryChoices) -> [DaySection] {
+        var tokens: [HistoryToken] = []
+        if let id = choices.cardID, let card = store.card(id: id) { tokens.append(.card(id, card.name)) }
+        if let category = choices.category { tokens.append(.category(category)) }
+        return store.daySections(matching: search, tokens: tokens, filter: kind,
+                                 range: choices.period.range(today: store.now, calendar: store.calendar))
+    }
+
+    private func anchor(_ day: Date) -> String { "day-\(Int(day.timeIntervalSinceReferenceDate))" }
+
+    // MARK: Summary
+
+    private func summary(_ sections: [DaySection]) -> some View {
+        let counted: Payment.Kind = switch kind {
+        case .moneyIn: .moneyIn
+        case .moves: .move
+        case .all, .moneyOut: .moneyOut
+        }
+        let total = sections.flatMap(\.payments)
+            .filter { $0.kind == counted }
+            .reduce(0) { $0 + $1.planAmount.minorUnits }
+        let verb = switch counted {
+        case .moneyOut: "Spent"
+        case .moneyIn: "Received"
+        case .move: "Moved"
+        }
+        let when = switch choices.period {
+        case .last7Days: "in the last 7 days"
+        case .thisMonth: "this month"
+        case .lastMonth: "last month"
+        case .last3Months: "in 3 months"
+        }
+        return HStack(alignment: .bottom, spacing: Space.m) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: "\(verb) \(when)")
+                    .font(.medeo(13, relativeTo: .footnote))
+                    .foregroundStyle(KoppiColor.secondary)
+                Amount(Money(minorUnits: total, currencyCode: store.currencyCode))
+                    .font(.medeo(40, weight: .semibold, relativeTo: .largeTitle))
+                    .tracking(-0.5)
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .frame(height: 48)
+            }
+            Spacer(minLength: 0)
+            Button { showFilter = true } label: {
+                HStack(spacing: Space.s) {
+                    Image(systemName: "line.3.horizontal.decrease")
+                    Text("Filter")
+                    if choices.count > 0 {
+                        Text(verbatim: "\(choices.count)")
+                            .font(.medeo(11, weight: .bold, relativeTo: .caption2))
+                            .foregroundStyle(.white)
+                            .frame(minWidth: 20, minHeight: 20)
+                            .background(KoppiColor.violet, in: Circle())
+                    }
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(KoppiColor.accent)
+                .frame(height: 44)
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    // MARK: Day strip
+
+    private func dayStrip(_ sections: [DaySection], proxy: ScrollViewProxy) -> some View {
+        let calendar = store.calendar
+        let today = store.startOfToday
+        // This month so far, and never fewer than a week.
+        let count = max(7, calendar.component(.day, from: today))
+        let days = (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        let spent = store.historySpendingByDay
+        return ScrollView(.horizontal) {
+            HStack(spacing: Space.s) {
+                ForEach(days, id: \.self) { day in
+                    let on = day == selectedDay
+                    Button {
+                        selectedDay = day
+                        // The nearest day at or before it that has payments.
+                        if let target = sections.first(where: { $0.day <= day }) {
+                            withAnimation { proxy.scrollTo(anchor(target.day), anchor: .top) }
+                        }
+                    } label: {
+                        VStack(spacing: Space.xs) {
+                            Text(verbatim: day.formatted(.dateTime.weekday(.abbreviated)))
+                                .font(.medeo(11, relativeTo: .caption2))
+                                .opacity(on ? 1 : 0.6)
+                            Text(verbatim: "\(calendar.component(.day, from: day))")
+                                .font(.medeo(17, weight: .semibold))
+                            Group {
+                                if let money = spent[day] {
+                                    Amount(whole(money), tidy: true)
+                                } else {
+                                    Text(verbatim: "–")
+                                }
+                            }
+                            .font(.medeo(11, relativeTo: .caption2))
+                            .opacity(on ? 1 : 0.6)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        }
+                        .padding(.horizontal, 2)
+                        .frame(width: 44, height: 72)
+                        .foregroundStyle(on ? Color.white : KoppiColor.ink)
+                        .background(on ? KoppiColor.violet : Color(light: 0xF4F4F5, dark: 0x1C1C1E),
+                                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            if on || day == today {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(KoppiColor.violet, lineWidth: 1.5)
+                            }
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .defaultScrollAnchor(.trailing)
+        .frame(height: 72)
+    }
+
+    private func whole(_ money: Money) -> Money {
+        var scale = 1
+        for _ in 0..<money.fractionDigits { scale *= 10 }
+        return Money(minorUnits: (money.minorUnits + scale / 2) / scale * scale, currencyCode: money.currencyCode)
+    }
+
+    private var typeMenu: some View {
+        Menu {
+            Picker("Payment type", selection: $kind) {
+                ForEach(HistoryFilter.allCases) { Text(verbatim: name($0)).tag($0) }
+            }
+        } label: {
+            HStack(spacing: Space.s) {
+                Text(verbatim: name(kind))
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
+            }
+            .font(.medeo(17, weight: .semibold))
+            .foregroundStyle(KoppiColor.ink)
+            .frame(height: 44)
+        }
+    }
+
+    private func name(_ filter: HistoryFilter) -> String {
+        switch filter {
+        case .all: "All payments"
+        case .moneyOut: "Expenses"
+        case .moneyIn: "Income"
+        case .moves: "Transfers"
+        }
+    }
+
+    // MARK: Rows
+
+    private func header(_ section: DaySection) -> some View {
+        let calendar = store.calendar
+        let date = section.day.formatted(.dateTime.day().month(.abbreviated))
+        let title: String
+        if section.day == store.startOfToday {
+            title = "Today, \(date)"
+        } else if section.day == calendar.date(byAdding: .day, value: -1, to: store.startOfToday) {
+            title = "Yesterday, \(date)"
+        } else {
+            title = "\(section.day.formatted(.dateTime.weekday(.wide))), \(date)"
+        }
+        let counted = section.payments.filter { $0.kind != .move }
+        let net = counted.reduce(0) { $0 + ($1.kind == .moneyOut ? -1 : 1) * $1.planAmount.minorUnits }
+        return HStack {
+            Text(verbatim: title)
+            Spacer()
+            if !counted.isEmpty {
+                Amount(Money(minorUnits: abs(net), currencyCode: store.currencyCode), prefix: net < 0 ? "−" : "+")
+                    .fontWeight(.semibold)
+            }
+        }
+        .font(.medeo(13, relativeTo: .footnote))
+        .foregroundStyle(KoppiColor.secondary)
+        .frame(height: 32)
+        .padding(.horizontal, Space.xl)
+        .background(KoppiColor.background)
+        .listRowInsets(EdgeInsets())
+        .textCase(nil)
+    }
+
+    private func row(_ payment: Payment, divided: Bool) -> some View {
+        let from = store.card(id: payment.cardID)?.name
+        let detail: String
+        if payment.kind == .move, let to = payment.destinationCardID.flatMap({ store.card(id: $0)?.name }) {
+            detail = "\(from ?? "") → \(to)"
+        } else {
+            detail = [store.categoryName(payment.category), from].compactMap(\.self).joined(separator: " · ")
+        }
+        let prefix = switch payment.kind {
+        case .moneyOut: "−"
+        case .moneyIn: "+"
+        case .move: ""
+        }
+        return Button { editing = payment } label: {
+            ListRow(symbol: payment.kind == .move ? "arrow.left.arrow.right" : store.categorySymbol(payment.category),
+                    title: store.displayTitle(for: payment),
+                    detail: detail,
+                    amount: payment.amount,
+                    prefix: prefix,
+                    divided: divided)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .plainRow()
+        .swipeActions {
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                store.delete(payment)
+                deleted += 1
+            }
+        }
+    }
+}
+
+private extension View {
+    func plainRow() -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: Space.xl, bottom: 0, trailing: Space.xl))
+            .listRowSeparator(.hidden)
+            .listRowBackground(KoppiColor.background)
+    }
+}

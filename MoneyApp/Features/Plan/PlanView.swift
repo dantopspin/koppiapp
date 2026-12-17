@@ -1,0 +1,185 @@
+import SwiftUI
+
+struct PlanView: View {
+    @Environment(MoneyStore.self) private var store
+    @State private var sheet: String?
+    @State private var page: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 0) {
+                    payday
+                    SectionDivider(height: Space.xxxl)
+                    bills
+                    SectionDivider(height: Space.xxxl)
+                    tools
+                }
+                .padding(.horizontal, Space.xl)
+                .padding(.top, Space.l)
+                .padding(.bottom, Space.xxl)
+            }
+            .scrollIndicators(.hidden)
+            .background(KoppiColor.background)
+            .foregroundStyle(KoppiColor.ink)
+            .modifier(SoftScrollEdges())
+            .overlay { TopFade() }
+            .navigationTitle("Plan")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+            .toolbar {
+                ScreenTitle("Plan")
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("What if I spend", systemImage: "dollarsign.circle.dashed") { sheet = "What if I spend" }
+                        .tint(KoppiColor.accent)
+                    Button("Configure your plan", systemImage: "slider.horizontal.3") { page = "Your plan" }
+                        .tint(KoppiColor.accent)
+                }
+            }
+            .navigationDestination(item: $page) { NotBuiltYet(title: $0) }
+            .sheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) {
+                NavigationStack {
+                    NotBuiltYet(title: sheet ?? "")
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close", systemImage: "xmark") { sheet = nil }
+                            }
+                        }
+                }
+                .presentationDetents([.medium])
+            }
+        }
+    }
+
+    // MARK: Next payday
+
+    private var payday: some View {
+        // What is left to live on until payday, once bills and set-aside are out.
+        let left = max(0, store.maxSetAside - (store.plan.setAside ?? 0))
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack {
+                Text("Next payday").font(.medeo(17, weight: .semibold))
+                Spacer()
+                if store.hasActivatedBudget {
+                    Text(verbatim: store.plan.end.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                        .font(.medeo(13, relativeTo: .footnote))
+                }
+            }
+            .frame(minHeight: 20)
+            if store.hasActivatedBudget {
+                Amount(Money(minorUnits: left, currencyCode: store.currencyCode))
+                    .font(.medeo(64, weight: .semibold, relativeTo: .largeTitle))
+                    .tracking(-1)
+                    .shadow(color: Color(hex: 0x1E1464).opacity(0.35), radius: 0, y: 1.5)
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .frame(height: 64)
+                HStack {
+                    Text("After bills and set-aside")
+                    Spacer()
+                    Text(verbatim: "\(store.daysUntilPayday) days to payday")
+                }
+                .font(.medeo(13, relativeTo: .footnote))
+            } else {
+                Text("Set up a budget to see your payday.")
+                    .font(.medeo(17))
+            }
+        }
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.xl)
+        .padding(.bottom, Space.xxl)
+        .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
+        .foregroundStyle(.white)
+        .background { CaseBackground() }
+    }
+
+    // MARK: Bills
+
+    private var bills: some View {
+        let due = store.billsDueBeforePayday
+        let shown = Array(due.prefix(3))
+        return VStack(spacing: Space.s) {
+            HStack {
+                SectionTitle("Bills before payday")
+                Button("+ Bill") { page = "New bill" }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(KoppiColor.accent)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Add bill"))
+            }
+            .frame(height: 32)
+            if shown.isEmpty {
+                EmptyLine("No bills before payday.")
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(shown) { bill in
+                        Button { page = bill.name } label: {
+                            ListRow(symbol: bill.systemImage,
+                                    title: bill.name,
+                                    detail: bill.dueDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)),
+                                    amount: bill.amount,
+                                    divided: bill.id != shown.last?.id)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                if due.count > shown.count {
+                    Button("View all \(due.count)") { page = "Bills" }
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(KoppiColor.accent)
+                        .frame(height: 44)
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    // MARK: Planning tools
+
+    private var tools: some View {
+        let summary = store.planHubSummary
+        return VStack(spacing: Space.s) {
+            SectionTitle("Planning tools").frame(height: 32)
+            VStack(spacing: 0) {
+                tool("Net worth", "chart.bar") {
+                    Amount(Money(minorUnits: summary.worth.total, currencyCode: store.currencyCode))
+                }
+                tool("Savings goals", "target") { Text(verbatim: "\(summary.activeGoals) active") }
+                tool("Subscriptions", "arrow.triangle.2.circlepath") { Text(verbatim: "\(summary.subscriptions.active.count) active") }
+                tool("Recurring income", "arrow.down.to.line") { Text(verbatim: "\(summary.recurringCount)") }
+                tool("Debts", "arrow.left.arrow.right") { Text(verbatim: "\(summary.openDebts) open") }
+                tool("Category limits", "gauge.with.needle", divided: false) { Text(verbatim: "\(summary.limitCount) set") }
+            }
+        }
+    }
+
+    private func tool(_ title: String, _ symbol: String, divided: Bool = true,
+                      @ViewBuilder value: () -> some View) -> some View {
+        Button { page = title } label: {
+            HStack(spacing: Space.m) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18))
+                    .foregroundStyle(KoppiColor.accent)
+                    .frame(width: 28)
+                VStack(spacing: 0) {
+                    HStack(spacing: Space.s) {
+                        Text(verbatim: title).font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                        Spacer(minLength: Space.s)
+                        value()
+                            .font(.medeo(13, relativeTo: .footnote))
+                            .foregroundStyle(KoppiColor.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                    }
+                    .frame(minHeight: 52)
+                    if divided { Hairline(color: KoppiColor.rowLine) }
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

@@ -15,9 +15,9 @@ extension MoneyStore {
         // Opening balances include what the demo payments below take out again.
         let travel = Card(name: "Travel", currencyCode: "USD", tint: .bone, openingBalance: 42_000, isSpendable: false)
         let joint = Card(name: "Joint", currencyCode: "USD", tint: .ink, lastFour: "0937", openingBalance: 91_050, isSpendable: false)
-        let savings = Card(name: "Savings", currencyCode: "USD", tint: .mint, openingBalance: 320_000, isSpendable: false)
-        let cash = Card(name: "Cash", currencyCode: "USD", tint: .sun, openingBalance: 9_200)
-        let main = Card(name: "Main bank", currencyCode: "USD", tint: .ocean, lastFour: "4821", openingBalance: 167_270)
+        let savings = Card(name: "Savings", currencyCode: "USD", tint: .mint, openingBalance: 300_000, isSpendable: false)
+        let cash = Card(name: "Cash", currencyCode: "USD", tint: .sun, openingBalance: 10_120)
+        let main = Card(name: "Main bank", currencyCode: "USD", tint: .ocean, lastFour: "4821", openingBalance: -49_490)
 
         func spend(_ cents: Int, _ note: String, _ category: SpendCategory, _ card: Card, _ offset: Int, _ hour: Int) -> Payment {
             Payment(amount: usd(cents), category: category, cardID: card.id, note: note, date: day(offset, hour: hour))
@@ -26,24 +26,53 @@ extension MoneyStore {
             spend(700, "Lunch", .eatingOut, cash, 0, 13),
             spend(250, "Metro", .transport, main, 0, 10),
             spend(450, "Coffee", .eatingOut, main, 0, 9),
+            spend(3_240, "Groceries", .groceries, main, -1, 18),
+            spend(320, "Bakery", .groceries, cash, -1, 9),
+            spend(600, "Taxi", .transport, cash, -3, 22),
         ]
-        // Earlier habits, before this pay cycle, so quick log has a ranking.
-        payments += (1...3).map { spend(450, "Coffee", .eatingOut, main, -$0, 9) }
-        payments += (1...2).map { spend(250, "Metro", .transport, main, -$0, 10) }
-        payments.append(spend(700, "Lunch", .eatingOut, main, -1, 13))
+        // Older habits, so quick log has a ranking.
+        payments += (25...27).map { spend(450, "Coffee", .eatingOut, main, -$0, 9) }
+        payments += (25...26).map { spend(250, "Metro", .transport, main, -$0, 10) }
+        payments.append(spend(700, "Lunch", .eatingOut, main, -28, 13))
+        // Pay and a transfer at the start of the month.
+        let monthStart = calendar.dateInterval(of: .month, for: today)?.start ?? today
+        let firstOfMonth = calendar.date(byAdding: .hour, value: 8, to: monthStart) ?? monthStart
+        payments.append(Payment(kind: .moneyIn, amount: usd(240_000), category: .income, cardID: main.id,
+                                note: "Salary", date: firstOfMonth))
+        payments.append(Payment(kind: .move, amount: usd(20_000), category: .other, cardID: main.id,
+                                note: "To Savings", date: firstOfMonth,
+                                destinationCardID: savings.id, destinationAmount: usd(20_000)))
 
-        // $62 a day for 16 days, after the two bills.
-        let plan = SpendingPlan(limit: usd(106_700), start: today, end: day(16, hour: 0), activation: .active)
+        // $62 a day for 16 days, after the five bills.
+        let plan = SpendingPlan(limit: usd(110_000), start: today, end: day(16, hour: 0),
+                                categoryLimits: [.eatingOut: 20_000, .transport: 8_000, .shopping: 15_000],
+                                activation: .active)
+        func bill(_ name: String, _ cents: Int, _ offset: Int, _ symbol: String, subscription: Bool = false) -> Bill {
+            Bill(name: name, amount: usd(cents), dueDate: day(offset, hour: 9), systemImage: symbol,
+                 isSubscription: subscription ? true : nil)
+        }
         let bills = [
-            Bill(name: "Phone", amount: usd(3_500), dueDate: day(1, hour: 9), systemImage: "iphone"),
-            Bill(name: "Gym", amount: usd(4_000), dueDate: day(3, hour: 9), systemImage: "dumbbell"),
+            bill("Phone", 3_500, 1, "iphone"),
+            bill("Gym", 4_000, 3, "dumbbell"),
+            bill("Internet", 2_500, 6, "wifi"),
+            bill("Music", 500, 8, "music.note"),
+            bill("Storage", 300, 10, "externaldrive"),
+            bill("Video", 1_200, 20, "play.rectangle", subscription: true),
+            bill("News", 600, 24, "newspaper", subscription: true),
+            bill("Apps", 300, 27, "square.grid.2x2", subscription: true),
         ]
         let checks = [
             CheckItem(amount: usd(450), merchant: "Coffee Lab", source: .applePay, suggestedCategory: .eatingOut, suggestedCardID: main.id, date: day(0, hour: 9)),
             CheckItem(amount: usd(1_899), merchant: "Bookshop", source: .bankAlert, suggestedCategory: .shopping, suggestedCardID: main.id, date: day(-1, hour: 18)),
         ]
-        var snapshot = MoneySnapshot(cards: [travel, joint, savings, cash, main], payments: payments,
-                                     bills: bills, plan: plan, checkItems: checks)
+        var snapshot = MoneySnapshot(
+            cards: [travel, joint, savings, cash, main], payments: payments, bills: bills, plan: plan,
+            checkItems: checks,
+            debts: [Debt(person: "Alex", amount: usd(153_050), direction: .iOwe)],
+            savingsGoals: [SavingsGoal(cardID: savings.id, name: "Emergency fund", target: usd(500_000)),
+                           SavingsGoal(cardID: travel.id, name: "Lisbon", target: usd(120_000))],
+            recurringIncomes: [RecurringIncome(name: "Salary", amount: usd(240_000), cardID: main.id,
+                                               nextExpectedDate: day(16, hour: 9))])
         snapshot.defaultCardID = main.id
         return MoneyStore(snapshot: snapshot, now: now, calendar: calendar)
     }

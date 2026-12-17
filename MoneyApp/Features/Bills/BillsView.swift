@@ -51,12 +51,12 @@ struct BillsView: View {
             .listRowInsets(EdgeInsets(top: 0, leading: Space.xl, bottom: 0, trailing: Space.xl))
         }
         .listStyle(.plain)
+        .animation(.smooth(duration: 0.25), value: store.bills)
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .background(KoppiColor.background)
         .foregroundStyle(KoppiColor.ink)
         .modifier(SoftScrollEdges())
-        .overlay { TopFade().allowsHitTesting(false) }
         .navigationTitle("Bills")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -69,13 +69,6 @@ struct BillsView: View {
         .sheet(isPresented: $adding) { NewBillView() }
         .sheet(item: $editing) { NewBillView(editing: $0) }
         .haptic(.success, trigger: paid)
-        .confirmationDialog("Stop this bill?", isPresented: Binding(
-            get: { stopping != nil }, set: { if !$0 { stopping = nil } }
-        ), titleVisibility: .visible, presenting: stopping) { bill in
-            Button("Stop \(bill.name)", role: .destructive) { _ = store.stopBillSeries(bill) }
-        } message: { _ in
-            Text("Future payments are removed. Paid and overdue ones stay.")
-        }
     }
 
     private func summary(_ due: [Bill]) -> some View {
@@ -90,6 +83,7 @@ struct BillsView: View {
                 .foregroundStyle(KoppiColor.secondary)
             Amount(Money(minorUnits: total, currencyCode: store.currencyCode))
                 .font(.medeo(48, weight: .semibold, relativeTo: .largeTitle))
+                .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
             Text(verbatim: count + until)
@@ -118,6 +112,13 @@ struct BillsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+                .confirmationDialog("Stop this bill?", isPresented: Binding(
+                    get: { stopping?.id == bill.id }, set: { if !$0 { stopping = nil } }
+                ), titleVisibility: .visible) {
+                    Button("Stop \(bill.name)", role: .destructive) { _ = store.stopBillSeries(bill) }
+                } message: {
+                    Text("Future payments are removed. Paid and overdue ones stay.")
+                }
                 .swipeActions(edge: .trailing, allowsFullSwipe: payable) {
                     if payable {
                         Button("Mark paid") { if store.markPaid(bill) { paid += 1 } }

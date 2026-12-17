@@ -106,16 +106,7 @@ struct HistoryView: View {
                     sections(for: draft).reduce(0) { $0 + $1.payments.count }
                 })
             }
-            .sheet(item: $editing) { _ in
-                NavigationStack {
-                    NotBuiltYet(title: "Edit payment")
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Close", systemImage: "xmark") { editing = nil }
-                            }
-                        }
-                }
-            }
+            .sheet(item: $editing) { AddPaymentView(editing: $0, currencyCode: store.currencyCode) }
         }
     }
 

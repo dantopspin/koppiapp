@@ -7,9 +7,10 @@ struct TodayView: View {
     @AppStorage("today.maskBalances") private var hidden = false
     @State private var sheet: Placeholder?
     @State private var showSettings = false
+    @State private var adding = false
 
     enum Placeholder: String, Identifiable {
-        case type = "Type", say = "Say", scan = "Scan it", checkList = "Check list"
+        case say = "Say", scan = "Scan it", checkList = "Check list"
         var id: String { rawValue }
     }
 
@@ -41,6 +42,7 @@ struct TodayView: View {
             .navigationDestination(isPresented: $showSettings) {
                 NotBuiltYet(title: "Settings")
             }
+            .sheet(isPresented: $adding) { AddPaymentView(currencyCode: store.currencyCode) }
             .sheet(item: $sheet) { item in
                 NavigationStack {
                     NotBuiltYet(title: item.rawValue)
@@ -110,7 +112,7 @@ struct TodayView: View {
 
     private var buttons: some View {
         HStack(spacing: Space.m) {
-            pill("Type", systemImage: "pencil", fill: KoppiColor.violet, text: .white) { sheet = .type }
+            pill("Type", systemImage: "pencil", fill: KoppiColor.violet, text: .white) { adding = true }
             pill("Say", systemImage: "mic", fill: Color(uiColor: UIColor { traits in
                 UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255,
                         alpha: traits.userInterfaceStyle == .dark ? 0.28 : 0.12)

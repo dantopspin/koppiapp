@@ -1456,6 +1456,27 @@ final class MoneyStore {
         }
     }
 
+    /// Puts the check list and what answering it touched back to `before`.
+    /// Refuses if either side has changed again since `after`.
+    func undoCheckAnswer(_ before: MoneySnapshot, ifStill after: MoneySnapshot) -> Bool {
+        guard !isWriteBlocked, payments == after.payments, checkItems == after.checkItems,
+              deletedPaymentIDs == after.deletedPaymentIDs else { return false }
+        let current = snapshot
+        payments = before.payments
+        deletedPaymentIDs = before.deletedPaymentIDs
+        bills = before.bills
+        plan = before.plan
+        savingsGoals = before.savingsGoals
+        checkItems = before.checkItems
+        do {
+            try commitPaymentChanges(restoring: current)
+            return true
+        } catch {
+            savingsGoals = current.savingsGoals
+            return false
+        }
+    }
+
     private func apply(_ snapshot: MoneySnapshot) {
         clearTransientState(pruneOrphans: false)
         widgetLedgerID = snapshot.widgetLedgerID

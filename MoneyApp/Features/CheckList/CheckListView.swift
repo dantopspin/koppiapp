@@ -14,6 +14,16 @@ struct CheckListView: View {
     @State private var choosing: CheckItem?
     @State private var problem = false
     @State private var kept = 0
+    /// The last answer, while it can still be taken back.
+    @State private var answer: Answer?
+    @State private var beforeFix: (snapshot: MoneySnapshot, item: CheckItem)?
+
+    private struct Answer {
+        let id = UUID()
+        let text: String
+        let before: MoneySnapshot
+        let after: MoneySnapshot
+    }
 
     private static let grey = Color(light: 0xF8F8F9, dark: 0x1C1C1E)
     private static let button = Color(light: 0xFFFFFF, dark: 0x2C2C2E)
@@ -48,17 +58,25 @@ struct CheckListView: View {
                                 .buttonStyle(.plain)
                             }
                             if large, !ready.isEmpty { heading("Ready to keep") }
-                            ForEach(ready) { readyRow($0) }
+                            ForEach(ready) { readyRow($0).transition(.opacity) }
                             if !review.isEmpty { heading("Needs a look") }
-                            ForEach(review) { reviewCard($0) }
+                            ForEach(review) { reviewCard($0).transition(.opacity) }
                         }
                         .padding(.horizontal, Space.xl)
                         .padding(.bottom, Space.l)
                     }
-                    .safeAreaInset(edge: .bottom) {
-                        if !ready.isEmpty { keepButton(ready: ready, chosen: chosen) }
-                    }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    if let answer { undoBanner(answer) }
+                    if !ready.isEmpty { keepButton(ready: ready, chosen: chosen) }
+                }
+            }
+            .task(id: answer?.id) {
+                guard answer != nil else { return }
+                try? await Task.sleep(for: .seconds(6))
+                if !Task.isCancelled { withAnimation(.smooth(duration: 0.25)) { answer = nil } }
             }
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
@@ -75,7 +93,7 @@ struct CheckListView: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(KoppiColor.background)
         .haptic(.success, trigger: kept)
-        .sheet(item: $fixing) { item in
+        .sheet(item: $fixing, onDismiss: afterFix) { item in
             AddPaymentView(fixing: item, currencyCode: store.currencyCode)
         }
         .confirmationDialog("Which one is it?", isPresented: Binding(
@@ -87,10 +105,10 @@ struct CheckListView: View {
                 }
             }
         }
-        .alert("Couldn't keep it", isPresented: $problem) {
+        .alert("That didn't work", isPresented: $problem) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Tap the payment to fix it, then save.")
+            Text("Nothing was lost. Try fixing the payment instead.")
         }
     }
 
@@ -169,7 +187,7 @@ struct CheckListView: View {
             .padding(.trailing, Space.l)
             if open == item.id {
                 HStack(spacing: Space.s) {
-                    pill("Fix it") { fixing = item }
+                    pill("Fix it") { fix(item) }
                     pill("Not mine", text: Self.red) { discard(item) }
                 }
                 .padding([.horizontal, .bottom], Space.m)
@@ -195,7 +213,7 @@ struct CheckListView: View {
                 .padding(.horizontal, Space.s)
                 .padding(.vertical, Space.xs)
                 .background(Color(light: 0xF2D680, dark: 0xF2D680), in: Capsule())
-            Button { fixing = item } label: {
+            Button { fix(item) } label: {
                 line(item, detail: needsCard
                      ? detail(item, card: false)
                      : detail(item) + " · " + String(localized: item.source.title))
@@ -273,6 +291,25 @@ struct CheckListView: View {
         }
     }
 
+    private func undoBanner(_ answer: Answer) -> some View {
+        HStack {
+            Text(verbatim: answer.text)
+                .font(.medeo(15, weight: .medium, relativeTo: .subheadline))
+                .lineLimit(1)
+            Spacer()
+            Button("Undo") { undo(answer) }
+                .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(KoppiColor.accent)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, Space.l)
+        .frame(minHeight: 48)
+        .background(.regularMaterial, in: Capsule())
+        .padding(.horizontal, Space.xl)
+        .padding(.bottom, Space.s)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
     private var empty: some View {
         VStack(spacing: Space.m) {
             Image(systemName: "checkmark")
@@ -294,26 +331,30 @@ struct CheckListView: View {
 
     /// The ticked ones, or everything ready when nothing is ticked.
     private func keepBatch(_ chosen: [CheckItem]) {
+        let before = store.snapshot
         var failed = false
-        if chosen.isEmpty {
-            failed = store.confirmAll().failed
-        } else {
-            for item in chosen where !store.confirm(item) { failed = true }
+        withAnimation(.smooth(duration: 0.25)) {
+            if chosen.isEmpty {
+                failed = store.confirmAll().failed
+            } else {
+                for item in chosen where !store.confirm(item) { failed = true }
+            }
+            picked = []
+            open = nil
+            let gone = before.checkItems.filter { item in !store.checkItems.contains { $0.id == item.id } }
+            if let first = gone.first {
+                offerUndo(gone.count == 1 ? "Kept \(name(first))" : "Kept \(gone.count) payments", from: before)
+            }
         }
-        picked = []
-        open = nil
         if failed { problem = true } else { kept += 1 }
     }
 
     private func keep(_ item: CheckItem, needsCard: Bool) {
-        let done: Bool
-        if needsCard {
-            guard let card = chosenCard[item.id] else { return }
-            done = store.confirm(item, on: card)
-        } else {
-            done = store.confirm(item)
+        let card = chosenCard[item.id]
+        if needsCard && card == nil { return }
+        answerItem("Kept \(name(item))") {
+            if needsCard, let card { store.confirm(item, on: card) } else { store.confirm(item) }
         }
-        if done { kept += 1 } else { problem = true }
     }
 
     private func alreadyRecorded(_ item: CheckItem) {
@@ -326,13 +367,58 @@ struct CheckListView: View {
     }
 
     private func match(_ item: CheckItem, _ payment: Payment) {
-        if !store.resolveRecordedCapture(item, matching: payment, generation: store.ledgerGeneration) {
-            problem = true
+        answerItem("Matched \(name(item))", haptic: false) {
+            store.resolveRecordedCapture(item, matching: payment, generation: store.ledgerGeneration)
         }
     }
 
     private func discard(_ item: CheckItem) {
         picked.remove(item.id)
-        if !store.reject(item) { problem = true }
+        answerItem("Removed \(name(item))", haptic: false) { store.reject(item) }
+    }
+
+    private func answerItem(_ text: String, haptic: Bool = true, _ action: () -> Bool) {
+        let before = store.snapshot
+        var done = false
+        withAnimation(.smooth(duration: 0.25)) {
+            done = action()
+            if done { offerUndo(text, from: before) }
+        }
+        if !done { problem = true } else if haptic { kept += 1 }
+    }
+
+    private func offerUndo(_ text: String, from before: MoneySnapshot) {
+        answer = Answer(text: text, before: before, after: store.snapshot)
+    }
+
+    private func undo(_ last: Answer) {
+        var done = false
+        withAnimation(.smooth(duration: 0.25)) {
+            done = store.undoCheckAnswer(last.before, ifStill: last.after)
+            answer = nil
+        }
+        if !done { problem = true }
+    }
+
+    private func name(_ item: CheckItem) -> String {
+        item.merchant.isEmpty ? store.categoryName(item.suggestedCategory) : item.merchant
+    }
+
+    private func fix(_ item: CheckItem) {
+        beforeFix = (store.snapshot, item)
+        fixing = item
+    }
+
+    /// Saving or deleting inside "Fix it" gets the same Undo as answering here.
+    private func afterFix() {
+        guard let (before, item) = beforeFix else { return }
+        beforeFix = nil
+        guard !store.checkItems.contains(where: { $0.id == item.id }) else { return }
+        let saved = store.payments.contains { $0.id == item.id }
+        // One Undo, here: Today's own would remove the payment without bringing the item back.
+        store.clearUndo()
+        withAnimation(.smooth(duration: 0.25)) {
+            offerUndo(saved ? "Kept \(name(item))" : "Removed \(name(item))", from: before)
+        }
     }
 }

@@ -14,8 +14,10 @@ struct BillsView: View {
 
     var body: some View {
         let due = store.billsDueBeforePayday
-        let later = store.bills.filter { !$0.isPaid && $0.dueDate >= store.plan.end }
-            .sorted { $0.dueDate < $1.dueDate }
+        let unpaid = store.bills.filter { !$0.isPaid }.sorted { $0.dueDate < $1.dueDate }
+        // Only bills with nothing this period, once each. Next month's repeats are not news.
+        var listed = Set(store.billsThisPeriod.map(\.recurringID))
+        let later = unpaid.filter { $0.dueDate >= store.plan.end && listed.insert($0.recurringID).inserted }
 
         List {
             Group {
@@ -37,8 +39,9 @@ struct BillsView: View {
                         note("Swipe a bill left to mark it paid. Paid bills leave this list.")
                     }
                 } else {
-                    BillCalendar(calendar: store.calendar, marked: (due + later).map(\.dueDate), selected: $day)
-                    let chosen = (due + later).filter { store.calendar.isDate($0.dueDate, inSameDayAs: day ?? store.startOfToday) }
+                    BillCalendar(calendar: store.calendar, marked: unpaid.map(\.dueDate), selected: $day)
+                        .tint(KoppiColor.violet)
+                    let chosen = unpaid.filter { store.calendar.isDate($0.dueDate, inSameDayAs: day ?? store.startOfToday) }
                     if chosen.isEmpty { note("No bills on this day") } else { rows(chosen) }
                 }
             }
@@ -51,6 +54,8 @@ struct BillsView: View {
         .scrollContentBackground(.hidden)
         .background(KoppiColor.background)
         .foregroundStyle(KoppiColor.ink)
+        .modifier(SoftScrollEdges())
+        .overlay { TopFade().allowsHitTesting(false) }
         .navigationTitle("Bills")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -153,7 +158,9 @@ private struct BillCalendar: UIViewRepresentable {
         view.calendar = calendar
         view.tintColor = UIColor(KoppiColor.violet)
         view.delegate = context.coordinator
-        view.selectionBehavior = UICalendarSelectionSingleDate(delegate: context.coordinator)
+        let selection = UICalendarSelectionSingleDate(delegate: context.coordinator)
+        selection.selectedDate = selected.map { components($0) }
+        view.selectionBehavior = selection
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return view
     }

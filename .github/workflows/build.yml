@@ -1,0 +1,59 @@
+name: Build and test
+
+on:
+  push:
+    paths-ignore: ["**/*.md", "docs/**", "LICENSES/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          for r in sorted((r for r in d if "iOS-" in r), reverse=True):
+              for x in d[r]:
+                  if x["name"].startswith("iPhone"):
+                      print(x["udid"]); sys.exit()
+          ')
+          test -n "$ID"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app and tests
+        run: |
+          xcodebuild build-for-testing -project MoneyApp.xcodeproj -scheme MoneyApp \
+            -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 \
+            || { .github/report.sh "Build errors" build.log "error:"; exit 1; }
+
+      - name: Run the tests
+        run: |
+          xcodebuild test-without-building -project MoneyApp.xcodeproj -scheme MoneyApp \
+            -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath build > test.log 2>&1 \
+            || { .github/report.sh "Test failures" test.log "✘|error:|\*\* TEST"; exit 1; }
+          grep -E 'Test run with' test.log | tail -1 | sed 's/^/::notice title=Tests::/'
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ github.sha }}
+          path: "*.log"
+          if-no-files-found: warn

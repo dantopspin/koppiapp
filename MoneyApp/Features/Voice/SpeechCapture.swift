@@ -120,9 +120,12 @@ final class SpeechCapture {
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.addsPunctuation = true
+            // The Simulator claims on-device support, then fails to start (kLSRErrorDomain 300).
+            #if !targetEnvironment(simulator)
             if recognizer.supportsOnDeviceRecognition {
                 request.requiresOnDeviceRecognition = true
             }
+            #endif
             self.request = request
 
             try SpeechCapture.installTap(on: engine.inputNode, request: request) { [weak self] level in

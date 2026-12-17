@@ -65,7 +65,13 @@ struct SayView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if reviewing && !capture.isCapturePending && !items.isEmpty { saveButton }
+                if capture.isCapturePending {
+                    EmptyView()
+                } else if unchecked {
+                    checkButton
+                } else if reviewing && !items.isEmpty {
+                    saveButton
+                }
             }
         }
         .presentationDragIndicator(.visible)
@@ -306,6 +312,26 @@ struct SayView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+
+    /// Typed or changed words that haven't been read yet. Return works too, but
+    /// nobody should have to guess that.
+    private var unchecked: Bool {
+        !text.trimmingCharacters(in: .whitespaces).isEmpty && (!reviewing || text != readText)
+    }
+
+    private var checkButton: some View {
+        Button { read(text) } label: {
+            Text("Check payments")
+                .font(.medeo(17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(KoppiColor.violet, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, Space.xl)
+        .padding(.bottom, Space.s)
+        .background(KoppiColor.background)
     }
 
     private var saveButton: some View {

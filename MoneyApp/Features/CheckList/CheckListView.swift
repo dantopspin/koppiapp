@@ -118,12 +118,14 @@ struct CheckListView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: item.merchant.isEmpty ? store.categoryName(item.suggestedCategory) : item.merchant)
                     .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                    .lineLimit(1)
                 Text(verbatim: detail)
                     .font(.medeo(13, relativeTo: .footnote))
                     .foregroundStyle(KoppiColor.secondary)
+                    .lineLimit(2)
             }
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .lineLimit(1)
             Amount(item.amount)
                 .font(.medeo(17, weight: .semibold))
                 .lineLimit(1)
@@ -179,7 +181,12 @@ struct CheckListView: View {
     private func reviewCard(_ item: CheckItem) -> some View {
         let needsCard = store.captureRequiresAccountReview(item)
         let copy = !needsCard && store.mayAlreadyBeRecorded(item)
-        let cards = store.cards.filter { $0.isActive && $0.currencyCode == item.amount.currencyCode }
+        // The likely card first, then the ones in the daily number, so they show without scrolling.
+        let eligible = store.activeCards.filter { $0.currencyCode == item.amount.currencyCode }
+        let rank = { (card: Card) in card.id == item.suggestedCardID ? 0 : card.isSpendable ? 1 : 2 }
+        let cards = eligible.enumerated()
+            .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
+            .map(\.element)
 
         return VStack(alignment: .leading, spacing: Space.m) {
             Text(needsCard ? "Which card?" : copy ? "Maybe a copy" : "Check it")
@@ -218,7 +225,6 @@ struct CheckListView: View {
             HStack(spacing: Space.s) {
                 pill("Keep", text: .white, fill: KoppiColor.violet) { keep(item, needsCard: needsCard) }
                     .disabled(needsCard && chosenCard[item.id] == nil)
-                    .opacity(needsCard && chosenCard[item.id] == nil ? 0.4 : 1)
                 if copy {
                     pill("Already recorded") { alreadyRecorded(item) }
                 } else {

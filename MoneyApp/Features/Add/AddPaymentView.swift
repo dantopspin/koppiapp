@@ -76,14 +76,21 @@ struct AddPaymentView: View {
     }
 
     private var cards: [Card] {
-        var list = store.activeCards
+        var list = stacked
         if let id = model.cardID, !list.contains(where: { $0.id == id }), let card = store.card(id: id) {
             list.append(card)
         }
         return list
     }
 
-    private var others: [Card] { store.activeCards.filter { $0.id != model.cardID } }
+    /// The default card first, then the rest as Today stacks them.
+    private var stacked: [Card] {
+        let list = Array(store.activeCards.reversed())
+        guard let first = store.defaultCard?.id else { return list }
+        return list.filter { $0.id == first } + list.filter { $0.id != first }
+    }
+
+    private var others: [Card] { stacked.filter { $0.id != model.cardID } }
 
     private func chooseDestination() {
         guard model.kind == .move else { return }
@@ -126,10 +133,19 @@ struct AddPaymentView: View {
             .frame(width: 232)
         }
         ToolbarItem(placement: .topBarTrailing) {
+            if editing != nil || model.kind == .moneyOut {
+                moreMenu
+            }
+        }
+    }
+
+    private var moreMenu: some View {
             Menu {
                 if let editing {
                     Button("Duplicate", systemImage: "plus.square.on.square") { duplicate(editing) }
-                    Button("Split across categories", systemImage: "arrow.triangle.branch") { page = "Split across categories" }
+                    if model.kind == .moneyOut {
+                        Button("Split across categories", systemImage: "arrow.triangle.branch") { page = "Split across categories" }
+                    }
                     if store.canDeletePayment(editing) {
                         Button("Delete payment", systemImage: "trash", role: .destructive) {
                             store.delete(editing)
@@ -152,7 +168,6 @@ struct AddPaymentView: View {
                 Label("More options", systemImage: "ellipsis")
             }
             .tint(KoppiColor.accent)
-        }
     }
 
     // MARK: Cards
@@ -318,9 +333,6 @@ struct AddPaymentView: View {
             let destination = model.destinationCardID.flatMap { store.card(id: $0) }
             guard let card, let destination else { return ("Add another card to move money", KoppiColor.secondary) }
             return ("Moving from \(card.name) to \(destination.name)", KoppiColor.secondary)
-        }
-        if model.kind == .moneyOut, let card, !card.isSpendable {
-            return ("\(card.name) isn't counted in today's money", KoppiColor.secondary)
         }
         switch model.meter(in: store) {
         case .left(let n): return ("\(money(n)) left today", KoppiColor.ink)

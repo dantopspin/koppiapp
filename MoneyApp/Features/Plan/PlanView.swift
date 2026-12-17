@@ -2,7 +2,15 @@ import SwiftUI
 
 struct PlanView: View {
     @Environment(MoneyStore.self) private var store
-    @State private var sheet: String?
+    @State private var asking = false
+    /// What was asked about, carried to Add payment once that sheet has closed.
+    @State private var toAdd: Asked?
+    @State private var adding: Asked?
+
+    private struct Asked: Identifiable {
+        let id = UUID()
+        let amount: Money
+    }
     @State private var page: String?
     @State private var addingBill = false
 
@@ -31,7 +39,7 @@ struct PlanView: View {
             .toolbar {
                 ScreenTitle("Plan")
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { sheet = "What if I spend" } label: {
+                    Button { asking = true } label: {
                         // A dollar in a dashed ring: money not spent yet.
                         ZStack {
                             Image(systemName: "circle.dashed").font(.system(size: 21, weight: .medium))
@@ -53,17 +61,10 @@ struct PlanView: View {
             }
             .safeAreaInset(edge: .bottom) { UndoBanner() }
             .sheet(isPresented: $addingBill) { NewBillView() }
-            .sheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) {
-                NavigationStack {
-                    NotBuiltYet(title: sheet ?? "")
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Close", systemImage: "xmark") { sheet = nil }
-                            }
-                        }
-                }
-                .presentationDetents([.medium])
+            .sheet(isPresented: $asking, onDismiss: { adding = toAdd; toAdd = nil }) {
+                WhatIfView { toAdd = Asked(amount: $0); asking = false }
             }
+            .sheet(item: $adding) { AddPaymentView(amount: $0.amount) }
         }
     }
 

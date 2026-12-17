@@ -143,6 +143,13 @@ final class AddPaymentModel {
         amountIsLoaded = payment != nil
     }
 
+    /// A new payment with its amount already typed: What if I spend → Add as payment.
+    convenience init(amount: Money) {
+        self.init(editing: nil, currencyCode: amount.currencyCode)
+        input = AmountInput(money: amount)
+        amountIsLoaded = true
+    }
+
     /// A new payment that starts as a copy of `template`: Today's Log again → Edit amount.
     /// Its amount, category, card and note are filled in; it is dated when the sheet
     /// starts and saved as a new payment, never over the one it was copied from.

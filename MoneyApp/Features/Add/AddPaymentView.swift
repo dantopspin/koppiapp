@@ -26,6 +26,12 @@ struct AddPaymentView: View {
         _model = State(initialValue: AddPaymentModel(editing: editing, currencyCode: currencyCode))
     }
 
+    init(amount: Money) {
+        editing = nil
+        capture = nil
+        _model = State(initialValue: AddPaymentModel(amount: amount))
+    }
+
     init(fixing item: CheckItem, currencyCode: String) {
         editing = item.asPayment
         capture = item

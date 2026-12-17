@@ -34,6 +34,7 @@ struct RootTabView: View {
             LockCover.show(AppLock.shared.isLocked)
             Task { await AppLock.shared.automaticUnlock() }
             store.refreshLiveClock(force: true)
+            _ = store.saveNetWorthObservation()
             Task {
                 await KoppiPulse.refresh(store: store, endExpired: true)
                 await Reminders.reschedule(for: store)

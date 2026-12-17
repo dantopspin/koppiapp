@@ -77,6 +77,13 @@ extension MoneyStore {
             recurringIncomes: [RecurringIncome(name: "Salary", amount: usd(240_000), cardID: main.id,
                                                nextExpectedDate: day(16, hour: 9))])
         snapshot.defaultCardID = main.id
+        // A week of totals, so Net worth has a line to draw.
+        snapshot.netWorthHistory = [350_000, 362_000, 358_000, 371_000, 380_000, 392_000].enumerated().compactMap {
+            NetWorthObservation.capture(
+                worth: NetWorth(cards: $0.element, things: 0, owedToYou: 0, youOwe: 0, skippedOtherCurrency: 0),
+                currencyCode: "USD", at: day($0.offset - 6, hour: 12), calendar: calendar,
+                usesCurrencyConversion: false)
+        }
         return MoneyStore(snapshot: snapshot, now: now, calendar: calendar)
     }
 }

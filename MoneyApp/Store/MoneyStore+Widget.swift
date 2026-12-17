@@ -35,7 +35,7 @@ extension MoneyStore {
             tomorrowPlan.limit = limit
         }
         let tomorrowResult = tomorrowStart < plan.end
-            ? AllowanceCalculator.computeWithPool(plan: tomorrowPlan, payments: payments, bills: bills,
+            ? AllowanceCalculator.computeWithPool(plan: tomorrowPlan, payments: payments.countedTowardDailyNumber(cards: cards), bills: bills,
                                                   now: tomorrowStart, calendar: calendar, rates: rates)
             : nil
         let tomorrow = tomorrowResult?.allowance.dailyAmount

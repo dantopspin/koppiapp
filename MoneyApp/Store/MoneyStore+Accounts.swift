@@ -346,7 +346,7 @@ extension MoneyStore {
 
     func reconciliationPreview(cardID: Card.ID, target: Money, baseline: Money) -> DailyAllowance? {
         guard let next = correction(cardID: cardID, target: target, note: nil, expectedRecorded: baseline) else { return nil }
-        return AllowanceCalculator.compute(plan: next.plan, payments: payments, bills: next.bills, now: now, calendar: calendar, rates: rates)
+        return AllowanceCalculator.compute(plan: next.plan, payments: payments.countedTowardDailyNumber(cards: cards), bills: next.bills, now: now, calendar: calendar, rates: rates)
     }
 
     /// Dated account reconciliation against an actual bank balance, outside income/expense totals.

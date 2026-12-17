@@ -334,6 +334,9 @@ struct AddPaymentView: View {
             guard let card, let destination else { return ("Add another card to move money", KoppiColor.secondary) }
             return ("Moving from \(card.name) to \(destination.name)", KoppiColor.secondary)
         }
+        if model.kind == .moneyOut, let card, card.skipsDailyNumber {
+            return ("\(card.name) isn't counted in today's money", KoppiColor.secondary)
+        }
         switch model.meter(in: store) {
         case .left(let n): return ("\(money(n)) left today", KoppiColor.ink)
         case .over(let n): return ("\(money(n)) over today's money", red)

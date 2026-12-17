@@ -28,6 +28,8 @@ final class CardEditorModel {
     var openingBalance: Decimal?
     /// Whether the daily number is shared out from this card.
     var isSpendable: Bool
+    /// "Spending counts against today", for a card outside the daily number.
+    var countsSpending: Bool
     let editingID: Card.ID?
     private let draftID = UUID()
 
@@ -38,6 +40,7 @@ final class CardEditorModel {
         tint = card?.tint ?? .violet
         lastFour = card?.lastFour ?? ""
         isSpendable = card?.isSpendable ?? true
+        countsSpending = card?.countsSpending ?? true
         editingID = card?.id
         if let card {
             openingBalance = Money(minorUnits: card.openingBalance, currencyCode: card.currencyCode).decimalValue
@@ -80,7 +83,8 @@ final class CardEditorModel {
             tint: tint,
             lastFour: lastFour.count == 4 ? lastFour : nil,
             openingBalance: openingMinorUnits,
-            isSpendable: isSpendable
+            isSpendable: isSpendable,
+            countsSpending: countsSpending ? nil : false
         )
         if let existing {
             if existing.currencyCode == currencyCode { card.openingBalance = existing.openingBalance }

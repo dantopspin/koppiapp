@@ -468,7 +468,7 @@ extension MoneyStore {
         let key = financialReadCacheKey
         if let cached = allowanceCache, cached.key == key { return cached.value }
         readModelBuildCounts.allowance &+= 1
-        let value = AllowanceCalculator.compute(plan: plan, payments: payments, bills: bills, now: now, calendar: calendar, rates: rates)
+        let value = AllowanceCalculator.compute(plan: plan, payments: payments.countedTowardDailyNumber(cards: cards), bills: bills, now: now, calendar: calendar, rates: rates)
         allowanceCache = (key, value)
         return value
     }
@@ -540,7 +540,7 @@ extension MoneyStore {
         let key = financialReadCacheKey
         if let cached = forecastCache, cached.key == key { return cached.value }
         readModelBuildCounts.forecast &+= 1
-        let value = PaydayForecast.compute(plan: plan, payments: payments, bills: bills, now: now, calendar: calendar, rates: rates)
+        let value = PaydayForecast.compute(plan: plan, payments: payments.countedTowardDailyNumber(cards: cards), bills: bills, now: now, calendar: calendar, rates: rates)
         forecastCache = (key, value)
         return value
     }
@@ -598,7 +598,7 @@ extension MoneyStore {
         if let cached = allowancePreviewBasisCache, cached.key == key {
             basis = cached.value
         } else {
-            let computed = AllowanceCalculator.previewBasis(plan: plan, payments: payments, bills: bills, now: now, calendar: calendar, rates: rates)
+            let computed = AllowanceCalculator.previewBasis(plan: plan, payments: payments.countedTowardDailyNumber(cards: cards), bills: bills, now: now, calendar: calendar, rates: rates)
             readModelBuildCounts.preview &+= 1
             allowancePreviewBasisCache = (key, computed)
             basis = computed
@@ -608,7 +608,7 @@ extension MoneyStore {
         }
         var preview = plan
         preview.setAside = clamped
-        return AllowanceCalculator.compute(plan: preview, payments: payments, bills: bills, now: now, calendar: calendar, rates: rates).dailyAmount
+        return AllowanceCalculator.compute(plan: preview, payments: payments.countedTowardDailyNumber(cards: cards), bills: bills, now: now, calendar: calendar, rates: rates).dailyAmount
     }
 
     /// Bills due this period, in plan-currency minor units.
@@ -634,7 +634,7 @@ extension MoneyStore {
             .map { $0.reservedUnits(in: plan.currencyCode, rates: rates, unresolvedHold: max(0, plan.spendable)) }
             .clampedSum
         let cutoff = effectiveDateCutoff
-        let everyday = payments.filter { plan.contains($0.date) && $0.date < cutoff && $0.isSpending && $0.isEveryday }
+        let everyday = payments.countedTowardDailyNumber(cards: cards).filter { plan.contains($0.date) && $0.date < cutoff && $0.isSpending && $0.isEveryday }
             .map { $0.allowanceUnits(in: plan.currencyCode, rates: rates, unresolvedHold: max(0, plan.limit.minorUnits)) }
             .clampedSum
         return max(0, plan.limit.minorUnits.subtractingClamped(billed).subtractingClamped(everyday))

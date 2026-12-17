@@ -205,6 +205,15 @@ enum AllowanceCalculator {
     }
 }
 
+extension Array where Element == Payment {
+    /// The payments the daily number sees: not those paid from a card such as savings.
+    func countedTowardDailyNumber(cards: [Card]) -> [Payment] {
+        let skipped = Set(cards.filter(\.skipsDailyNumber).map(\.id))
+        guard !skipped.isEmpty else { return self }
+        return filter { $0.kind != .moneyOut || !skipped.contains($0.cardID) }
+    }
+}
+
 extension Sequence where Element == Payment {
     /// Sum of plan-currency amounts.
     var sum: Int {

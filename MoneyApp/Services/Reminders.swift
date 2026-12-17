@@ -260,7 +260,7 @@ enum Reminders {
             } else {
                 amount = AllowanceCalculator.compute(
                     plan: store.plan,
-                    payments: store.payments,
+                    payments: store.payments.countedTowardDailyNumber(cards: store.cards),
                     bills: store.bills,
                     now: tomorrowStart,
                     calendar: calendar,

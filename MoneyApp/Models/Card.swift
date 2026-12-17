@@ -75,6 +75,11 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
     /// Whether this card's money is part of the daily number. A credit card or a
     /// savings pot is usually tracked but not lived on.
     var isSpendable: Bool
+    /// For a card outside the daily number: whether paying from it still cuts that
+    /// number. `nil` means yes, as for a credit card. Off for savings.
+    var countsSpending: Bool?
+    /// Payments from this card leave the daily number alone.
+    var skipsDailyNumber: Bool { !isSpendable && countsSpending == false }
     /// Retired accounts keep all historical transactions and balances but are excluded
     /// from new transactions, Quick Log, capture, and default-account selection.
     var isArchived: Bool?
@@ -89,6 +94,7 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
         lastFour: String? = nil,
         openingBalance: Int,
         isSpendable: Bool = true,
+        countsSpending: Bool? = nil,
         isArchived: Bool? = nil
     ) {
         self.id = id
@@ -98,12 +104,13 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
         self.lastFour = lastFour
         self.openingBalance = openingBalance
         self.isSpendable = isSpendable
+        self.countsSpending = countsSpending
         self.isArchived = isArchived
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, currencyCode, tint, lastFour, openingBalance, isSpendable, balanceAdjustments, isArchived, statementBalances
-        case balanceConfidence, reconciliationCheckpoints
+        case balanceConfidence, reconciliationCheckpoints, countsSpending
     }
 
     /// Cards saved before spendable existed were all lived on, so they stay that way.
@@ -120,6 +127,7 @@ struct Card: Identifiable, Hashable, Codable, Sendable {
         statementBalances = try container.decodeIfPresent([StatementBalanceEvidence].self, forKey: .statementBalances)
         reconciliationCheckpoints = try container.decodeIfPresent([ReconciliationCheckpoint].self, forKey: .reconciliationCheckpoints)
         isSpendable = try container.decodeIfPresent(Bool.self, forKey: .isSpendable) ?? true
+        countsSpending = try container.decodeIfPresent(Bool.self, forKey: .countsSpending)
         isArchived = try container.decodeIfPresent(Bool.self, forKey: .isArchived)
         guard hasValidBalanceConfidence else {
             throw DecodingError.dataCorruptedError(forKey: .balanceConfidence, in: container, debugDescription: "Invalid account balance confidence")

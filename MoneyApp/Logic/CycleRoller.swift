@@ -246,7 +246,7 @@ extension CycleRoller {
         spendable: Set<Card.ID>, cutoff: Date
     ) -> [Payment.ID: Int] {
         let targets = Set(transfers.compactMap { spendable.contains($0.cardID) ? $0.destinationCardID : nil })
-        let tracked = cards.filter { $0.isActive && !$0.isSpendable && targets.contains($0.id) }
+        let tracked = cards.filter { $0.isActive && !$0.isSpendable && $0.countsSpending != false && targets.contains($0.id) }
         guard !tracked.isEmpty else { return [:] }
         struct Entry {
             let date: Date

@@ -6,6 +6,7 @@ import OSLog
 struct FinancialReadCacheKey: Equatable {
     let payments: Int
     let bills: Int
+    let cards: Int
     let plan: Int
     let rates: Int
     let clock: Int
@@ -192,7 +193,7 @@ final class MoneyStore {
 
     var financialReadCacheKey: FinancialReadCacheKey {
         FinancialReadCacheKey(payments: paymentsRevision, bills: billsRevision,
-                              plan: planRevision, rates: ratesRevision, clock: clockRevision)
+                              cards: cardsRevision, plan: planRevision, rates: ratesRevision, clock: clockRevision)
     }
 
     @ObservationIgnored var cardsByIDCache: (cardsRevision: Int, value: [Card.ID: Card])?

@@ -13,9 +13,9 @@ extension MoneyStore {
         func usd(_ cents: Int) -> Money { Money(minorUnits: cents, currencyCode: "USD") }
 
         // Opening balances include what the demo payments below take out again.
-        let travel = Card(name: "Travel", currencyCode: "USD", tint: .bone, openingBalance: 42_000, isSpendable: false)
-        let joint = Card(name: "Joint", currencyCode: "USD", tint: .ink, lastFour: "0937", openingBalance: 91_050, isSpendable: false)
-        let savings = Card(name: "Savings", currencyCode: "USD", tint: .mint, openingBalance: 300_000, isSpendable: false)
+        let travel = Card(name: "Travel", currencyCode: "USD", tint: .bone, openingBalance: 42_000, isSpendable: false, countsSpending: false)
+        let joint = Card(name: "Joint", currencyCode: "USD", tint: .ink, lastFour: "0937", openingBalance: 91_050, isSpendable: false, countsSpending: false)
+        let savings = Card(name: "Savings", currencyCode: "USD", tint: .mint, openingBalance: 300_000, isSpendable: false, countsSpending: false)
         let cash = Card(name: "Cash", currencyCode: "USD", tint: .sun, openingBalance: 10_120)
         let main = Card(name: "Main bank", currencyCode: "USD", tint: .ocean, lastFour: "4821", openingBalance: -49_490)
 

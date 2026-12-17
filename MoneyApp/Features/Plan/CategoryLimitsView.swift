@@ -175,7 +175,8 @@ private struct LimitEditorView: View {
                         LabeledContent("Category") { Text(verbatim: store.categoryName(editing)) }
                     } else {
                         Picker("Category", selection: $category) {
-                            ForEach(store.categories(isIncome: false).filter { store.plan.categoryLimits[$0] == nil }, id: \.self) {
+                            ForEach(store.categories(isIncome: false).filter { $0 == category || store.plan.categoryLimits[$0] == nil },
+                                    id: \.self) {
                                 Text(verbatim: store.categoryName($0)).tag(SpendCategory?.some($0))
                             }
                         }

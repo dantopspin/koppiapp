@@ -24,6 +24,7 @@ struct NewBillView: View {
     /// Opened from Subscriptions: the same bill, asked for in that screen's words.
     private let asSubscription: Bool
     private let prefilled: Bool
+    private let foundCurrency: String?
     @State private var addAnyway = false
     /// What the fields held on opening, so saving an untouched bill changes nothing.
     @State private var opened: [String] = []
@@ -33,6 +34,7 @@ struct NewBillView: View {
         editing = bill
         asSubscription = isSubscription
         prefilled = suggestion != nil
+        foundCurrency = suggestion?.amount.currencyCode
         if isSubscription {
             _subscription = State(initialValue: true)
             _category = State(initialValue: .bills)
@@ -54,7 +56,7 @@ struct NewBillView: View {
         _subscription = State(initialValue: bill.isSubscription == true)
     }
 
-    private var currency: String { editing?.amount.currencyCode ?? store.currencyCode }
+    private var currency: String { editing?.amount.currencyCode ?? foundCurrency ?? store.currencyCode }
 
     private var fields: [String] {
         [name, amount, "\(category)", due.formatted(date: .numeric, time: .omitted), repeats.rawValue, "\(subscription)"]
@@ -121,9 +123,13 @@ struct NewBillView: View {
 
                 if duplicate {
                     Section {
+                        Text("**Possible duplicate.** \(title) is already in your subscriptions.")
+                            .font(.medeo(15, relativeTo: .subheadline))
+                    }
+                    .listRowBackground(Color(light: 0xFFF4D6, dark: 0x3A2F10))
+
+                    Section {
                         Toggle("Add anyway", isOn: $addAnyway)
-                    } footer: {
-                        Text("\(title) is already in your subscriptions.").formNote()
                     }
                     .listRowBackground(Self.row)
                 }

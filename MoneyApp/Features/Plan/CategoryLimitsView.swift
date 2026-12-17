@@ -68,9 +68,12 @@ struct CategoryLimitsView: View {
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
-            Amount(Money(minorUnits: limit, currencyCode: currency), prefix: "of ")
-                .font(.medeo(13, relativeTo: .footnote))
-                .foregroundStyle(KoppiColor.secondary)
+            HStack(spacing: Space.xs) {
+                Amount(Money(minorUnits: limit, currencyCode: currency), prefix: "of ")
+                Text("this period")
+            }
+            .font(.medeo(13, relativeTo: .footnote))
+            .foregroundStyle(KoppiColor.secondary)
             bar(spent: spent, limit: limit).padding(.top, Space.s)
         }
         .padding(Space.xl)

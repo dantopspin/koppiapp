@@ -15,7 +15,8 @@ struct SettingsView: View {
     @AppStorage(Reminders.morningKey) private var morning = true
     @AppStorage(Reminders.limitsKey) private var limits = false
     @AppStorage("today.maskBalances") private var hidden = false
-    @State private var purchases = PurchaseManager()
+    /// Made once, when the screen appears: each one listens to StoreKit.
+    @State private var purchases: PurchaseManager?
     @State private var notificationsAllowed = false
     @State private var editing: Card?
     @State private var adding: Card?
@@ -31,7 +32,7 @@ struct SettingsView: View {
         #if DEBUG
         true // So adding cards can be tried before the paywall exists.
         #else
-        purchases.isPro
+        purchases?.isPro ?? false
         #endif
     }
 
@@ -107,7 +108,9 @@ struct SettingsView: View {
         .task {
             if joined == 0 { joined = Date.now.timeIntervalSinceReferenceDate }
             notificationsAllowed = await Reminders.isAllowed()
-            await purchases.refreshEntitlements()
+            let manager = purchases ?? PurchaseManager()
+            purchases = manager
+            await manager.refreshEntitlements()
         }
     }
 

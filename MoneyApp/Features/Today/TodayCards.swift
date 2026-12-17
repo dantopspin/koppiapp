@@ -76,6 +76,8 @@ struct TodayCards: View {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Amount(remaining.magnitude, tidy: true)
                         .font(.medeo(64, weight: .semibold, relativeTo: .largeTitle))
+                        .tracking(-2)
+                        .shadow(color: Color(hex: 0x1E1464).opacity(0.35), radius: 0, y: 1.5)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)
@@ -117,10 +119,15 @@ struct TodayCards: View {
                                               center: .init(x: 0.18, y: 0), startRadius: 0, endRadius: 320))
                 }
                 .overlay {
-                    // The stitched edge that makes it a case rather than a card.
+                    // The stitched edge that makes it a case rather than a card:
+                    // a light thread one point below a dark one.
                     RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .strokeBorder(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [5, 4]))
+                        .strokeBorder(Color(hex: 0x2C2178).opacity(0.55), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [5, 4]))
                         .padding(6)
+                    RoundedRectangle(cornerRadius: 19, style: .continuous)
+                        .strokeBorder(.white.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 4]))
+                        .padding(6)
+                        .offset(y: 1)
                 }
                 .shadow(color: KoppiColor.violet.opacity(0.28), radius: 14, y: 14)
         }
@@ -210,6 +217,7 @@ private struct CardFace: View {
                     }
                 }
                 .font(.medeo(48, weight: .semibold, relativeTo: .largeTitle))
+                .tracking(-1.5)
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .frame(height: 56)

@@ -92,7 +92,8 @@ struct TodayPaymentsSection: View {
                         ListRow(symbol: store.categorySymbol(payment.category),
                                 title: store.displayTitle(for: payment),
                                 detail: detail(payment),
-                                amount: (payment.kind == .moneyOut ? "−" : "") + payment.amount.formatted(),
+                                amount: payment.amount,
+                                prefix: payment.kind == .moneyOut ? "−" : "",
                                 divided: payment.id != payments.last?.id)
                     }
                 }
@@ -129,7 +130,7 @@ struct DueBillsSection: View {
                         ListRow(symbol: bill.systemImage,
                                 title: bill.name,
                                 detail: bill.dueDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)),
-                                amount: bill.amount.formatted(),
+                                amount: bill.amount,
                                 divided: bill.id != bills.last?.id)
                     }
                 }
@@ -166,7 +167,8 @@ private struct ListRow: View {
     let symbol: String
     let title: String
     let detail: String
-    let amount: String
+    let amount: Money
+    var prefix = ""
     let divided: Bool
 
     var body: some View {
@@ -185,7 +187,7 @@ private struct ListRow: View {
                     }
                     .lineLimit(1)
                     Spacer(minLength: 0)
-                    Amount(text: amount)
+                    Amount(amount, prefix: prefix)
                         .font(.medeo(17, weight: .medium))
                         .lineLimit(1)
                 }
@@ -205,7 +207,7 @@ struct UndoBanner: View {
     var body: some View {
         if let change = store.lastChange {
             HStack {
-                Text(verbatim: hidden ? change.maskedFeedback(locale: .current) : change.actionName)
+                Text(verbatim: text(change))
                     .font(.medeo(15, weight: .medium, relativeTo: .subheadline))
                     .lineLimit(1)
                 Spacer()
@@ -219,5 +221,12 @@ struct UndoBanner: View {
             .padding(.horizontal, Space.xl)
             .padding(.bottom, Space.s)
         }
+    }
+
+    private func text(_ change: UndoableChange) -> String {
+        if hidden { return change.maskedFeedback(locale: .current) }
+        guard case .quickLogged(let payment) = change else { return change.actionName }
+        return change.actionName.replacing(payment.amount.formatted(),
+                                           with: payment.amount.shown(main: store.currencyCode))
     }
 }

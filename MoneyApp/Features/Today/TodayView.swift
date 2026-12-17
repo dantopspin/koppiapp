@@ -70,7 +70,7 @@ struct TodayView: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button { sheet = .checkList } label: {
-                Image(systemName: "checklist")
+                Image(systemName: "checklist.checked")
                     .overlay(alignment: .topTrailing) { badge }
             }
             .tint(KoppiColor.accent)

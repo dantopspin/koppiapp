@@ -51,9 +51,12 @@ struct Money: Hashable, Codable, Sendable {
     }
 
     /// Region-aware formatting: $12,926.01, £12,926.01, 12.926,01 €, ₹12,34,567.00.
-    func formatted(locale: Locale = .current, showsFraction: Bool = true) -> String {
-        let style = Decimal.FormatStyle.Currency(code: currencyCode, locale: locale)
+    /// `narrow` drops the country from the symbol ("$", not "US$"), for amounts
+    /// in the reader's own currency.
+    func formatted(locale: Locale = .current, showsFraction: Bool = true, narrow: Bool = false) -> String {
+        var style = Decimal.FormatStyle.Currency(code: currencyCode, locale: locale)
             .precision(.fractionLength(showsFraction ? fractionDigits : 0))
+        if narrow { style = style.presentation(.narrow) }
         return Money.fixGlyphs(decimalValue.formatted(style))
     }
 

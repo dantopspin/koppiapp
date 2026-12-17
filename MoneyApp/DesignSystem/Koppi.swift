@@ -74,31 +74,36 @@ extension Font {
 }
 
 extension Money {
-    /// "$48", but "$4.50": cents only when there are some.
-    var tidy: String {
+    /// The symbol says which currency only when it isn't the main one.
+    /// `tidy` shows cents only when there are some: "$48", but "$4.50".
+    func shown(main: String, tidy: Bool = false) -> String {
         var scale = 1
         for _ in 0..<fractionDigits { scale *= 10 }
-        return formatted(showsFraction: minorUnits % scale != 0)
+        return formatted(showsFraction: !tidy || minorUnits % scale != 0,
+                         narrow: currencyCode == main)
     }
 }
 
 /// An amount that the privacy eye can hide.
 struct Amount: View {
-    let text: String
+    private let money: Money?
+    private let prefix: String
+    private let tidy: Bool
+    @Environment(MoneyStore.self) private var store
     @AppStorage("today.maskBalances") private var hidden = false
 
-    init(_ money: Money, tidy: Bool = false) {
-        text = tidy ? money.tidy : money.formatted()
+    init(_ money: Money, tidy: Bool = false, prefix: String = "") {
+        self.money = money
+        self.tidy = tidy
+        self.prefix = prefix
     }
-
-    init(text: String) { self.text = text }
 
     var body: some View {
         if hidden {
             Text(verbatim: "••••")
                 .accessibilityLabel(Text("Hidden amount"))
-        } else {
-            Text(verbatim: text)
+        } else if let money {
+            Text(verbatim: prefix + money.shown(main: store.currencyCode, tidy: tidy))
                 .monospacedDigit()
         }
     }

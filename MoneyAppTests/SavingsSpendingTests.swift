@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Koppi
+@testable import MoneyApp
 
 struct SavingsSpendingTests {
     @Test func savingsSpendingIsLeftOutButCreditCardSpendingCounts() {

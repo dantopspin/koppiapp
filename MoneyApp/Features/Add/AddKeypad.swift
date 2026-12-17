@@ -15,7 +15,7 @@ struct AddKeypad: View {
         }
     }
 
-    private let rows: [[Pad]] = {
+    private static let rows: [[Pad]] = {
         func digit(_ n: Int) -> Pad { Pad(label: "\(n)", name: "\(n)", key: .digit(n)) }
         func op(_ o: AmountInput.Operator, _ name: String) -> Pad { Pad(label: o.symbol, name: name, key: .operation(o)) }
         return [
@@ -29,9 +29,9 @@ struct AddKeypad: View {
 
     var body: some View {
         VStack(spacing: Space.s) {
-            ForEach(rows.indices, id: \.self) { index in
+            ForEach(Self.rows.indices, id: \.self) { index in
                 HStack(spacing: Space.s) {
-                    ForEach(rows[index]) { pad in
+                    ForEach(Self.rows[index]) { pad in
                         key(pad)
                     }
                 }

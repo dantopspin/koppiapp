@@ -14,6 +14,11 @@ struct AddDetailsRow: View {
     @State private var thumbnail: UIImage?
     @State private var failure: String?
 
+    init(model: AddPaymentModel, showCalendar: Binding<Bool>) {
+        self.model = model
+        _showCalendar = showCalendar
+    }
+
     private var fill: Color { Color(light: 0xF4F4F5, dark: 0x1C1C1E) }
 
     var body: some View {
@@ -202,6 +207,10 @@ struct AddCalendarSheet: View {
     let model: AddPaymentModel
     @Environment(MoneyStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+
+    init(model: AddPaymentModel) {
+        self.model = model
+    }
 
     var body: some View {
         NavigationStack {

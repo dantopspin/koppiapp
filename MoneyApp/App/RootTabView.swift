@@ -43,6 +43,8 @@ struct RootTabView: View {
         .onChange(of: AppLock.shared.isLocked) { _, locked in LockCover.show(locked) }
         .onAppear {
             // There's no onboarding screen yet: the app opens straight to Today.
+            // Capture, Siri and widgets refuse to run until this is set.
+            UserDefaults.standard.set(true, forKey: "hasFinishedOnboarding")
             AppLock.shared.updateOnboarding(true)
             LockCover.show(AppLock.shared.isLocked)
         }

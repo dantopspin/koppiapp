@@ -2,7 +2,7 @@ import StoreKit
 import SwiftUI
 import UIKit
 
-/// Settings, from the approved board. Rows whose screen isn't built say so.
+/// Settings, from the approved board.
 struct SettingsView: View {
     @Environment(MoneyStore.self) private var store
     @Environment(\.requestReview) private var requestReview
@@ -47,29 +47,29 @@ struct SettingsView: View {
                         Text("Currency").font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
                     }
                 }
-                .modifier(Grouped())
+                .modifier(SettingsRowStyle())
             }
             cards
             Section {
-                unbuilt("Apple Pay capture", "wave.3.right.circle")
+                page("Apple Pay capture", "wave.3.right.circle") { CaptureSetupView(source: .applePay) }
             }
             preferences
             reminders
             financial
             Section("Transaction capture") {
-                unbuilt("Bank alerts", "building.columns")
-                unbuilt("Transaction rules", "wand.and.stars")
+                page("Bank alerts", "building.columns") { CaptureSetupView(source: .bankAlerts) }
+                page("Transaction rules", "wand.and.stars") { RulesView() }
             }
             privacy
             Section("Membership") {
                 LabeledContent { Text(isPro ? "Active" : "Free") } label: { row("Koppi Pro", "star") }
-                    .modifier(Grouped())
+                    .modifier(SettingsRowStyle())
             }
             data
             about
             Section("Danger zone") {
                 Button("Delete all data", role: .destructive) { confirmErase = true }
-                    .modifier(Grouped())
+                    .modifier(SettingsRowStyle())
                     .confirmationDialog("Delete all data?", isPresented: $confirmErase, titleVisibility: .visible) {
                         Button("Delete everything", role: .destructive, action: erase)
                     } message: {
@@ -173,7 +173,7 @@ struct SettingsView: View {
                 } label: {
                     LabeledContent { Text(verbatim: "\(store.archivedCards.count)") } label: { row("Archived cards", "archivebox") }
                 }
-                .modifier(Grouped())
+                .modifier(SettingsRowStyle())
             }
         } header: {
             HStack {
@@ -202,9 +202,9 @@ struct SettingsView: View {
                 row("Appearance", "circle.lefthalf.filled")
             }
             .pickerStyle(.menu)
-            .modifier(Grouped())
+            .modifier(SettingsRowStyle())
             Toggle(isOn: $haptics) { row("Haptics", "iphone.radiowaves.left.and.right") }
-                .modifier(Grouped())
+                .modifier(SettingsRowStyle())
             // iOS owns the per-app language, so this opens Koppi's page in Settings.
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -216,8 +216,7 @@ struct SettingsView: View {
                 }
             }
             .foregroundStyle(KoppiColor.ink)
-            .modifier(Grouped())
-            unbuilt("Voice language", "mic")
+            .modifier(SettingsRowStyle())
         } header: {
             Text("Preferences")
         } footer: {
@@ -254,14 +253,13 @@ struct SettingsView: View {
                 }
             }
         )) { row(title, icon) }
-        .modifier(Grouped())
+        .modifier(SettingsRowStyle())
     }
 
     private var financial: some View {
         Section("Financial settings") {
-            unbuilt("Edit plan", "slider.horizontal.3")
-            unbuilt("This cycle", "arrow.triangle.2.circlepath")
-            unbuilt("Categories", "square.grid.2x2")
+            page("Edit plan", "slider.horizontal.3") { YourPlanView() }
+            page("Categories", "square.grid.2x2") { CategoriesView() }
         }
     }
 
@@ -272,9 +270,9 @@ struct SettingsView: View {
                 set: { on in Task { await lock.setEnabled(on) } }
             )) { row("App lock", "faceid") }
             .disabled(lock.isBusy)
-            .modifier(Grouped())
+            .modifier(SettingsRowStyle())
             Toggle(isOn: $hidden) { row("Hide balances", "eye.slash") }
-                .modifier(Grouped())
+                .modifier(SettingsRowStyle())
         } header: {
             Text("Privacy & security")
         } footer: {
@@ -289,19 +287,16 @@ struct SettingsView: View {
                 row("Export CSV", "square.and.arrow.up")
             }
             .foregroundStyle(KoppiColor.ink)
-            .modifier(Grouped())
-            unbuilt("Import", "square.and.arrow.down")
-            unbuilt("Local backup & restore", "externaldrive")
+            .modifier(SettingsRowStyle())
+            page("Local backup & restore", "externaldrive") { BackupView() }
         }
     }
 
     private var about: some View {
         Section("Help & about") {
-            unbuilt("Show tutorials again", "sparkles")
-            unbuilt("How Koppi works", "questionmark.circle")
             Button { requestReview() } label: { row("Rate Koppi", "heart") }
                 .foregroundStyle(KoppiColor.ink)
-                .modifier(Grouped())
+                .modifier(SettingsRowStyle())
             link("Privacy Policy", "hand.raised", LegalLinks.privacy)
             link("Terms of Use", "doc.text", LegalLinks.terms)
             link("Help & support", "envelope", LegalLinks.support)
@@ -318,19 +313,16 @@ struct SettingsView: View {
         }
     }
 
-    private func unbuilt(_ title: String, _ icon: String) -> some View {
-        NavigationLink {
-            NotBuiltYet(title: title)
-        } label: {
-            row(LocalizedStringKey(title), icon)
-        }
-        .modifier(Grouped())
+    private func page<Destination: View>(_ title: LocalizedStringKey, _ icon: String,
+                                         @ViewBuilder to destination: @escaping () -> Destination) -> some View {
+        NavigationLink(destination: destination) { row(title, icon) }
+            .modifier(SettingsRowStyle())
     }
 
     private func link(_ title: LocalizedStringKey, _ icon: String, _ url: URL) -> some View {
         Link(destination: url) { row(title, icon) }
             .foregroundStyle(KoppiColor.ink)
-            .modifier(Grouped())
+            .modifier(SettingsRowStyle())
     }
 
     private func erase() {
@@ -339,15 +331,6 @@ struct SettingsView: View {
         } catch {
             eraseProblem = error.localizedDescription
         }
-    }
-}
-
-/// The grouped-row look: #f8f8f9 and 52pt tall.
-private struct Grouped: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .frame(minHeight: 36)
-            .listRowBackground(Color(light: 0xF8F8F9, dark: 0x1C1C1E))
     }
 }
 
@@ -408,7 +391,7 @@ private struct ArchivedCards: View {
                 .foregroundStyle(KoppiColor.accent)
             }
             .font(.medeo(17))
-            .modifier(Grouped())
+            .modifier(SettingsRowStyle())
         }
         .scrollContentBackground(.hidden)
         .background(KoppiColor.background)
@@ -436,7 +419,7 @@ private struct CurrencyRates: View {
         List {
             Section {
                 LabeledContent("Main currency", value: store.currencyCode)
-                    .modifier(Grouped())
+                    .modifier(SettingsRowStyle())
             } footer: {
                 Text("Totals are converted at these rates. Card balances stay in their own currency. Changing the main currency isn't built yet.")
             }
@@ -466,7 +449,7 @@ private struct CurrencyRates: View {
                 Link("Rates by Exchange Rate API", destination: URL(string: "https://www.exchangerate-api.com")!)
                     .font(.footnote)
             }
-            .modifier(Grouped())
+            .modifier(SettingsRowStyle())
         }
         .font(.medeo(15, relativeTo: .subheadline))
         .scrollContentBackground(.hidden)

@@ -48,10 +48,10 @@ struct YourPlanView: View {
         let tomorrow = store.calendar.date(byAdding: .day, value: 1, to: store.startOfToday) ?? store.startOfToday
         let rhythm = store.plan.rhythm ?? .monthly
         return Section {
-            DateRow("Next payday",
-                    selection: Binding(get: { store.plan.end },
-                                       set: { store.updatePlan(payday: $0, rhythm: rhythm) }),
-                    in: tomorrow...)
+            DatePicker("Next payday",
+                       selection: Binding(get: { store.plan.end },
+                                          set: { store.updatePlan(payday: $0, rhythm: rhythm) }),
+                       in: tomorrow..., displayedComponents: .date)
             Picker("Repeats", selection: Binding(get: { rhythm },
                                                  set: { store.updatePlan(payday: store.plan.end, rhythm: $0) })) {
                 ForEach(PayRhythm.allCases) { Text($0.title).tag($0) }

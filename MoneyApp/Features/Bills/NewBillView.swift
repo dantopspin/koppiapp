@@ -109,8 +109,8 @@ struct NewBillView: View {
                             }
                         }
                     }
-                    DateRow(asSubscription ? LocalizedStringKey("Next renewal") : "Next due", selection: $due,
-                            in: store.startOfToday...)
+                    DatePicker(asSubscription ? LocalizedStringKey("Next renewal") : "Next due", selection: $due,
+                               in: store.startOfToday..., displayedComponents: .date)
                     if installments {
                         LabeledContent("Repeats") { Text("Every month") }
                     } else {

@@ -249,7 +249,8 @@ private struct GoalEditorView: View {
                     }
                     Toggle("Set a deadline", isOn: $dated)
                     if dated {
-                        DateRow("Reach it by", selection: $deadline, in: min(deadline, store.now)...)
+                        DatePicker("Reach it by", selection: $deadline,
+                                   in: min(deadline, store.now)..., displayedComponents: .date)
                     }
                 } footer: {
                     if accounts.isEmpty {

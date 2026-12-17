@@ -47,7 +47,7 @@ struct YourPlanView: View {
     private var payday: some View {
         let tomorrow = store.calendar.date(byAdding: .day, value: 1, to: store.startOfToday) ?? store.startOfToday
         let rhythm = store.plan.rhythm ?? .monthly
-        return Section("Payday") {
+        return Section {
             DatePicker("Next payday",
                        selection: Binding(get: { store.plan.end },
                                           set: { store.updatePlan(payday: $0, rhythm: rhythm) }),
@@ -56,6 +56,8 @@ struct YourPlanView: View {
                                                  set: { store.updatePlan(payday: store.plan.end, rhythm: $0) })) {
                 ForEach(PayRhythm.allCases) { Text($0.title).tag($0) }
             }
+        } header: {
+            Text("Payday").formNote()
         }
         .listRowBackground(Self.row)
     }
@@ -87,7 +89,7 @@ struct YourPlanView: View {
                 .disabled(typing)
             }
         } header: {
-            Text("Set aside")
+            Text("Set aside").formNote()
         } footer: {
             VStack(alignment: .leading) {
                 Text("Kept until payday. It comes out of your daily number.")
@@ -96,6 +98,7 @@ struct YourPlanView: View {
                     Text("The most you can put aside is \(Money(minorUnits: store.maxSetAside, currencyCode: store.currencyCode).shown(main: store.currencyCode)).")
                 }
             }
+            .formNote()
         }
         .listRowBackground(Self.row)
     }
@@ -121,15 +124,22 @@ struct YourPlanView: View {
         // Not clamped: when it has gone over, the sum should say by how much.
         let left = budget - out.bills - out.spent - aside
         let days = store.daysUntilPayday
-        return Section("How your number is worked out") {
+        return Section {
             line("Money for this period", budget)
             line("Bills this period", -out.bills)
             line("Spent so far", -out.spent)
             line("Put aside", -aside)
             line("Until payday", left).fontWeight(.semibold)
-            LabeledContent("A day, for \(days) days") {
+            LabeledContent("Today's number") {
                 amount(store.allowance.dailyAmount).contentTransition(.numericText())
             }
+        } header: {
+            Text("How your number is worked out").formNote()
+        } footer: {
+            // It is set from the start of the day, so it is not simply the line above
+            // divided by the days: today's spending comes out of today's share.
+            Text("Split over \(days) days from this morning, so what you spend today comes out of today's number.")
+                .formNote()
         }
         .listRowBackground(Self.row)
         .animation(.smooth(duration: 0.25), value: aside)
@@ -171,11 +181,18 @@ private struct SpendCardsView: View {
         Form {
             Section {
                 ForEach(store.activeCards) { card in
-                    Toggle(card.name, isOn: Binding(get: { card.isSpendable },
-                                                    set: { store.setSpendable($0, forCardID: card.id) }))
+                    // Money saved for a goal can't also be money to spend. Say so,
+                    // rather than let the switch spring back.
+                    let held = !card.isSpendable && store.hasLinkedSavingsGoal(cardID: card.id)
+                    Toggle(isOn: Binding(get: { card.isSpendable },
+                                         set: { store.setSpendable($0, forCardID: card.id) })) {
+                        Text(verbatim: card.name)
+                        if held { Text("Holds a savings goal").formNote() }
+                    }
+                    .disabled(held)
                 }
             } footer: {
-                Text("Cards switched on make up your daily number.")
+                Text("Cards switched on make up your daily number.").formNote()
             }
             .listRowBackground(Color(light: 0xF8F8F9, dark: 0x1C1C1E))
         }

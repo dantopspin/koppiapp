@@ -155,3 +155,18 @@ struct ScreenTitle: ToolbarContent {
             .accessibilityAddTraits(.isHeader)
     }
 }
+
+/// A form's section title or footnote: small and grey. Needed wherever a screen
+/// sets its own font and ink, which would otherwise reach these too.
+struct FormNote: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.medeo(13, relativeTo: .footnote))
+            .foregroundStyle(KoppiColor.secondary)
+            .textCase(nil)
+    }
+}
+
+extension View {
+    func formNote() -> some View { modifier(FormNote()) }
+}

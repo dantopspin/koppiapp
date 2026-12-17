@@ -96,8 +96,11 @@ struct NewBillView: View {
                         Stepper("\(count) payments", value: $count, in: 2...120)
                     }
                 } footer: {
-                    if installments { Text("The total is split across the payments.") }
-                    if editing != nil { Text("Changes apply from the next unpaid date. Paid ones stay as they were.") }
+                    Group {
+                        if installments { Text("The total is split across the payments.") }
+                        if editing != nil { Text("Changes apply from the next unpaid date. Paid ones stay as they were.") }
+                    }
+                    .formNote()
                 }
                 .listRowBackground(Self.row)
             }

@@ -80,11 +80,9 @@ struct YourPlanView: View {
                     }
                 }
                 .fontWeight(.semibold)
-                Stepper("Put aside") {
-                    store.setAside(value + step)
-                } onDecrement: {
-                    store.setAside(value - step)
-                }
+                Stepper("Put aside",
+                        onIncrement: { store.setAside(value + step) },
+                        onDecrement: { store.setAside(value - step) })
                 .labelsHidden()
                 .disabled(typing)
             }

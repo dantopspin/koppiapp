@@ -165,8 +165,13 @@ struct UndoBanner: View {
 
     private func text(_ change: UndoableChange) -> String {
         if hidden { return change.maskedFeedback(locale: .current) }
-        guard case .quickLogged(let payment) = change else { return change.actionName }
-        return change.actionName.replacing(payment.amount.formatted(),
-                                           with: payment.amount.shown(main: store.currencyCode))
+        // Past tense: it has already happened, and Undo takes it back.
+        let title = change.payment.displayTitle
+        return switch change {
+        case .saved: AppLanguage.localized("Saved \(title)")
+        case .quickLogged(let payment):
+            AppLanguage.localized("Logged \(title)") + " " + payment.amount.shown(main: store.currencyCode)
+        case .deleted: AppLanguage.localized("Deleted \(title)")
+        }
     }
 }

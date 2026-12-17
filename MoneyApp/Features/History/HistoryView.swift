@@ -29,7 +29,7 @@ struct HistoryView: View {
             ScrollViewReader { proxy in
                 let sections = sections(for: choices)
                 List {
-                    summary(sections)
+                    summary(search.isEmpty ? sections : self.sections(for: choices, matching: ""))
                         .padding(.top, Space.l)
                         .plainRow()
                     // Edge to edge, so older days peek in from the side.
@@ -118,11 +118,11 @@ struct HistoryView: View {
         }
     }
 
-    private func sections(for choices: HistoryChoices) -> [DaySection] {
+    private func sections(for choices: HistoryChoices, matching query: String? = nil) -> [DaySection] {
         var tokens: [HistoryToken] = []
         if let id = choices.cardID, let card = store.card(id: id) { tokens.append(.card(id, name: card.name)) }
         if let category = choices.category { tokens.append(.category(category)) }
-        return store.daySections(matching: search, tokens: tokens, filter: kind,
+        return store.daySections(matching: query ?? search, tokens: tokens, filter: kind,
                                  range: choices.period.range(today: store.now, calendar: store.calendar))
     }
 
@@ -220,13 +220,18 @@ struct HistoryView: View {
         let today = store.startOfToday
         // This month so far, and never fewer than a week.
         let count = max(7, calendar.component(.day, from: today))
-        let days = (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        let days = (0..<count).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
         let spent = store.historySpendingByDay
         return ScrollView(.horizontal) {
             HStack(spacing: Space.s) {
                 ForEach(days, id: \.self) { day in
                     let on = day == selectedDay
                     Button {
+                        // A second tap lets go of the day.
+                        guard selectedDay != day else {
+                            selectedDay = nil
+                            return
+                        }
                         selectedDay = day
                         // The nearest day at or before it that has payments.
                         if let target = sections.first(where: { $0.day <= day }) {
@@ -264,13 +269,14 @@ struct HistoryView: View {
                         }
                     }
                     .buttonStyle(.borderless)
+                    .environment(\.layoutDirection, .leftToRight)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }
         .scrollIndicators(.hidden)
         .contentMargins(.horizontal, Space.xl, for: .scrollContent)
-        .defaultScrollAnchor(.trailing)
+        .environment(\.layoutDirection, .rightToLeft)
         .frame(height: 72)
     }
 
@@ -366,6 +372,7 @@ struct HistoryView: View {
                 store.delete(payment)
                 deleted += 1
             }
+            .tint(.red)
         }
     }
 }

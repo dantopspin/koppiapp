@@ -23,7 +23,7 @@ struct GetStartedSection: View {
             VStack(spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     row(index, step.title, step.done)
-                    if index < 2 { Hairline(color: Color(light: 0xDCDCE0, dark: 0x38383A)) }
+                    if index < 2 { Hairline(color: KoppiColor.rowLine) }
                 }
             }
             .padding(.horizontal, Space.l)

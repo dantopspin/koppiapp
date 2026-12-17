@@ -121,9 +121,10 @@ struct WhatIfView: View {
 
             VStack(spacing: 0) {
                 if days > 1 {
+                    // A day can't be spent below nothing; the line under it says how short.
                     change("Tomorrow",
-                           from: AllowanceCalculator.divideRounded(left, by: days - 1),
-                           to: AllowanceCalculator.divideRounded(left - spend, by: days - 1))
+                           from: max(0, AllowanceCalculator.divideRounded(left, by: days - 1)),
+                           to: max(0, AllowanceCalculator.divideRounded(left - spend, by: days - 1)))
                     Hairline(color: KoppiColor.rowLine)
                 }
                 change("Until payday", from: left, to: left - spend)

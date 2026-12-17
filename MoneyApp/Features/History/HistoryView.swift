@@ -26,14 +26,14 @@ struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                let sections = sections(for: choices)
+            Group {
+                let sections = sections(for: choices, on: selectedDay)
                 List {
-                    summary(search.isEmpty ? sections : self.sections(for: choices, matching: ""))
+                    summary(search.isEmpty ? sections : self.sections(for: choices, on: selectedDay, matching: ""))
                         .padding(.top, Space.l)
                         .plainRow()
                     // Edge to edge, so older days peek in from the side.
-                    dayStrip(sections, proxy: proxy)
+                    dayStrip
                         .padding(.top, Space.l)
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
@@ -53,7 +53,6 @@ struct HistoryView: View {
                         Section {
                             ForEach(section.payments) { payment in
                                 row(payment, divided: payment.id != section.payments.last?.id)
-                                    .id(payment.id == section.payments.first?.id ? anchor(section.day) : payment.id.uuidString)
                             }
                         } header: {
                             header(section)
@@ -99,6 +98,8 @@ struct HistoryView: View {
                     .tint(KoppiColor.accent)
                 }
             }
+            // A new filter starts from the whole period again.
+            .onChange(of: choices) { selectedDay = nil }
             .navigationDestination(item: $page) { NotBuiltYet(title: $0) }
             .sheet(isPresented: $showFilter) {
                 HistoryFilterSheet(choices: $choices, count: { draft in
@@ -118,12 +119,16 @@ struct HistoryView: View {
         }
     }
 
-    private func sections(for choices: HistoryChoices, matching query: String? = nil) -> [DaySection] {
+    /// A picked day wins over the period: the strip can reach past it.
+    private func sections(for choices: HistoryChoices, on day: Date? = nil,
+                          matching query: String? = nil) -> [DaySection] {
         var tokens: [HistoryToken] = []
         if let id = choices.cardID, let card = store.card(id: id) { tokens.append(.card(id, name: card.name)) }
         if let category = choices.category { tokens.append(.category(category)) }
-        return store.daySections(matching: query ?? search, tokens: tokens, filter: kind,
-                                 range: choices.period.range(today: store.now, calendar: store.calendar))
+        let found = store.daySections(matching: query ?? search, tokens: tokens, filter: kind,
+                                      range: day == nil ? choices.period.range(today: store.now, calendar: store.calendar) : nil)
+        guard let day else { return found }
+        return found.filter { $0.day == day }
     }
 
     private var searchBar: some View {
@@ -155,8 +160,6 @@ struct HistoryView: View {
         .onAppear { searchFocused = true }
     }
 
-    private func anchor(_ day: Date) -> String { "day-\(Int(day.timeIntervalSinceReferenceDate))" }
-
     // MARK: Summary
 
     private func summary(_ sections: [DaySection]) -> some View {
@@ -173,12 +176,13 @@ struct HistoryView: View {
         case .moneyIn: "Received"
         case .move: "Moved"
         }
-        let when = switch choices.period {
+        let period = switch choices.period {
         case .last7Days: "in the last 7 days"
         case .thisMonth: "this month"
         case .lastMonth: "last month"
         case .last3Months: "in 3 months"
         }
+        let when = selectedDay.map { "on " + $0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) } ?? period
         return HStack(alignment: .bottom, spacing: Space.m) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: "\(verb) \(when)")
@@ -215,7 +219,7 @@ struct HistoryView: View {
 
     // MARK: Day strip
 
-    private func dayStrip(_ sections: [DaySection], proxy: ScrollViewProxy) -> some View {
+    private var dayStrip: some View {
         let calendar = store.calendar
         let today = store.startOfToday
         // This month so far, and never fewer than a week.
@@ -233,10 +237,6 @@ struct HistoryView: View {
                             return
                         }
                         selectedDay = day
-                        // The nearest day at or before it that has payments.
-                        if let target = sections.first(where: { $0.day <= day }) {
-                            withAnimation { proxy.scrollTo(anchor(target.day), anchor: .top) }
-                        }
                     } label: {
                         VStack(spacing: Space.xs) {
                             Text(verbatim: day.formatted(.dateTime.weekday(.abbreviated)))

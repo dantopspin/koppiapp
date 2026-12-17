@@ -49,8 +49,8 @@ Read this before building or changing UI.
 24. The privacy eye is tap-only: small, visible, hard to hit by accident. Hidden means amounts are hidden everywhere.
 
 ## History
-25. Tapping a day in the strip scrolls the list to it. The highlight follows scrolling only if it's smooth on a real iPhone. Keep `List` and its swipe actions.
-    Why: keeps Apple's swipe to delete and edit.
+25. Tapping a day in the strip shows only that day, and the total above follows it. A second tap shows everything again. Keep `List` and its swipe actions.
+    Why: matches the mockup, and the change is visible however short the list is.
 
 ## Settings
 26. Settings is a pushed page with the system back button, not a sheet with a close button. Its large left title follows the board; revisit the title style in the build.

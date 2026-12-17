@@ -12,6 +12,9 @@ struct AddPaymentView: View {
     @State private var problem: String?
     @State private var page: String?
     @State private var saved = 0
+    /// The status line as it was on Save. Once the ledger holds the payment,
+    /// working it out again would count the amount twice while the sheet closes.
+    @State private var leaving: (text: String, color: Color)?
     private let editing: Payment?
 
     init(editing: Payment? = nil, currencyCode: String) {
@@ -148,6 +151,7 @@ struct AddPaymentView: View {
                     }
                     if store.canDeletePayment(editing) {
                         Button("Delete payment", systemImage: "trash", role: .destructive) {
+                            leaving = status
                             store.delete(editing)
                             dismiss()
                         }
@@ -307,7 +311,7 @@ struct AddPaymentView: View {
             .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
             .frame(height: 20)
         } else {
-            let line = status
+            let line = leaving ?? status
             Text(verbatim: line.text)
                 .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(line.color)
@@ -458,10 +462,12 @@ struct AddPaymentView: View {
             problem = "Check the amount and the cards."
             return
         }
+        let line = status
         guard store.save(payment) else {
             problem = store.saveProblem.map { String(localized: $0.message) } ?? "Please try again."
             return
         }
+        leaving = line
         saved += 1
         dismiss()
     }
@@ -472,7 +478,9 @@ struct AddPaymentView: View {
                            destinationCardID: payment.destinationCardID,
                            destinationAmount: payment.destinationAmount)
         copy.attachmentFilename = nil
+        let line = status
         if store.save(copy) {
+            leaving = line
             saved += 1
             dismiss()
         } else {

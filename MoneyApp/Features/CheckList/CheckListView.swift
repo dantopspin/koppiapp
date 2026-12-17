@@ -353,7 +353,8 @@ struct CheckListView: View {
         let card = chosenCard[item.id]
         if needsCard && card == nil { return }
         answerItem("Kept \(name(item))") {
-            if needsCard, let card { store.confirm(item, on: card) } else { store.confirm(item) }
+            if needsCard, let card { return store.confirm(item, on: card) }
+            return store.confirm(item)
         }
     }
 
@@ -411,7 +412,8 @@ struct CheckListView: View {
 
     /// Saving or deleting inside "Fix it" gets the same Undo as answering here.
     private func afterFix() {
-        guard let (before, item) = beforeFix else { return }
+        guard let started = beforeFix else { return }
+        let (before, item) = (started.snapshot, started.item)
         beforeFix = nil
         guard !store.checkItems.contains(where: { $0.id == item.id }) else { return }
         let saved = store.payments.contains { $0.id == item.id }

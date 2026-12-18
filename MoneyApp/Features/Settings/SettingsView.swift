@@ -19,6 +19,7 @@ struct SettingsView: View {
     @AppStorage("today.maskBalances") private var hidden = false
     @Environment(PurchaseManager.self) private var purchases
     @State private var showPaywall = false
+    @State private var importing = false
     @State private var notificationsAllowed = false
     @State private var editing: Card?
     @State private var adding: Card?
@@ -104,6 +105,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $showPaywall) { PaywallView(purchases: purchases) }
+        .sheet(isPresented: $importing) { ImportView() }
         .task {
             if joined == 0 { joined = Date.now.timeIntervalSinceReferenceDate }
             notificationsAllowed = await Reminders.isAllowed()
@@ -287,6 +289,9 @@ struct SettingsView: View {
 
     private var data: some View {
         Section("Data management") {
+            Button { importing = true } label: { row("Import from bank", "square.and.arrow.down") }
+                .foregroundStyle(KoppiColor.ink)
+                .modifier(SettingsRowStyle())
             ShareLink(item: PaymentsCSVFile(payments: store.payments, cards: store.cards, customCategories: store.customCategories),
                       preview: SharePreview("Koppi payments")) {
                 row("Export CSV", "square.and.arrow.up")

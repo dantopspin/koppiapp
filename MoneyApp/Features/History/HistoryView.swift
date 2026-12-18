@@ -23,6 +23,7 @@ struct HistoryView: View {
     @State private var page: String?
     @State private var editing: Payment?
     @State private var deleted = 0
+    @State private var importing = false
 
     var body: some View {
         NavigationStack {
@@ -89,6 +90,7 @@ struct HistoryView: View {
                     Button("Charts", systemImage: "chart.bar") { page = "Charts" }
                         .tint(KoppiColor.accent)
                     Menu {
+                        Button("Import from bank", systemImage: "square.and.arrow.down") { importing = true }
                         Button("Spending calendar", systemImage: "calendar") { page = "Spending calendar" }
                         Button("Recurring suggestions", systemImage: "arrow.triangle.2.circlepath") { page = "Recurring suggestions" }
                         Button("Trip budgets", systemImage: "suitcase") { page = "Trip budgets" }
@@ -109,6 +111,7 @@ struct HistoryView: View {
                 })
             }
             .sheet(item: $editing) { AddPaymentView(editing: $0, currencyCode: store.currencyCode) }
+            .sheet(isPresented: $importing) { ImportView() }
         }
     }
 

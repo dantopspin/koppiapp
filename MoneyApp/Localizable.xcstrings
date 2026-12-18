@@ -38585,6 +38585,318 @@
           }
         }
       }
+    },
+    "Import a statement" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт выписки"
+          }
+        }
+      }
+    },
+    "From your bank: CSV, Excel, PDF, OFX or QIF." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из вашего банка: CSV, Excel, PDF, OFX или QIF."
+          }
+        }
+      }
+    },
+    "Into" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На карту"
+          }
+        }
+      }
+    },
+    "Photo of a statement" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото выписки"
+          }
+        }
+      }
+    },
+    "Reading your statement…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читаю выписку…"
+          }
+        }
+      }
+    },
+    "Ready to import · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово к импорту · %@"
+          }
+        }
+      }
+    },
+    "%@ · %@ out · %@ in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · расходы %2$@ · доходы %3$@"
+          }
+        }
+      }
+    },
+    "%lld already in Koppi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld уже в Koppi"
+          }
+        }
+      }
+    },
+    "%lld in another currency" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld в другой валюте"
+          }
+        }
+      }
+    },
+    "%lld lines couldn't be read" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld строка не прочитана"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld строки не прочитаны"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld строк не прочитано"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld строки не прочитаны"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Skipped" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропущено"
+          }
+        }
+      }
+    },
+    "Looks like a transfer · left out" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Похоже на перевод · не учтено"
+          }
+        }
+      }
+    },
+    "Check the amounts: this was read from a document." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте суммы: данные считаны из документа."
+          }
+        }
+      }
+    },
+    "Import %lld payments" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Импортировать %lld платёж"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Импортировать %lld платежа"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Импортировать %lld платежей"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Импортировать %lld платежа"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld payments added" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавлен %lld платёж"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавлено %lld платежа"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавлено %lld платежей"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавлено %lld платежа"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld skipped as duplicates." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропущено дублей: %lld."
+          }
+        }
+      }
+    },
+    "%lld left out." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не выбрано: %lld."
+          }
+        }
+      }
+    },
+    "Your daily number is up to date." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дневной лимит обновлён."
+          }
+        }
+      }
+    },
+    "See in History" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в Истории"
+          }
+        }
+      }
+    },
+    "Nothing new in this file. Everything is already in Koppi." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В файле нет ничего нового. Всё уже есть в Koppi."
+          }
+        }
+      }
+    },
+    "The date format could not be determined safely. Export the statement with ISO dates, like 2026-12-17." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось надёжно определить формат даты. Экспортируйте выписку с датами в формате ГГГГ-ММ-ДД, например 2026-12-17."
+          }
+        }
+      }
+    },
+    "Start with your history" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начните с истории"
+          }
+        }
+      }
+    },
+    "Import a statement from your bank so your numbers begin full, not empty." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортируйте выписку из банка, чтобы цифры с первого дня были полными, а не пустыми."
+          }
+        }
+      }
+    },
+    "Import from bank" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт из банка"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

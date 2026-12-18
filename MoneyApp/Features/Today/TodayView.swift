@@ -14,7 +14,7 @@ struct TodayView: View {
     @Environment(PurchaseManager.self) private var purchases
 
     enum Placeholder: String, Identifiable {
-        case say = "Say", scan = "Scan it", checkList = "Check list"
+        case say = "Say", scan = "Scan it", checkList = "Check list", importOffer = "Import offer", importStatement = "Import"
         var id: String { rawValue }
     }
 
@@ -40,6 +40,9 @@ struct TodayView: View {
                 .padding(.top, Space.l)
                 .padding(.bottom, Space.xxl)
             }
+            .task(id: ImportOfferTrigger(setupPending: paydayPending, settingUp: settingUp)) {
+                await offerImport()
+            }
             .task(id: store.payments.count) {
                 Reminders.advanceDaysUnder(for: store)
                 streak = store.daysUnderStreak
@@ -63,7 +66,7 @@ struct TodayView: View {
                 case .checkList: sheet = .checkList
                 case .voice: sheet = .say
                 case .snap: sheet = .scan
-                case .importFile: break
+                case .importFile: sheet = .importStatement
                 }
                 AppRouter.shared.sheet = nil
             }
@@ -72,6 +75,10 @@ struct TodayView: View {
             .sheet(item: $sheet) { item in
                 if item == .checkList {
                     CheckListView()
+                } else if item == .importOffer {
+                    ImportOfferSheet(importNow: { sheet = .importStatement }, later: { sheet = nil })
+                } else if item == .importStatement {
+                    ImportView(seeHistory: showHistory)
                 } else if item == .say {
                     SayView()
                 } else if item == .scan {
@@ -90,6 +97,24 @@ struct TodayView: View {
                 }
             }
         }
+    }
+
+    private static let importOfferKey = "importOfferShown"
+
+    private struct ImportOfferTrigger: Hashable {
+        let setupPending: Bool
+        let settingUp: Bool
+    }
+
+    /// Once, after setup, while the app is still empty: offer to bring in history.
+    private func offerImport() async {
+        let defaults = UserDefaults.standard
+        guard !paydayPending, !settingUp, !defaults.bool(forKey: Self.importOfferKey),
+              !store.activeCards.isEmpty, store.payments.count < 3 else { return }
+        do { try await Task.sleep(for: .seconds(1.2)) } catch { return }
+        guard sheet == nil, !adding, !settingUp, !showSettings else { return }
+        defaults.set(true, forKey: Self.importOfferKey)
+        sheet = .importOffer
     }
 
     @ToolbarContentBuilder

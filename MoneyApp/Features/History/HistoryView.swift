@@ -100,7 +100,9 @@ struct HistoryView: View {
             }
             // A new filter starts from the whole period again.
             .onChange(of: choices) { selectedDay = nil }
-            .navigationDestination(item: $page) { NotBuiltYet(title: $0) }
+            .navigationDestination(item: $page) { name in
+                if name == "Charts" { ChartsView() } else { NotBuiltYet(title: name) }
+            }
             .sheet(isPresented: $showFilter) {
                 HistoryFilterSheet(choices: $choices, count: { draft in
                     sections(for: draft).reduce(0) { $0 + $1.payments.count }

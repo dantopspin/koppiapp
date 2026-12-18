@@ -491,7 +491,7 @@ extension MoneyStore {
     /// Freeze both valuations at entry. If one leg is in the plan currency,
     /// the actual exchange defines the other leg's value; otherwise a usable
     /// reference rate is needed. A note-only edit needs no live FX lookup.
-    private func valuedTransfer(_ transfer: Payment, previous: Payment?) -> Payment? {
+    func valuedTransfer(_ transfer: Payment, previous: Payment?) -> Payment? {
         guard let received = transfer.destinationAmount else { return nil }
         var result = transfer
         result.historicalFX = nil

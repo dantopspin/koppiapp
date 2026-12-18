@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Asks before the main currency changes, and says exactly what will happen.
+struct MainCurrencySheet: View {
+    let preview: MoneyStore.MainCurrencyPreview
+    let confirm: () -> Void
+    let cancel: () -> Void
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(spacing: Space.l) {
+            VStack(spacing: Space.s) {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 28))
+                    .foregroundStyle(KoppiColor.accent)
+                    .frame(width: 64, height: 64)
+                    .background(KoppiColor.accent.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
+                Text("Switch main currency to \(preview.to)?")
+                    .font(.medeo(22, weight: .semibold, relativeTo: .title2))
+                    .multilineTextAlignment(.center)
+                Text("Every payment keeps the currency it was made in. Your budget and totals are shown in the new currency.")
+                    .font(.system(.subheadline))
+                    .foregroundStyle(KoppiColor.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.top, Space.m)
+
+            VStack(spacing: 0) {
+                row("Cycle budget", Text(verbatim: "\(preview.currentBudget.formatted(locale: locale)) → \(preview.convertedBudget.formatted(locale: locale))"))
+                Divider().overlay(KoppiColor.rowLine)
+                row("Rate today", Text(verbatim: "1 \(preview.from) = \(preview.rate.formatted(.number.precision(.significantDigits(4)))) \(preview.to)"))
+                Divider().overlay(KoppiColor.rowLine)
+                row("Past spending", Text("At each day's rate"))
+            }
+            .background(Color(light: 0xF8F8F9, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 16))
+
+            Text("Nothing is deleted. You can switch back any time.")
+                .font(.footnote)
+                .foregroundStyle(KoppiColor.secondary)
+                .multilineTextAlignment(.center)
+
+            VStack(spacing: Space.s) {
+                Button(action: confirm) {
+                    Text("Switch to \(preview.to)")
+                        .font(.medeo(17, weight: .semibold, relativeTo: .body))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(KoppiColor.violet, in: Capsule())
+                }
+                Button("Cancel", action: cancel)
+                    .font(.medeo(17, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(KoppiColor.accent)
+                    .frame(minHeight: 44)
+            }
+        }
+        .padding(.horizontal, Space.xl)
+        .padding(.bottom, Space.l)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(KoppiColor.background)
+        .presentationDetents([.height(580), .large])
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(false)
+    }
+
+    private func row(_ title: LocalizedStringKey, _ value: Text) -> some View {
+        HStack(spacing: Space.m) {
+            Text(title)
+                .foregroundStyle(KoppiColor.secondary)
+            Spacer(minLength: Space.m)
+            value
+                .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                .multilineTextAlignment(.trailing)
+        }
+        .font(.system(.subheadline))
+        .padding(.horizontal, Space.l)
+        .frame(minHeight: 44)
+    }
+}

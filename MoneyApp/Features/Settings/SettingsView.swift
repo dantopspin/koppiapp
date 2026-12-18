@@ -446,20 +446,38 @@ private struct ArchivedCards: View {
 
 private struct CurrencyRates: View {
     @Environment(MoneyStore.self) private var store
+    @Environment(\.locale) private var locale
     @State private var updating = false
     @State private var failed = false
+    @State private var target: MoneyStore.MainCurrencyPreview?
+    /// The budget after a switch, so the page can say what happened to it.
+    @State private var convertedBudget: Money?
+    @State private var couldntSwitch = false
 
     private let shown = ["USD", "EUR", "CNY", "KZT", "RUB"]
 
+    /// The usual currencies, plus the current one and any a card uses.
+    private var choices: [String] {
+        var codes = shown
+        for code in [store.currencyCode] + store.cards.map(\.currencyCode) where !codes.contains(code) {
+            codes.append(code)
+        }
+        return codes
+    }
+
     var body: some View {
         List {
-            Section {
-                LabeledContent("Main currency", value: store.currencyCode)
+            if let notice {
+                Section { noticeRow(notice) }
                     .modifier(SettingsRowStyle())
-            } footer: {
-                Text("Totals are converted at these rates. Card balances stay in their own currency. Changing the main currency isn't built yet.")
             }
-            Section("Exchange rates") {
+            Section("Main currency") {
+                ForEach(choices, id: \.self) { code in
+                    currencyRow(code)
+                }
+            }
+            .modifier(SettingsRowStyle())
+            Section {
                 if let rates = store.rates {
                     ForEach(shown.filter { $0 != store.currencyCode }, id: \.self) { code in
                         if let rate = rates.rate(from: store.currencyCode, to: code) {
@@ -469,7 +487,8 @@ private struct CurrencyRates: View {
                     }
                     LabeledContent("Updated", value: rates.updatedAt.formatted(date: .abbreviated, time: .shortened))
                 } else {
-                    Text("No rates yet.")
+                    Text("No rates yet")
+                        .foregroundStyle(KoppiColor.secondary)
                 }
                 Button(updating ? "Updating…" : "Update rates now") {
                     updating = true
@@ -484,14 +503,135 @@ private struct CurrencyRates: View {
                 }
                 Link("Rates by Exchange Rate API", destination: URL(string: "https://www.exchangerate-api.com")!)
                     .font(.footnote)
+            } header: {
+                Text("Exchange rates")
+            } footer: {
+                Text("Totals are converted at these rates. Card balances stay in their own currency.")
             }
             .modifier(SettingsRowStyle())
         }
         .font(.medeo(15, relativeTo: .subheadline))
         .scrollContentBackground(.hidden)
         .background(KoppiColor.background)
-        .navigationTitle("Currency")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Currency & exchange")
+        .navigationBarTitleDisplayMode(.large)
+        .sheet(item: $target) { preview in
+            MainCurrencySheet(preview: preview) {
+                target = nil
+                switchCurrency(to: preview.to)
+            } cancel: {
+                target = nil
+            }
+        }
+    }
+
+    // MARK: Rows
+
+    private func currencyRow(_ code: String) -> some View {
+        let isCurrent = code == store.currencyCode
+        let block = store.mainCurrencyBlock(for: code)
+        let usable = isCurrent || block == nil
+        return Button {
+            guard !isCurrent, let preview = store.mainCurrencyPreview(to: code) else { return }
+            target = preview
+        } label: {
+            HStack(spacing: Space.m) {
+                Text(verbatim: symbol(code))
+                    .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(KoppiColor.secondary)
+                    .frame(width: 32, height: 32)
+                    .background(KoppiColor.tappable, in: Circle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: code)
+                    Text(verbatim: locale.localizedString(forCurrencyCode: code) ?? code)
+                        .font(.footnote)
+                        .foregroundStyle(KoppiColor.secondary)
+                }
+                Spacer(minLength: Space.s)
+                if isCurrent {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(KoppiColor.accent)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(usable ? KoppiColor.ink : KoppiColor.secondary.opacity(0.6))
+        .disabled(!usable || isCurrent)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+
+    private func symbol(_ code: String) -> String {
+        Locale(identifier: "en_US@currency=\(code)").currencySymbol ?? code
+    }
+
+    // MARK: Notice
+
+    private enum Notice {
+        case converted(Money)
+        case noRates
+        case shared
+        case failed
+    }
+
+    private var notice: Notice? {
+        if couldntSwitch { return .failed }
+        if let convertedBudget { return .converted(convertedBudget) }
+        if store.sharing.isActive { return .shared }
+        let unusable = choices.contains { $0 != store.currencyCode && store.mainCurrencyBlock(for: $0) == .noRates }
+        return unusable ? .noRates : nil
+    }
+
+    private func noticeRow(_ notice: Notice) -> some View {
+        HStack(alignment: .top, spacing: Space.m) {
+            Image(systemName: icon(for: notice))
+                .foregroundStyle(KoppiColor.accent)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                switch notice {
+                case .converted(let budget):
+                    Text("Budget converted to \(budget.formatted(locale: locale))").fontWeight(.semibold)
+                    Text("Converted at today's rate. Edit it if it's not what you want.")
+                        .font(.footnote).foregroundStyle(KoppiColor.secondary)
+                    NavigationLink("Edit budget") { YourPlanView() }
+                        .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(KoppiColor.accent)
+                case .noRates:
+                    Text("Rates unavailable").fontWeight(.semibold)
+                    Text("Connect to the internet to change your main currency.")
+                        .font(.footnote).foregroundStyle(KoppiColor.secondary)
+                case .shared:
+                    Text("Shared plan").fontWeight(.semibold)
+                    Text("A shared plan has one currency for everyone in it.")
+                        .font(.footnote).foregroundStyle(KoppiColor.secondary)
+                case .failed:
+                    Text("Couldn't switch").fontWeight(.semibold)
+                    Text("Nothing was changed. Try again in a moment.")
+                        .font(.footnote).foregroundStyle(KoppiColor.secondary)
+                }
+            }
+        }
+    }
+
+    private func icon(for notice: Notice) -> String {
+        switch notice {
+        case .converted: "info.circle"
+        case .noRates, .shared, .failed: "exclamationmark.triangle"
+        }
+    }
+
+    // MARK: Switching
+
+    private func switchCurrency(to code: String) {
+        couldntSwitch = false
+        convertedBudget = nil
+        guard let budget = store.changeMainCurrency(to: code) else {
+            couldntSwitch = true
+            return
+        }
+        convertedBudget = budget
+        // Past days that had no saved rate fill in over time, a few at a time.
+        Task { _ = await store.recoverHistoricalConversions() }
     }
 }
 

@@ -230,9 +230,13 @@ struct SetupView: View {
                 Text(verbatim: String(localized: "left today") + " · " + String(localized: "\(preview.days) days to payday"))
                     .font(.medeo(15, relativeTo: .subheadline))
             } else {
-                Text(verbatim: "—")
+                // A faded example, so the empty case shows what is coming. Yours replaces it.
+                Amount(Money(minorUnits: 6200, currencyCode: store.currencyCode), tidy: true)
                     .font(.medeo(56, weight: .semibold, relativeTo: .largeTitle))
-                Text("Add a card and a payday")
+                    .tracking(-1)
+                    .lineLimit(1)
+                    .opacity(0.45)
+                Text("Example. Yours appears when you pick a day.")
                     .font(.medeo(15, relativeTo: .subheadline))
             }
         }

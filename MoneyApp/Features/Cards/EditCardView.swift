@@ -218,6 +218,7 @@ struct EditCardView: View {
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(KoppiColor.secondary)
             }
+            if isNew { bankShortcuts }
             line
             row("Last 4") {
                 TextField("Optional", text: $model.lastFour)
@@ -245,6 +246,30 @@ struct EditCardView: View {
         .padding(.horizontal, Space.l)
         .background(Color(light: 0xF8F8F9, dark: 0x1C1C1E),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// Optional name shortcuts for a new card. The region only picks which names are offered;
+    /// nothing is chosen for the person, and typing a name works as before.
+    private var bankShortcuts: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.s) {
+                ForEach(BankSuggestion.suggestions(for: Locale.current.region)) { bank in
+                    Button {
+                        model.name = bank.name
+                    } label: {
+                        Text(verbatim: bank.name)
+                            .font(.medeo(15, relativeTo: .subheadline))
+                            .foregroundStyle(KoppiColor.ink)
+                            .padding(.horizontal, Space.l)
+                            .frame(minHeight: 36)
+                            .background(KoppiColor.tappable, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.bottom, Space.m)
+        }
+        .scrollClipDisabled()
     }
 
     /// A card a savings goal sits on can't join the daily number.

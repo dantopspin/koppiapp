@@ -81,9 +81,8 @@ extension WidgetSnapshot {
 
     var daysLine: String {
         switch daysUntilPayday {
-        case 0: "Payday today"
-        case 1: "1 day to payday"
-        default: "\(daysUntilPayday) days to payday"
+        case 0: String(localized: "Payday today")
+        default: String(localized: "\(daysUntilPayday) days to payday")
         }
     }
 }

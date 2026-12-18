@@ -170,7 +170,7 @@ private struct SpendHome: View {
     }
 
     private func billLine(_ snapshot: WidgetSnapshot) -> String {
-        guard let name = snapshot.nextBillName, let due = snapshot.nextBillDue else { return "Nothing due" }
+        guard let name = snapshot.nextBillName, let due = snapshot.nextBillDue else { return String(localized: "Nothing due") }
         return "\(name) · \(Self.when(due, from: entry.date))"
     }
 
@@ -179,8 +179,8 @@ private struct SpendHome: View {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date),
                                            to: calendar.startOfDay(for: due)).day ?? 0
         switch days {
-        case ..<1: return "today"
-        case 1: return "tomorrow"
+        case ..<1: return String(localized: "today")
+        case 1: return String(localized: "tomorrow")
         case 2..<7: return due.formatted(.dateTime.weekday(.abbreviated))
         default: return due.formatted(.dateTime.month(.abbreviated).day())
         }
@@ -192,26 +192,26 @@ private struct SpendHome: View {
         switch entry.state {
         case .ready(let snapshot): snapshot.tidy(abs(snapshot.remainingToday))
         case .locked: "••••"
-        case .cycleOver: "Payday"
+        case .cycleOver: String(localized: "Payday")
         case .noPlan: "Koppi"
         }
     }
 
     private var word: String {
         switch entry.state {
-        case .ready(let snapshot): snapshot.isOver ? "over today" : "left to spend"
-        case .locked: "amounts hidden"
-        case .cycleOver: "has passed"
-        case .noPlan: "not set up yet"
+        case .ready(let snapshot): snapshot.isOver ? String(localized: "over today") : String(localized: "left to spend")
+        case .locked: String(localized: "amounts hidden")
+        case .cycleOver: String(localized: "has passed")
+        case .noPlan: String(localized: "not set up yet")
         }
     }
 
     private var footer: String {
         switch entry.state {
         case .ready(let snapshot): snapshot.daysLine
-        case .locked: "Unlock in Koppi"
-        case .cycleOver: "Open Koppi to start"
-        case .noPlan: "Open Koppi to begin"
+        case .locked: String(localized: "Unlock in Koppi")
+        case .cycleOver: String(localized: "Open Koppi to start")
+        case .noPlan: String(localized: "Open Koppi to begin")
         }
     }
 
@@ -234,7 +234,8 @@ private struct SpendInline: View {
     var body: some View {
         switch entry.state {
         case .ready(let snapshot):
-            Text("\(snapshot.tidy(abs(snapshot.remainingToday))) \(snapshot.isOver ? "over" : "to spend")")
+            let amount = snapshot.tidy(abs(snapshot.remainingToday))
+            if snapshot.isOver { Text("\(amount) over") } else { Text("\(amount) to spend") }
         default:
             Text("Koppi")
         }
@@ -308,14 +309,14 @@ private struct SpendRectangular: View {
 
     private var title: String {
         switch entry.state {
-        case .ready(let snapshot): snapshot.isOver ? "Over today" : "Can spend today"
-        default: "To spend"
+        case .ready(let snapshot): snapshot.isOver ? String(localized: "Over today") : String(localized: "Can spend today")
+        default: String(localized: "To spend")
         }
     }
 
     private var days: String {
         if case .ready(let snapshot) = entry.state {
-            return snapshot.daysUntilPayday == 1 ? "1 day" : "\(snapshot.daysUntilPayday) days"
+            return String(localized: "\(snapshot.daysUntilPayday) days")
         }
         return ""
     }
@@ -327,9 +328,9 @@ private struct SpendRectangular: View {
 
     private var side: String {
         switch entry.state {
-        case .ready(let snapshot): snapshot.isOver ? "over" : "left"
-        case .locked: "Unlock to see"
-        default: "Open Koppi"
+        case .ready(let snapshot): snapshot.isOver ? String(localized: "over") : String(localized: "left")
+        case .locked: String(localized: "Unlock to see")
+        default: String(localized: "Open Koppi")
         }
     }
 

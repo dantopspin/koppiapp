@@ -104,7 +104,7 @@ struct QuickAddView: View {
         .widgetURL(URL(string: "moneyapp://today"))
     }
 
-    private func note(_ title: String, _ detail: String) -> some View {
+    private func note(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         VStack(spacing: 4) {
             Spacer(minLength: 0)
             Text(title).font(.medeo(13, .semibold))

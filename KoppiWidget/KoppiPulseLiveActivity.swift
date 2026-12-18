@@ -41,7 +41,7 @@ struct KoppiPulseLiveActivity: Widget {
 }
 
 private func title(for count: Int) -> String {
-    count == 1 ? "1 payment to check" : "\(count) payments to check"
+    String(localized: "\(count) payments to check")
 }
 
 private struct PulseIcon: View {

@@ -228,7 +228,7 @@ struct SpokenPaymentParserTests {
         #expect(items.map(\.kind) == [.moneyOut, .moneyIn])
     }
 
-    @Test("The examples under the mic are understood in every language", arguments: ["en", "ru", "kk"])
+    @Test("The examples under the mic are understood in every language", arguments: ["en", "ru"])
     func shownExamples(language: String) throws {
         let locale = Locale(identifier: language)
         func items(_ example: String.LocalizationValue) -> [SpokenPayment] {

@@ -154,7 +154,7 @@ extension MoneyStore {
         if !preset.note.isEmpty { return title == preset.note }
         if title == categoryName(preset.category) { return true }
         guard SpendCategory.allCases.contains(preset.category) else { return false }
-        return ["en", "ru", "kk"].contains { language in
+        return ["en", "ru"].contains { language in
             title == categoryName(preset.category, locale: Locale(identifier: language))
         }
     }

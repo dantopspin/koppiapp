@@ -5,7 +5,6 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
     case system
     case english = "en"
     case russian = "ru"
-    case kazakh = "kk"
 
     static let storageKey = "appLanguage"
 
@@ -16,7 +15,6 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
         case .system: "Follow System"
         case .english: "English"
         case .russian: "Русский"
-        case .kazakh: "Қазақша"
         }
     }
 
@@ -25,7 +23,6 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
         case .system: nil
         case .english: "en"
         case .russian: "ru"
-        case .kazakh: "kk"
         }
     }
 

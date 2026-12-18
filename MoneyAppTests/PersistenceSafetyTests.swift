@@ -508,8 +508,8 @@ struct PersistenceSafetyTests {
         #expect(store.saveError != nil)
     }
 
-    @Test("Natural voice saves exactly the reviewed transactions to disk in EN, RU and KK",
-          arguments: ["en", "ru", "kk"])
+    @Test("Natural voice saves exactly the reviewed transactions to disk in EN and RU",
+          arguments: ["en", "ru"])
     func naturalVoiceDurableLedger(language: String) throws {
         let transcript: String
         let expectedNotes: [String]
@@ -517,10 +517,6 @@ struct PersistenceSafetyTests {
         switch language {
         case "ru":
             transcript = "кофе пять такси двадцать один Netflix десять"
-            expectedNotes = ["Кофе", "Такси", "Netflix"]
-            expectedAmounts = [500, 2100, 1000]
-        case "kk":
-            transcript = "кофе бес такси жиырма бір Netflix он"
             expectedNotes = ["Кофе", "Такси", "Netflix"]
             expectedAmounts = [500, 2100, 1000]
         default:

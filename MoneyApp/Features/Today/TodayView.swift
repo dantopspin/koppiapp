@@ -11,11 +11,23 @@ struct TodayView: View {
     @State private var adding = false
     @State private var settingUp = false
     @State private var streak = 0
+    @AppStorage("review.asked") private var reviewAsked = false
+    @Environment(\.requestReview) private var requestReview
     @Environment(PurchaseManager.self) private var purchases
 
     enum Placeholder: String, Identifiable {
         case say = "Say", scan = "Scan it", checkList = "Check list", importOffer = "Import offer", importStatement = "Import"
         var id: String { rawValue }
+    }
+
+    /// Once, at a good moment: a week in a row within the daily number, nothing else on screen.
+    /// iOS also limits how often it really shows, so this only decides *when* to ask.
+    private func askForReviewIfDeserved() async {
+        guard !reviewAsked, streak >= 7 else { return }
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled, !adding, !settingUp, sheet == nil, !showSettings else { return }
+        reviewAsked = true
+        requestReview()
     }
 
     var body: some View {
@@ -46,6 +58,7 @@ struct TodayView: View {
             .task(id: store.payments.count) {
                 Reminders.advanceDaysUnder(for: store)
                 streak = store.daysUnderStreak
+                await askForReviewIfDeserved()
             }
             .scrollIndicators(.hidden)
             .background(KoppiColor.background)

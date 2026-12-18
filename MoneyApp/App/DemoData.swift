@@ -4,6 +4,16 @@ import Foundation
 /// The numbers on the approved mockup, so the build can be compared with it.
 /// Held in memory only: nothing is read from or written to disk.
 extension MoneyStore {
+    /// The demo numbers, saved like a real ledger the first time, then read back on
+    /// every launch. For testing what survives a restart (a currency switch, say).
+    static func persistentDemo(now: Date = .now, calendar: Calendar = .current) -> MoneyStore {
+        guard case .empty = MoneySnapshot.load() else { return launch(now: now, calendar: calendar) }
+        let store = MoneyStore(snapshot: designDemo(now: now, calendar: calendar).snapshot,
+                               now: now, calendar: calendar, writer: .shared)
+        store.persist()
+        return store
+    }
+
     static func designDemo(now: Date = .now, calendar: Calendar = .current) -> MoneyStore {
         let today = calendar.startOfDay(for: now)
         func day(_ offset: Int, hour: Int) -> Date {

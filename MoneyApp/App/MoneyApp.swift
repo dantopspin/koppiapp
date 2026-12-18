@@ -3,8 +3,12 @@ import SwiftUI
 @main
 struct MoneyApp: App {
     #if DEBUG
-    // Debug builds show the mockup's demo numbers. Release uses the real ledger.
-    @State private var store = MoneyStore.designDemo()
+    // Debug builds show the mockup's demo numbers, in memory only, so they reset
+    // on every launch. Add the launch argument -persistDemo (Edit Scheme > Run >
+    // Arguments) to start from the same numbers but keep changes between launches.
+    // Release uses the real ledger.
+    @State private var store = ProcessInfo.processInfo.arguments.contains("-persistDemo")
+        ? MoneyStore.persistentDemo() : MoneyStore.designDemo()
     #else
     @State private var store = MoneyStore.shared
     #endif

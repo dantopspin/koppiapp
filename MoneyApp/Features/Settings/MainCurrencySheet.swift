@@ -8,7 +8,7 @@ struct MainCurrencySheet: View {
 
     @Environment(\.locale) private var locale
     /// The sheet is exactly as tall as its content, whatever the language or text size.
-    @State private var contentHeight: CGFloat = 520
+    @State private var contentHeight: CGFloat = 480
 
     var body: some View {
         VStack(spacing: Space.l) {
@@ -59,6 +59,9 @@ struct MainCurrencySheet: View {
         }
         .padding(.horizontal, Space.xl)
         .padding(.bottom, Space.xxl)
+        // Take the height the text needs, never the height the sheet currently has,
+        // so nothing is cut off while the sheet resizes.
+        .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(KoppiColor.background)

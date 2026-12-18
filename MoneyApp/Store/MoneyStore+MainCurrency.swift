@@ -26,6 +26,19 @@ extension MoneyStore {
         persist()
     }
 
+    /// Past payments in another currency wait for their day's rate. Fill them in, a batch at a
+    /// time, until none are left or two batches in a row bring nothing (offline, rate missing).
+    /// Safe to call often: it does nothing when no payment is waiting.
+    func recoverPendingHistory() async {
+        var misses = 0
+        for _ in 0..<12 {
+            guard pendingHistoricalConversionCount > 0, !Task.isCancelled else { return }
+            let filled = await recoverHistoricalConversions()
+            misses = filled == 0 ? misses + 1 : 0
+            if misses >= 2 { return }
+        }
+    }
+
     /// Why the main currency can't be changed right now.
     enum MainCurrencyBlock: Equatable, Sendable {
         case sameCurrency

@@ -48,6 +48,7 @@ struct RootTabView: View {
             store.refreshLiveClock(force: true)
             store.drainPendingWatchExpenses()
             _ = store.saveNetWorthObservation()
+            Task { await store.recoverPendingHistory() }
             Task {
                 await KoppiPulse.refresh(store: store, endExpired: true)
                 await Reminders.reschedule(for: store)

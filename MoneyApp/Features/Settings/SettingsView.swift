@@ -631,7 +631,7 @@ private struct CurrencyRates: View {
         }
         convertedBudget = budget
         // Past days that had no saved rate fill in over time, a few at a time.
-        Task { _ = await store.recoverHistoricalConversions() }
+        Task { await store.recoverPendingHistory() }
     }
 }
 

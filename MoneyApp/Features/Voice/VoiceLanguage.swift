@@ -81,6 +81,16 @@ enum VoiceLanguage {
         return (["en", "ru", "kk"].firstIndex { $0 == code } ?? 3) + 3
     }
 
+    /// Language only, without the region ("Russian", not "Russian (Russia)"), so it fits on one line.
+    static func shortName(for identifier: String, in locale: Locale) -> String {
+        if identifier.replacingOccurrences(of: "_", with: "-").lowercased() == "hi-in-translit" {
+            return name(for: identifier, in: locale)
+        }
+        if let code = Locale(identifier: identifier).language.languageCode?.identifier,
+           let name = locale.localizedString(forLanguageCode: code) { return name.capitalized }
+        return name(for: identifier, in: locale)
+    }
+
     static func name(for identifier: String, in locale: Locale) -> String {
         if identifier.replacingOccurrences(of: "_", with: "-").lowercased() == "hi-in-translit" {
             return AppLanguage.localized("Hindi (Latin script)", locale: locale)

@@ -242,7 +242,7 @@ struct SettingsView: View {
             set: { voiceIdentifier = $0 }
         )) {
             ForEach(choices, id: \.self) {
-                Text(verbatim: VoiceLanguage.name(for: $0, in: locale)).tag($0)
+                Text(verbatim: VoiceLanguage.shortName(for: $0, in: locale)).tag($0)
             }
         } label: {
             row("Voice language", "mic")

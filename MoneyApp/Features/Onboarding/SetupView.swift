@@ -135,7 +135,7 @@ struct SetupView: View {
 
     private var sentence: some View {
         SentenceFlow {
-            word("I have")
+            word(AppLanguage.localized("I have"))
             value(index: 0, trailing: nil, action: openCard) {
                 if let card = firstCard, let balance = store.availableBalance(of: card) {
                     Amount(balance)
@@ -143,11 +143,11 @@ struct SetupView: View {
                     Text("your balance")
                 }
             }
-            word("on my")
+            word(AppLanguage.localized("on my"))
             value(index: 1, trailing: nil, action: openCard) {
                 if let card = firstCard { Text(verbatim: card.name) } else { Text("bank card") }
             }
-            word("card, and I get paid on")
+            word(AppLanguage.localized("card, and I get paid on"))
             value(index: 2, trailing: ",", action: openCalendar) {
                 if let payday {
                     Text(payday, format: .dateTime.day().month(.abbreviated))

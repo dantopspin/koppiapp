@@ -14,12 +14,14 @@ enum LegalDocument: String, Identifiable, CaseIterable {
         }
     }
 
-    var updated: String {
+    var updated: Date {
+        let day: Int, month: Int
         switch self {
-        case .privacy: "14 December 2026"
-        case .terms: "18 December 2026"
-        case .support: "7 December 2026"
+        case .privacy: (day, month) = (14, 12)
+        case .terms: (day, month) = (18, 12)
+        case .support: (day, month) = (7, 12)
         }
+        return Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: month, day: day)) ?? .now
     }
 
     struct Section: Identifiable {
@@ -80,7 +82,7 @@ struct LegalView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.xxl) {
-                Text("Updated \(document.updated)")
+                Text("Updated \(document.updated, format: .dateTime.day().month(.wide).year())")
                     .font(.medeo(13, relativeTo: .footnote))
                     .foregroundStyle(KoppiColor.secondary)
 

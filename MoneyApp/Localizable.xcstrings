@@ -533,6 +533,16 @@
         }
       }
     },
+    "%@ isn't counted in today's money" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» не входит в деньги на сегодня"
+          }
+        }
+      }
+    },
     "%@ left over" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -563,6 +573,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сегодня можно потратить ещё %@"
+          }
+        }
+      }
+    },
+    "%@ left today" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось на сегодня: %@"
+          }
+        }
+      }
+    },
+    "%@ left today after this" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После этого на сегодня останется %@"
           }
         }
       }
@@ -682,6 +712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сегодня сверх лимита: %@"
+          }
+        }
+      }
+    },
+    "%@ over today's money" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сверх денег на сегодня: %@"
           }
         }
       }
@@ -3143,6 +3183,16 @@
         }
       }
     },
+    "Add another card to move money" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте ещё одну карту, чтобы переводить деньги"
+          }
+        }
+      }
+    },
     "Add anyway" : {
       "localizations" : {
         "ru" : {
@@ -4820,6 +4870,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Архивировать эту карту?"
+          }
+        }
+      }
+    },
+    "Archived" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В архиве"
           }
         }
       }
@@ -6641,6 +6701,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Можно потратить сегодня"
+          }
+        }
+      }
+    },
+    "Can't divide by zero" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На ноль делить нельзя"
           }
         }
       }
@@ -10212,7 +10282,6 @@
       }
     },
     "Counts on %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12568,6 +12637,9 @@
         }
       }
     },
+    "Enter amount" : {
+
+    },
     "Enter amount received" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -14083,6 +14155,16 @@
         }
       }
     },
+    "Finish the sum" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершите выражение"
+          }
+        }
+      }
+    },
     "Finishing…" : {
       "localizations" : {
         "ru" : {
@@ -14832,7 +14914,6 @@
       }
     },
     "Goes to %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16118,6 +16199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "за 3 месяца"
+          }
+        }
+      }
+    },
+    "In daily number" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В дневном лимите"
           }
         }
       }
@@ -17902,6 +17993,26 @@
         }
       }
     },
+    "left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось"
+          }
+        }
+      }
+    },
+    "left over" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "останется"
+          }
+        }
+      }
+    },
     "left to spend today" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -17942,6 +18053,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На сегодня"
+          }
+        }
+      }
+    },
+    "Left today %@ → %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось на сегодня: %1$@ → %2$@"
           }
         }
       }
@@ -19651,7 +19772,6 @@
       }
     },
     "Move %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -19776,6 +19896,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переводы"
+          }
+        }
+      }
+    },
+    "Moving from %@ to %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод с «%1$@» на «%2$@»"
           }
         }
       }
@@ -20869,6 +20999,16 @@
         }
       }
     },
+    "No changes yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока без изменений"
+          }
+        }
+      }
+    },
     "No daily spending available" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21653,6 +21793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не хватает, баланс после платежа %@"
+          }
+        }
+      }
+    },
+    "Not in daily number" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не в дневном лимите"
           }
         }
       }
@@ -25855,6 +26005,16 @@
         }
       }
     },
+    "Recorded on %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записано %@"
+          }
+        }
+      }
+    },
     "Recorded pay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27485,7 +27645,6 @@
       }
     },
     "Save %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -27587,6 +27746,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить все: %lld"
+          }
+        }
+      }
+    },
+    "Save and keep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить и оставить"
           }
         }
       }
@@ -27693,7 +27862,6 @@
       }
     },
     "Save changes" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -37975,176 +38143,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Русский"
-          }
-        }
-      }
-    },
-    "Add another card to move money" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте ещё одну карту, чтобы переводить деньги"
-          }
-        }
-      }
-    },
-    "Moving from %@ to %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевод с «%1$@» на «%2$@»"
-          }
-        }
-      }
-    },
-    "%@ isn't counted in today's money" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» не входит в деньги на сегодня"
-          }
-        }
-      }
-    },
-    "%@ left today" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Осталось на сегодня: %@"
-          }
-        }
-      }
-    },
-    "%@ over today's money" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сверх денег на сегодня: %@"
-          }
-        }
-      }
-    },
-    "%@ left today after this" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "После этого на сегодня останется %@"
-          }
-        }
-      }
-    },
-    "Recorded on %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записано %@"
-          }
-        }
-      }
-    },
-    "Left today %@ → %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Осталось на сегодня: %1$@ → %2$@"
-          }
-        }
-      }
-    },
-    "No changes yet" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока без изменений"
-          }
-        }
-      }
-    },
-    "Save and keep" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранить и оставить"
-          }
-        }
-      }
-    },
-    "Can't divide by zero" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На ноль делить нельзя"
-          }
-        }
-      }
-    },
-    "Finish the sum" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завершите выражение"
-          }
-        }
-      }
-    },
-    "Archived" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В архиве"
-          }
-        }
-      }
-    },
-    "In daily number" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В дневном лимите"
-          }
-        }
-      }
-    },
-    "Not in daily number" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не в дневном лимите"
-          }
-        }
-      }
-    },
-    "left" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "осталось"
-          }
-        }
-      }
-    },
-    "left over" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "останется"
           }
         }
       }

@@ -63,7 +63,7 @@ struct AddDetailsRow: View {
         let yesterday = store.calendar.date(byAdding: .day, value: -1, to: today) ?? today
         let isToday = store.calendar.isDate(model.date, inSameDayAs: today)
         let isYesterday = store.calendar.isDate(model.date, inSameDayAs: yesterday)
-        let title = isToday ? "Today" : isYesterday ? "Yesterday" : model.date.formatted(.dateTime.day().month(.abbreviated))
+        let title = isToday ? AppLanguage.localized("Today") : isYesterday ? AppLanguage.localized("Yesterday") : model.date.formatted(.dateTime.day().month(.abbreviated))
         return Menu {
             Button { model.selectToday(store.now) } label: {
                 if isToday { Label("Today", systemImage: "checkmark") } else { Text("Today") }

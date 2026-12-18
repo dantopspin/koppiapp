@@ -84,7 +84,7 @@ struct EditCardView: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Space.s) {
                 CardSymbol(symbol: model.symbol, size: 17)
-                Text(verbatim: model.trimmedName.isEmpty ? (isNew ? "Card name" : card.name) : model.trimmedName)
+                (model.trimmedName.isEmpty ? (isNew ? Text("Card name") : Text(verbatim: card.name)) : Text(verbatim: model.trimmedName))
                     .font(.medeo(17, weight: .semibold))
                 if model.lastFour.count == 4 {
                     Text(verbatim: "•• \(model.lastFour)").font(.medeo(13, relativeTo: .footnote))

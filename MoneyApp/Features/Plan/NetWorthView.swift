@@ -28,7 +28,7 @@ struct NetWorthView: View {
                 ForEach(cards) { card in
                     Button { editingCard = card } label: {
                         row(symbol: card.symbol ?? "creditcard", title: card.name,
-                            detail: !card.isActive ? "Archived" : card.isSpendable ? "In daily number" : "Not in daily number",
+                            detail: !card.isActive ? AppLanguage.localized("Archived") : card.isSpendable ? AppLanguage.localized("In daily number") : AppLanguage.localized("Not in daily number"),
                             amount: store.balanceValuation(of: card).balance, prefix: "",
                             divided: card.id != cards.last?.id)
                     }
@@ -42,7 +42,7 @@ struct NetWorthView: View {
                     ForEach(store.things) { thing in
                         Button { editor = ThingEditor(thing: thing) } label: {
                             row(symbol: "shippingbox", title: thing.name,
-                                detail: "Updated \(thing.updatedOn.formatted(.dateTime.day().month(.abbreviated)))",
+                                detail: AppLanguage.localized("Updated \(thing.updatedOn.formatted(.dateTime.day().month(.abbreviated)))"),
                                 amount: thing.value, prefix: "", divided: thing.id != store.things.last?.id)
                         }
                         .buttonStyle(.plain)
@@ -162,7 +162,7 @@ struct NetWorthView: View {
         let count = open.filter { $0.direction == direction }.count
         if count > 0 {
             Button(action: showDebts) {
-                row(symbol: "person", title: title, detail: "\(count) open",
+                row(symbol: "person", title: title, detail: AppLanguage.localized("\(count) open"),
                     amount: Money(minorUnits: value, currencyCode: currency), prefix: prefix, divided: true)
             }
             .buttonStyle(.plain)

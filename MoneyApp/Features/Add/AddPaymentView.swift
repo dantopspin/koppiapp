@@ -361,25 +361,25 @@ struct AddPaymentView: View {
         let red = Color(light: 0xC8102E, dark: 0xFF6961)
         if model.kind == .move {
             let destination = model.destinationCardID.flatMap { store.card(id: $0) }
-            guard let card, let destination else { return ("Add another card to move money", KoppiColor.secondary) }
-            return ("Moving from \(card.name) to \(destination.name)", KoppiColor.secondary)
+            guard let card, let destination else { return (AppLanguage.localized("Add another card to move money"), KoppiColor.secondary) }
+            return (AppLanguage.localized("Moving from \(card.name) to \(destination.name)"), KoppiColor.secondary)
         }
         if model.kind == .moneyOut, let card, card.skipsDailyNumber {
-            return ("\(card.name) isn't counted in today's money", KoppiColor.secondary)
+            return (AppLanguage.localized("\(card.name) isn't counted in today's money"), KoppiColor.secondary)
         }
         switch model.meter(in: store) {
-        case .left(let n): return ("\(money(n)) left today", KoppiColor.ink)
-        case .over(let n): return ("\(money(n)) over today's money", red)
-        case .leftAfter(let n, _): return ("\(money(n)) left today after this", KoppiColor.ink)
-        case .overAfter(let n, _): return ("\(money(n)) over today's money", red)
+        case .left(let n): return (AppLanguage.localized("\(money(n)) left today"), KoppiColor.ink)
+        case .over(let n): return (AppLanguage.localized("\(money(n)) over today's money"), red)
+        case .leftAfter(let n, _): return (AppLanguage.localized("\(money(n)) left today after this"), KoppiColor.ink)
+        case .overAfter(let n, _): return (AppLanguage.localized("\(money(n)) over today's money"), red)
         case .countsOn(let date):
-            return ("Counts on \(date.formatted(.dateTime.day().month(.abbreviated)))", KoppiColor.secondary)
+            return (AppLanguage.localized("Counts on \(date.formatted(.dateTime.day().month(.abbreviated)))"), KoppiColor.secondary)
         case .recorded(let date):
-            return ("Recorded on \(date.formatted(.dateTime.day().month(.abbreviated)))", KoppiColor.secondary)
+            return (AppLanguage.localized("Recorded on \(date.formatted(.dateTime.day().month(.abbreviated)))"), KoppiColor.secondary)
         case .changed(let before, let after):
-            return ("Left today \(money(before)) → \(money(after))", KoppiColor.ink)
-        case .goesTo(let name): return ("Goes to \(name)", KoppiColor.secondary)
-        case .moneyIn: return ("Money in", KoppiColor.secondary)
+            return (AppLanguage.localized("Left today \(money(before)) → \(money(after))"), KoppiColor.ink)
+        case .goesTo(let name): return (AppLanguage.localized("Goes to \(name)"), KoppiColor.secondary)
+        case .moneyIn: return (AppLanguage.localized("Money in"), KoppiColor.secondary)
         case nil: return (" ", KoppiColor.secondary)
         }
     }
@@ -466,19 +466,19 @@ struct AddPaymentView: View {
         let code = model.currencyCode(in: store)
         let title: String
         if unchanged {
-            title = "No changes yet"
+            title = AppLanguage.localized("No changes yet")
         } else if ready && capture != nil {
-            title = "Save and keep"
+            title = AppLanguage.localized("Save and keep")
         } else if ready && editing != nil {
-            title = "Save changes"
+            title = AppLanguage.localized("Save changes")
         } else if ready {
-            let verb = model.kind == .move ? "Move" : "Save"
-            title = "\(verb) \(Money(minorUnits: model.input.minorUnits, currencyCode: code).shown(main: store.currencyCode))"
+            let amount = Money(minorUnits: model.input.minorUnits, currencyCode: code).shown(main: store.currencyCode)
+            title = model.kind == .move ? AppLanguage.localized("Move \(amount)") : AppLanguage.localized("Save \(amount)")
         } else {
             title = switch model.input.expressionIssue {
-            case .divisionByZero: "Can't divide by zero"
-            case .missingOperand: "Finish the sum"
-            case nil: "Enter amount"
+            case .divisionByZero: AppLanguage.localized("Can't divide by zero")
+            case .missingOperand: AppLanguage.localized("Finish the sum")
+            case nil: AppLanguage.localized("Enter amount")
             }
         }
         return Button(action: save) {

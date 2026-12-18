@@ -334,7 +334,7 @@ struct ChartsView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: isOver
                          ? String(localized: "Over by") + " " + money(abs(pace ?? use.overBy))
-                         : money(left) + " " + String(localized: live ? "left" : "left over"))
+                         : money(left) + " " + (live ? AppLanguage.localized("left") : AppLanguage.localized("left over")))
                         .font(.medeo(28, weight: .semibold, relativeTo: .title))
                         .monospacedDigit()
                         .lineLimit(1)

@@ -74,9 +74,13 @@ enum Reminders {
         guard hasPlan(store), !store.isWriteBlocked else {
             notifications.removeDelivered(await notifications.deliveredIdentifiers().filter(isFinancial))
             notifications.removePending(await notifications.pendingIdentifiers().filter { $0.hasPrefix(limitPrefix) })
-            if !hasPlan(store) { UserDefaults.standard.removeObject(forKey: limitLedgerKey) }
+            if !hasPlan(store) {
+                UserDefaults.standard.removeObject(forKey: limitLedgerKey)
+                UserDefaults.standard.removeObject(forKey: DaysUnder.key)
+            }
             return
         }
+        advanceDaysUnder(for: store)
         guard await notifications.isAllowed() else { return }
 
         for request in buildRequests(for: store) {
@@ -95,6 +99,7 @@ enum Reminders {
     /// clears what was delivered meanwhile.
     static func forgetFinancialReminders(for store: MoneyStore) async {
         UserDefaults.standard.removeObject(forKey: limitLedgerKey)
+        UserDefaults.standard.removeObject(forKey: DaysUnder.key)
         notifications.removeDelivered(await notifications.deliveredIdentifiers().filter(isFinancial))
         notifications.removePending(await notifications.pendingIdentifiers().filter(isFinancial))
         await reschedule(for: store)
@@ -320,10 +325,14 @@ enum Reminders {
                 } else if allowance.remainingToday >= 0 {
                     let spent = shown(allowance.spentToday)
                     let left = shown(allowance.remainingToday)
-                    if let tomorrow = allowance.tomorrowAmount, tomorrow > 0 {
+                    if let tomorrow = tomorrowNumber(for: store), tomorrow > 0 {
                         content.body = AppLanguage.localized("You spent \(spent) today and \(left) is left. Tomorrow's number: \(shown(tomorrow)).", locale: locale)
                     } else {
                         content.body = AppLanguage.localized("You spent \(spent) today and \(left) is left.", locale: locale)
+                    }
+                    let streak = DaysUnder.streak(ledger: DaysUnder.load(), today: allowance, todayLogged: true)
+                    if streak >= 2 {
+                        content.body += " " + AppLanguage.localized("\(streak) days in a row within your number.", locale: locale)
                     }
                 } else {
                     let over = shown(allowance.spentToday - allowance.dailyAmount)
@@ -342,6 +351,32 @@ enum Reminders {
         content.relevanceScore = 0.3
         content.targetContentIdentifier = "today"
         return request(id: eveningID, content: content, at: fireDate, calendar: calendar)
+    }
+
+    /// Tomorrow's daily number, if nothing else changes. The last day has none.
+    static func tomorrowNumber(for store: MoneyStore) -> Int? {
+        if let tomorrow = store.allowance.tomorrowAmount { return tomorrow }
+        let calendar = store.calendar
+        guard let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: store.startOfToday),
+              tomorrowStart < store.plan.end else { return nil }
+        return AllowanceCalculator.compute(
+            plan: store.plan,
+            payments: store.payments.countedTowardDailyNumber(cards: store.cards),
+            bills: store.bills,
+            now: tomorrowStart,
+            calendar: calendar,
+            rates: store.rates
+        ).dailyAmount
+    }
+
+    /// Looks at the days that closed since the app last did, and keeps the count.
+    static func advanceDaysUnder(for store: MoneyStore) {
+        let counted = store.payments.countedTowardDailyNumber(cards: store.cards)
+        let saved = DaysUnder.load()
+        guard let next = DaysUnder.advance(saved, plan: store.plan, payments: counted, bills: store.bills,
+                                           now: store.now, calendar: store.calendar, rates: store.rates),
+              next != saved else { return }
+        DaysUnder.save(next)
     }
 
     /// Remove notifications scheduled by older versions with introductory trials.

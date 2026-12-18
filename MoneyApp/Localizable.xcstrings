@@ -38520,6 +38520,40 @@
           }
         }
       }
+    },
+    "%lld days in a row within your number." : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день подряд в рамках лимита."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня подряд в рамках лимита."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дней подряд в рамках лимита."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня подряд в рамках лимита."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

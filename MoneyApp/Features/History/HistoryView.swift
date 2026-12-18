@@ -191,6 +191,12 @@ struct HistoryView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     .frame(height: 48)
+                if sections.flatMap(\.payments).contains(where: { $0.kind == counted && $0.isConversionPending(planCurrency: store.currencyCode) }) {
+                    Text("Some payments are still waiting for rates")
+                        .font(.medeo(13, relativeTo: .footnote))
+                        .foregroundStyle(KoppiColor.secondary)
+                        .padding(.top, Space.xs)
+                }
             }
             Spacer(minLength: 0)
             Button { showFilter = true } label: {
@@ -325,7 +331,10 @@ struct HistoryView: View {
         return HStack {
             Text(verbatim: title)
             Spacer()
-            if !counted.isEmpty {
+            if counted.contains(where: { $0.isConversionPending(planCurrency: store.currencyCode) }) {
+                // A partial sum would look like a real one.
+                Text("Waiting for rates")
+            } else if !counted.isEmpty {
                 Amount(Money(minorUnits: abs(net), currencyCode: store.currencyCode), prefix: net < 0 ? "−" : "+")
                     .fontWeight(.semibold)
             }

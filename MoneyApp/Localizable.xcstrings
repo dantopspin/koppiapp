@@ -37081,6 +37081,38 @@
         }
       }
     },
+    "Waiting for rates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for rates"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждём курс"
+          }
+        }
+      }
+    },
+    "Some payments are still waiting for rates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some payments are still waiting for rates"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часть платежей ещё ждёт курс"
+          }
+        }
+      }
+    },
     "Voice language" : {
       "extractionState" : "stale",
       "localizations" : {

@@ -330,6 +330,7 @@ struct PaywallView: View {
             .background(KoppiColor.background)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { offerHeight = $0 }
             .presentationDetents([.height(offerHeight + Space.xl), .large])
+            .presentationBackground(KoppiColor.background)
             .interactiveDismissDisabled(flow.busy)
         }
     }

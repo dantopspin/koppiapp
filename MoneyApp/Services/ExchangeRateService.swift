@@ -329,17 +329,25 @@ enum ExchangeRateService {
             let quote: String
             let rate: Decimal
         }
-        let quotes = try JSONDecoder().decode([Quote].self, from: data)
-        guard let first = quotes.first,
-              quotes.allSatisfy({ $0.date == first.date && $0.base == "USD" && $0.quote.count == 3 && $0.rate > 0 }),
+        // The list mixes currencies published on different days (crypto a day behind
+        // fiat, say) and codes that aren't currencies. Keep three-letter codes only,
+        // then only those on the most common date, so one table is one day's rates.
+        let all = try JSONDecoder().decode([Quote].self, from: data)
+        let quotes = all.filter { $0.quote.count == 3 && $0.quote.allSatisfy { $0.isASCII && $0.isUppercase } }
+        guard !quotes.isEmpty, quotes.allSatisfy({ $0.base == "USD" && $0.rate > 0 }) else {
+            throw URLError(.cannotParseResponse)
+        }
+        let byDate = Dictionary(grouping: quotes, by: \.date)
+        guard let day = byDate.max(by: { $0.value.count < $1.value.count || ($0.value.count == $1.value.count && $0.key < $1.key) })?.key,
               let requested = publicationDate(requestedDay),
-              let published = publicationDate(first.date),
+              let published = publicationDate(day),
               let earliest = publicationCalendar.date(byAdding: .day, value: -3, to: requested),
               published >= earliest, published <= requested, published <= now else {
             throw URLError(.cannotParseResponse)
         }
+        let quotesOnDay = byDate[day] ?? []
         var rates: [String: Decimal] = [:]
-        for quote in quotes where quote.quote != "USD" { rates[quote.quote] = quote.rate }
+        for quote in quotesOnDay where quote.quote != "USD" { rates[quote.quote] = quote.rate }
         rates["USD"] = 1
         let table = RateTable(base: "USD", rates: rates, updatedAt: published)
         guard table.isValid(at: now) else { throw URLError(.cannotParseResponse) }

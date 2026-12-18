@@ -45,4 +45,15 @@ struct FrankfurterV2DecodeTests {
             }
         }
     }
+
+    @Test("Mixed dates and crypto codes in one list keep only that day's currencies")
+    func mixedList() throws {
+        let json = #"[{"date":"2026-12-16","base":"USD","quote":"AAVE","rate":0.01168},{"date":"2026-12-17","base":"USD","quote":"KZT","rate":463.5},{"date":"2026-12-17","base":"USD","quote":"CNY","rate":6.7037},{"date":"2026-12-16","base":"USD","quote":"BTC","rate":0.000022981},{"date":"2026-12-17","base":"USD","quote":"RUB","rate":80.5}]"#
+        let table = try ExchangeRateService.decodeHistorical(Data(json.utf8), requestedDay: "2026-12-17", now: now)
+
+        #expect(table.rates["KZT"] == Decimal(string: "463.5"))
+        #expect(table.rates["CNY"] != nil)
+        #expect(table.rates["AAVE"] == nil)
+        #expect(table.rates["BTC"] == nil)
+    }
 }

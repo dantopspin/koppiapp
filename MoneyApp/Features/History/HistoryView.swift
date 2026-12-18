@@ -253,13 +253,13 @@ struct HistoryView: View {
                                     Text(verbatim: "–")
                                 }
                             }
-                            .font(.medeo(11, relativeTo: .caption2))
+                            .font(.medeo(13, relativeTo: .footnote))
                             .opacity(on ? 1 : 0.6)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
                         }
                         .padding(.horizontal, 2)
-                        .frame(width: 44, height: 72)
+                        .frame(width: 62, height: 72)
                         .foregroundStyle(on ? Color.white : KoppiColor.ink)
                         .background(on ? KoppiColor.violet : Color(light: 0xF4F4F5, dark: 0x1C1C1E),
                                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))

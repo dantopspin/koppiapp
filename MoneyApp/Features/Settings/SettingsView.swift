@@ -449,7 +449,6 @@ private struct CurrencyRates: View {
     @Environment(\.locale) private var locale
     @State private var updating = false
     @State private var failed = false
-    @State private var target: MoneyStore.MainCurrencyPreview?
     /// The budget after a switch, so the page can say what happened to it.
     @State private var convertedBudget: Money?
     @State private var couldntSwitch = false
@@ -474,8 +473,18 @@ private struct CurrencyRates: View {
                     .modifier(SettingsRowStyle())
             }
             Section("Main currency") {
-                ForEach(choices, id: \.self) { code in
-                    currencyRow(code)
+                NavigationLink {
+                    MainCurrencyPicker(perform: switchCurrency)
+                } label: {
+                    HStack(spacing: Space.m) {
+                        CurrencyBadge(code: store.currencyCode)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(verbatim: store.currencyCode)
+                            Text(verbatim: locale.localizedString(forCurrencyCode: store.currencyCode) ?? store.currencyCode)
+                                .font(.footnote)
+                                .foregroundStyle(KoppiColor.secondary)
+                        }
+                    }
                 }
             }
             .modifier(SettingsRowStyle())
@@ -524,55 +533,6 @@ private struct CurrencyRates: View {
         .background(KoppiColor.background)
         .navigationTitle("Currency & exchange")
         .navigationBarTitleDisplayMode(.large)
-        .sheet(item: $target) { preview in
-            MainCurrencySheet(preview: preview) {
-                target = nil
-                switchCurrency(to: preview.to)
-            } cancel: {
-                target = nil
-            }
-        }
-    }
-
-    // MARK: Rows
-
-    private func currencyRow(_ code: String) -> some View {
-        let isCurrent = code == store.currencyCode
-        let block = store.mainCurrencyBlock(for: code)
-        let usable = isCurrent || block == nil
-        return Button {
-            guard !isCurrent, let preview = store.mainCurrencyPreview(to: code) else { return }
-            target = preview
-        } label: {
-            HStack(spacing: Space.m) {
-                Text(verbatim: symbol(code))
-                    .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(KoppiColor.secondary)
-                    .frame(width: 32, height: 32)
-                    .background(KoppiColor.tappable, in: Circle())
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: code)
-                    Text(verbatim: locale.localizedString(forCurrencyCode: code) ?? code)
-                        .font(.footnote)
-                        .foregroundStyle(KoppiColor.secondary)
-                }
-                Spacer(minLength: Space.s)
-                if isCurrent {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(KoppiColor.accent)
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(usable ? KoppiColor.ink : KoppiColor.secondary.opacity(0.6))
-        .disabled(!usable)
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
-    }
-
-    private func symbol(_ code: String) -> String {
-        Locale(identifier: "en_US@currency=\(code)").currencySymbol ?? code
     }
 
     // MARK: Notice
@@ -631,16 +591,25 @@ private struct CurrencyRates: View {
 
     // MARK: Switching
 
-    private func switchCurrency(to code: String) {
+    private func switchCurrency(to code: String) async {
         couldntSwitch = false
         convertedBudget = nil
+        // Let the progress show before the work starts, and never flash.
+        try? await Task.sleep(for: .milliseconds(300))
         guard let budget = store.changeMainCurrency(to: code) else {
             couldntSwitch = true
             return
         }
         convertedBudget = budget
-        // Past days that had no saved rate fill in over time, a few at a time.
-        Task { await store.recoverPendingHistory() }
+        // Past days that had no saved rate fill in over time. Wait for the first
+        // fill, but never more than a few seconds; the rest carries on behind.
+        let recovery = Task { await store.recoverPendingHistory() }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await recovery.value }
+            group.addTask { try? await Task.sleep(for: .seconds(8)) }
+            await group.next()
+            group.cancelAll()
+        }
     }
 }
 

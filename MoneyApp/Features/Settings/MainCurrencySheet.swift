@@ -3,12 +3,14 @@ import SwiftUI
 /// Asks before the main currency changes, and says exactly what will happen.
 struct MainCurrencySheet: View {
     let preview: MoneyStore.MainCurrencyPreview
-    let confirm: () -> Void
+    let confirm: () async -> Void
     let cancel: () -> Void
 
     @Environment(\.locale) private var locale
     /// The sheet is exactly as tall as its content, whatever the language or text size.
     @State private var contentHeight: CGFloat = 480
+    /// True from the tap until the switch is done, so it is clear the app is working.
+    @State private var working = false
 
     var body: some View {
         VStack(spacing: Space.l) {
@@ -19,10 +21,22 @@ struct MainCurrencySheet: View {
                     .frame(width: 64, height: 64)
                     .background(KoppiColor.accent.opacity(0.14), in: Circle())
                     .accessibilityHidden(true)
-                Text("Switch main currency to \(preview.to)?")
-                    .font(.medeo(22, weight: .semibold, relativeTo: .title2))
+                Group {
+                    if working {
+                        Text("Switching to \(preview.to)…")
+                    } else {
+                        Text("Switch main currency to \(preview.to)?")
+                    }
+                }
+                .font(.medeo(22, weight: .semibold, relativeTo: .title2))
                     .multilineTextAlignment(.center)
-                Text("Every payment keeps the currency it was made in. Your budget and totals are shown in the new currency.")
+                Group {
+                    if working {
+                        Text("Getting rates and converting your history. Keep the app open.")
+                    } else {
+                        Text("Every payment keeps the currency it was made in. Your budget and totals are shown in the new currency.")
+                    }
+                }
                     .font(.system(.subheadline))
                     .foregroundStyle(KoppiColor.secondary)
                     .multilineTextAlignment(.center)
@@ -44,17 +58,35 @@ struct MainCurrencySheet: View {
                 .multilineTextAlignment(.center)
 
             VStack(spacing: Space.s) {
-                Button(action: confirm) {
-                    Text("Switch to \(preview.to)")
-                        .font(.medeo(17, weight: .semibold, relativeTo: .body))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(KoppiColor.violet, in: Capsule())
+                Button {
+                    guard !working else { return }
+                    working = true
+                    Task {
+                        await confirm()
+                        working = false
+                    }
+                } label: {
+                    HStack(spacing: Space.m) {
+                        if working {
+                            ProgressView().tint(.white)
+                        }
+                        if working {
+                            Text("Switching…")
+                        } else {
+                            Text("Switch to \(preview.to)")
+                        }
+                    }
+                    .font(.medeo(17, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(KoppiColor.violet, in: Capsule())
                 }
+                .accessibilityAddTraits(working ? .updatesFrequently : [])
                 Button("Cancel", action: cancel)
                     .font(.medeo(17, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(KoppiColor.accent)
                     .frame(minHeight: 44)
+                    .disabled(working)
             }
         }
         .padding(.horizontal, Space.xl)
@@ -67,7 +99,7 @@ struct MainCurrencySheet: View {
         .background(KoppiColor.background)
         .presentationDetents([.height(contentHeight), .large])
         .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(false)
+        .interactiveDismissDisabled(working)
     }
 
     /// Label on the left, value on the right. When the value is too long for one line

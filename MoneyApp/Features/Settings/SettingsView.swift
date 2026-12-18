@@ -251,7 +251,11 @@ struct SettingsView: View {
             }
         } label: {
             HStack(spacing: Space.s) {
-                row("Voice language", "mic").lineLimit(2)
+                row("Voice language", "mic")
+                    .foregroundStyle(KoppiColor.ink)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Spacer(minLength: Space.s)
                 Text(verbatim: VoiceLanguage.shortName(for: selected, in: locale))
                     .foregroundStyle(KoppiColor.accent)

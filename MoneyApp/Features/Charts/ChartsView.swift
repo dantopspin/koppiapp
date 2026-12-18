@@ -73,9 +73,8 @@ struct ChartsView: View {
     private func rangeLabel(_ model: ChartsModel) -> String {
         let last = model.calendar.date(byAdding: .day, value: -1, to: model.interval.end) ?? model.interval.end
         let sameMonth = model.calendar.isDate(model.interval.start, equalTo: last, toGranularity: .month)
-        let first = sameMonth ? model.interval.start.formatted(.dateTime.day())
-            : model.interval.start.formatted(.dateTime.day().month(.abbreviated))
-        return first + " – " + last.formatted(.dateTime.day().month(.abbreviated))
+        let end = sameMonth ? last.formatted(.dateTime.day()) : last.formatted(.dateTime.day().month(.abbreviated))
+        return model.interval.start.formatted(.dateTime.month(.abbreviated).day()) + " – " + end
     }
 
     private func total(_ model: ChartsModel) -> some View {
@@ -168,7 +167,7 @@ struct ChartsView: View {
                     }
                 }
                 .chartXSelection(value: $pickedDay)
-                .chartXScale(domain: model.interval.start...upper)
+                .chartXScale(domain: model.interval.start...model.interval.end)
                 .chartYAxis(.hidden)
                 .chartXAxis {
                     AxisMarks(values: [model.interval.start, lastDay]) { _ in

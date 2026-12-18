@@ -296,7 +296,6 @@ extension MoneyStore {
         let convert: (Money) -> Money? = { rates?.convert($0, to: code) }
         var draft = plan
         draft.end = paydayStart
-        draft.setAside = nil
         draft.cycleOpeningCash = CycleRoller.spendableCash(
             at: draft.start, cards: cards, payments: payments, currencyCode: code, convert: convert
         )

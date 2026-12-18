@@ -454,7 +454,9 @@ private struct CurrencyRates: View {
     @State private var convertedBudget: Money?
     @State private var couldntSwitch = false
 
-    private let shown = ["USD", "EUR", "CNY", "KZT", "RUB"]
+    private let shown = ["USD", "EUR", "CNY", "KZT", "RUB", "GBP", "TRY", "AED", "UZS", "JPY"]
+    /// The rates listed below the choices stay the short list.
+    private let ratesShown = ["USD", "EUR", "CNY", "KZT", "RUB"]
 
     /// The usual currencies, plus the current one and any a card uses.
     private var choices: [String] {
@@ -479,7 +481,7 @@ private struct CurrencyRates: View {
             .modifier(SettingsRowStyle())
             Section {
                 if let rates = store.rates {
-                    ForEach(shown.filter { $0 != store.currencyCode }, id: \.self) { code in
+                    ForEach(ratesShown.filter { $0 != store.currencyCode }, id: \.self) { code in
                         if let rate = rates.rate(from: store.currencyCode, to: code) {
                             LabeledContent("1 \(store.currencyCode) → \(code)",
                                            value: rate.formatted(.number.precision(.significantDigits(4))))

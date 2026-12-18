@@ -76,12 +76,12 @@ struct SubscriptionsView: View {
                     .minimumScaleFactor(0.4)
                 HStack(spacing: Space.xs) {
                     Amount(annual)
-                    Text(verbatim: "a year · \(count)")
+                    Text("a year · \(count)")
                 }
                 .font(.medeo(13, relativeTo: .footnote))
                 .foregroundStyle(KoppiColor.secondary)
             } else {
-                Text(verbatim: "Needs an exchange rate · \(count)").font(.medeo(17))
+                Text("Needs an exchange rate · \(count)").font(.medeo(17))
             }
         }
         .padding(Space.xl)

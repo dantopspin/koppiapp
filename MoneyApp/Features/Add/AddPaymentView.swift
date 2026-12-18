@@ -326,7 +326,7 @@ struct AddPaymentView: View {
                 .frame(height: 20)
         } else if let destination = foreignDestination {
             HStack(spacing: Space.s) {
-                Text(verbatim: "Arrives in \(destination.currencyCode)")
+                Text("Arrives in \(destination.currencyCode)")
                     .foregroundStyle(KoppiColor.secondary)
                 TextField("Amount", value: Binding(get: { model.receivedMajor },
                                                    set: { model.setReceivedManually($0) }),

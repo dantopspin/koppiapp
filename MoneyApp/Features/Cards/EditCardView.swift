@@ -319,7 +319,7 @@ struct EditCardView: View {
             }
             if let difference, !hidden {
                 HStack {
-                    Text(verbatim: "\(difference.minorUnits > 0 ? "+" : "−")\(difference.magnitude.shown(main: store.currencyCode)) correction")
+                    Text("\(difference.minorUnits > 0 ? "+" : "−")\(difference.magnitude.shown(main: store.currencyCode)) correction")
                     Spacer()
                     if let change = todayChange {
                         Text(verbatim: change)

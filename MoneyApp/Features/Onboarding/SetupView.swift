@@ -133,6 +133,11 @@ struct SetupView: View {
 
     // MARK: The sentence
 
+    /// Russian puts the card before its name ("на карте Cash, а зарплату…"), so the comma follows the name.
+    private var commaAfterCard: Bool {
+        AppLanguage.activeEffectiveLocale().language.languageCode?.identifier == "ru"
+    }
+
     private var sentence: some View {
         SentenceFlow {
             word(AppLanguage.localized("I have"))
@@ -144,7 +149,7 @@ struct SetupView: View {
                 }
             }
             word(AppLanguage.localized("on my"))
-            value(index: 1, trailing: nil, action: openCard) {
+            value(index: 1, trailing: commaAfterCard ? "," : nil, action: openCard) {
                 if let card = firstCard { Text(verbatim: card.name) } else { Text("bank card") }
             }
             word(AppLanguage.localized("card, and I get paid on"))
@@ -346,3 +351,4 @@ private struct SentenceFlow: Layout {
     SetupView {}
         .environment(MoneyStore.designDemo())
 }
+

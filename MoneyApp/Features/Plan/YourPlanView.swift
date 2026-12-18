@@ -154,13 +154,13 @@ struct YourPlanView: View {
                 SpendCardsView()
             } label: {
                 LabeledContent("Cards in To spend") {
-                    Text(verbatim: "\(store.activeCards.count(where: \.isSpendable)) of \(store.activeCards.count)")
+                    Text("\(store.activeCards.count(where: \.isSpendable)) of \(store.activeCards.count)")
                 }
             }
             NavigationLink {
                 CategoryLimitsView()
             } label: {
-                LabeledContent("Category limits") { Text(verbatim: "\(store.plan.categoryLimits.count) set") }
+                LabeledContent("Category limits") { Text("\(store.plan.categoryLimits.count) set") }
             }
         }
         .listRowBackground(Self.row)

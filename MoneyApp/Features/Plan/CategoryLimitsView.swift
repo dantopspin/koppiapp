@@ -26,7 +26,7 @@ struct CategoryLimitsView: View {
                     total(spent: limits.map(\.spent).clampedSum, limit: limits.map(\.limit).clampedSum)
                     HStack {
                         SectionTitle("Categories")
-                        Text(verbatim: "\(limits.count) set")
+                        Text("\(limits.count) set")
                             .font(.medeo(13, relativeTo: .footnote))
                             .foregroundStyle(KoppiColor.secondary)
                     }

@@ -130,8 +130,8 @@ struct CheckListView: View {
 
     private func summary(ready: Int, review: Int) -> String {
         var parts: [String] = []
-        if ready > 0 { parts.append("\(ready) ready") }
-        if review > 0 { parts.append(review == 1 ? "1 needs a look" : "\(review) need a look") }
+        if ready > 0 { parts.append(AppLanguage.localized("\(ready) ready")) }
+        if review > 0 { parts.append(review == 1 ? AppLanguage.localized("1 needs a look") : AppLanguage.localized("\(review) need a look")) }
         return parts.joined(separator: " · ")
     }
 
@@ -284,8 +284,8 @@ struct CheckListView: View {
     }
 
     private func keepButton(ready: [CheckItem], chosen: [CheckItem]) -> some View {
-        let title = !chosen.isEmpty ? "Keep \(chosen.count)"
-            : ready.count > 1 ? "Keep all \(ready.count)" : "Keep 1"
+        let title = !chosen.isEmpty ? AppLanguage.localized("Keep \(chosen.count)")
+            : ready.count > 1 ? AppLanguage.localized("Keep all \(ready.count)") : AppLanguage.localized("Keep 1")
         return Button { keepBatch(chosen) } label: {
             Text(verbatim: title)
                 .font(.medeo(16, weight: .semibold))

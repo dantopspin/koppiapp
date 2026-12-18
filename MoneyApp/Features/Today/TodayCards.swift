@@ -74,7 +74,7 @@ struct TodayCards: View {
                             Amount(total.balance)
                             Text(verbatim: "·")
                         }
-                        Text(verbatim: "\(spendable.count) of \(store.activeCards.count) cards")
+                        Text("\(spendable.count) of \(store.activeCards.count) cards")
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                     }
                     .font(.medeo(13, relativeTo: .footnote))
@@ -107,7 +107,7 @@ struct TodayCards: View {
                         Text("spent")
                     }
                     Spacer()
-                    Text(verbatim: "\(allowance.daysLeft) days to payday")
+                    Text("\(allowance.daysLeft) days to payday")
                 }
                 .font(.medeo(13, relativeTo: .footnote))
                 .padding(.top, Space.m)

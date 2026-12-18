@@ -108,7 +108,7 @@ struct PlanView: View {
                 HStack {
                     Text(short > 0 ? LocalizedStringKey("Bills at risk") : "After bills and set-aside")
                     Spacer()
-                    Text(verbatim: "\(store.daysUntilPayday) days to payday")
+                    Text("\(store.daysUntilPayday) days to payday")
                 }
                 .font(.medeo(13, relativeTo: .footnote))
             } else {
@@ -175,11 +175,11 @@ struct PlanView: View {
                 tool("Net worth", "chart.bar") {
                     Amount(Money(minorUnits: summary.worth.total, currencyCode: store.currencyCode))
                 }
-                tool("Savings goals", "target") { Text(verbatim: "\(summary.activeGoals) active") }
-                tool("Subscriptions", "arrow.triangle.2.circlepath") { Text(verbatim: "\(summary.subscriptions.active.count) active") }
+                tool("Savings goals", "target") { Text("\(summary.activeGoals) active") }
+                tool("Subscriptions", "arrow.triangle.2.circlepath") { Text("\(summary.subscriptions.active.count) active") }
                 tool("Recurring income", "arrow.down.to.line") { Text(verbatim: "\(summary.recurringCount)") }
-                tool("Debts", "arrow.left.arrow.right") { Text(verbatim: "\(summary.openDebts) open") }
-                tool("Category limits", "gauge.with.needle", divided: false) { Text(verbatim: "\(summary.limitCount) set") }
+                tool("Debts", "arrow.left.arrow.right") { Text("\(summary.openDebts) open") }
+                tool("Category limits", "gauge.with.needle", divided: false) { Text("\(summary.limitCount) set") }
             }
         }
     }
@@ -194,7 +194,7 @@ struct PlanView: View {
                     .frame(width: 28)
                 VStack(spacing: 0) {
                     HStack(spacing: Space.s) {
-                        Text(verbatim: title).font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                        Text(LocalizedStringKey(title)).font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
                         Spacer(minLength: Space.s)
                         value()
                             .font(.medeo(13, relativeTo: .footnote))

@@ -120,7 +120,7 @@ struct SettingsView: View {
                         .frame(width: 64, height: 64)
                         .background(KoppiColor.violet, in: Circle())
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        Text(verbatim: name.isEmpty ? "Add your name" : name)
+                        (name.isEmpty ? Text("Add your name") : Text(verbatim: name))
                             .font(.medeo(22, weight: .semibold, relativeTo: .title2))
                         Text("Joined \(Date(timeIntervalSinceReferenceDate: joined), format: .dateTime.month(.abbreviated).year())")
                             .font(.medeo(13, relativeTo: .footnote))

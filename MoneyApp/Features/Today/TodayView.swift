@@ -141,8 +141,8 @@ struct TodayView: View {
 
     private var buttons: some View {
         HStack(spacing: Space.m) {
-            pill("Type", systemImage: "pencil", fill: KoppiColor.violet, text: .white) { adding = true }
-            pill("Say", systemImage: "mic", fill: Color(uiColor: UIColor { traits in
+            pill("today.type", systemImage: "pencil", fill: KoppiColor.violet, text: .white) { adding = true }
+            pill("today.say", systemImage: "mic", fill: Color(uiColor: UIColor { traits in
                 UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255,
                         alpha: traits.userInterfaceStyle == .dark ? 0.28 : 0.12)
             }), text: KoppiColor.ink) { sheet = .say }
@@ -152,7 +152,7 @@ struct TodayView: View {
     private func pill(_ title: String, systemImage: String, fill: Color, text: Color,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Label(LocalizedStringKey(title), systemImage: systemImage)
                 .font(.medeo(16, weight: .medium))
                 .foregroundStyle(text)
                 .frame(maxWidth: .infinity, minHeight: 52)

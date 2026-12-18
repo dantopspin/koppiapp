@@ -169,7 +169,7 @@ private struct CategoryEditorView: View {
                                                 titleVisibility: .visible) {
                                 Button("Move and delete", role: .destructive) { delete(editing) }
                             } message: {
-                                Text(verbatim: "Delete “\(editing.name)”? Its payments move to \(store.categoryName(replacement)).")
+                                Text("Delete “\(editing.name)”? Its payments move to \(store.categoryName(replacement)).")
                             }
                     } footer: {
                         Text("Payments, bills, limits and pending items are moved, not deleted.")

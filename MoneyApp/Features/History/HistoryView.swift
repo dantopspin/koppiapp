@@ -165,17 +165,17 @@ struct HistoryView: View {
             .filter { $0.kind == counted }
             .reduce(0) { $0 + $1.planAmount.minorUnits }
         let verb = switch counted {
-        case .moneyOut: "Spent"
-        case .moneyIn: "Received"
-        case .move: "Moved"
+        case .moneyOut: AppLanguage.localized("Spent")
+        case .moneyIn: AppLanguage.localized("Received")
+        case .move: AppLanguage.localized("Moved")
         }
         let period = switch choices.period {
-        case .last7Days: "in the last 7 days"
-        case .thisMonth: "this month"
-        case .lastMonth: "last month"
-        case .last3Months: "in 3 months"
+        case .last7Days: AppLanguage.localized("in the last 7 days")
+        case .thisMonth: AppLanguage.localized("this month")
+        case .lastMonth: AppLanguage.localized("last month")
+        case .last3Months: AppLanguage.localized("in 3 months")
         }
-        let when = selectedDay.map { "on " + $0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) } ?? period
+        let when = selectedDay.map { AppLanguage.localized("on \($0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))") } ?? period
         return HStack(alignment: .bottom, spacing: Space.m) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: "\(verb) \(when)")
@@ -297,10 +297,10 @@ struct HistoryView: View {
 
     private func name(_ filter: HistoryFilter) -> String {
         switch filter {
-        case .all: "All payments"
-        case .moneyOut: "Expenses"
-        case .moneyIn: "Income"
-        case .moves: "Transfers"
+        case .all: AppLanguage.localized("All payments")
+        case .moneyOut: AppLanguage.localized("Expenses")
+        case .moneyIn: AppLanguage.localized("Income")
+        case .moves: AppLanguage.localized("Transfers")
         }
     }
 
@@ -311,9 +311,9 @@ struct HistoryView: View {
         let date = section.day.formatted(.dateTime.day().month(.abbreviated))
         let title: String
         if section.day == store.startOfToday {
-            title = "Today, \(date)"
+            title = AppLanguage.localized("Today, \(date)")
         } else if section.day == calendar.date(byAdding: .day, value: -1, to: store.startOfToday) {
-            title = "Yesterday, \(date)"
+            title = AppLanguage.localized("Yesterday, \(date)")
         } else {
             title = "\(section.day.formatted(.dateTime.weekday(.wide))), \(date)"
         }

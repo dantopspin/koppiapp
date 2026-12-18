@@ -57,12 +57,12 @@ struct ShowcaseNumber: View {
     private func number(_ loop: Double) -> some View {
         let step = loop < 0.14 ? 0 : loop < 0.275 ? 1 : loop < 0.41 ? 2 : 3
         return VStack(alignment: .leading, spacing: Space.m) {
-            Text(verbatim: "To spend").font(.medeo(15, weight: .semibold))
+            Text("To spend").font(.medeo(15, weight: .semibold))
             Text(verbatim: Self.amounts[step])
                 .font(.medeo(64, weight: .semibold))
                 .tracking(-2)
                 .frame(height: 80)
-            Text(verbatim: "left today").font(.medeo(15))
+            Text("left today").font(.medeo(15))
         }
         .padding(28)
         .foregroundStyle(.white)
@@ -136,7 +136,7 @@ struct ShowcaseSum: View {
                 VStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { index in
                         HStack {
-                            Text(verbatim: Self.rows[index].0)
+                            Text(LocalizedStringKey(Self.rows[index].0))
                                 .font(.medeo(17))
                                 .foregroundStyle(KoppiColor.secondary)
                             Spacer()
@@ -153,10 +153,10 @@ struct ShowcaseSum: View {
                 .background(panelFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: Space.m) {
-                    Text(verbatim: "To spend").font(.medeo(15, weight: .semibold))
+                    Text("To spend").font(.medeo(15, weight: .semibold))
                     HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                         Text(verbatim: "$62").font(.medeo(64, weight: .semibold)).tracking(-2)
-                        Text(verbatim: "today").font(.medeo(17))
+                        Text("today").font(.medeo(17))
                     }
                 }
                 .padding(28)
@@ -181,7 +181,7 @@ struct ShowcaseSum: View {
 // MARK: 3 · Logging
 
 struct ShowcaseLogging: View {
-    private static let modes = ["Type", "Speak", "Scan", "Apple Pay"]
+    private static let modes = ["showcase.type", "showcase.speak", "showcase.scan", "Apple Pay"]
     private static let results = [("Coffee", "−$4.50"), ("Taxi", "−$12.00"), ("Groceries", "−$32.40"), ("Blue Bottle", "−$5.80")]
 
     var body: some View {
@@ -192,7 +192,7 @@ struct ShowcaseLogging: View {
             VStack(spacing: Space.l) {
                 HStack(spacing: 0) {
                     ForEach(0..<4, id: \.self) { index in
-                        Text(verbatim: Self.modes[index])
+                        Text(LocalizedStringKey(Self.modes[index]))
                             .font(.medeo(13, weight: .bold))
                             .foregroundStyle(index == mode ? Color.white : KoppiColor.ink)
                             .frame(maxWidth: .infinity, minHeight: 32)
@@ -211,8 +211,8 @@ struct ShowcaseLogging: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(verbatim: Self.results[mode].0).font(.medeo(17, weight: .bold))
-                        Text(verbatim: "Saved").font(.medeo(13)).foregroundStyle(KoppiColor.secondary)
+                        Text(LocalizedStringKey(Self.results[mode].0)).font(.medeo(17, weight: .bold))
+                        Text("Saved").font(.medeo(13)).foregroundStyle(KoppiColor.secondary)
                     }
                     Spacer()
                     Text(verbatim: Self.results[mode].1).font(.medeo(22, weight: .bold))
@@ -275,24 +275,24 @@ struct ShowcaseLogging: View {
                         .scaleEffect(y: 0.25 + 0.75 * wave)
                 }
             }
-            Text(verbatim: "“taxi twelve”").font(.medeo(22))
+            Text("“taxi twelve”").font(.medeo(22))
         }
     }
 
     private func scanning(_ time: Double) -> some View {
         let sweep = 1 - abs((time / 1.4).truncatingRemainder(dividingBy: 2) - 1)
         return VStack(spacing: Space.m) {
-            Text(verbatim: "MARKET").font(.medeo(15, weight: .bold))
+            Text("MARKET").font(.medeo(15, weight: .bold))
             ForEach([("Milk", "2.10"), ("Eggs", "4.30"), ("Chicken", "18.00"), ("Fruit", "8.00")], id: \.0) { line in
                 HStack {
-                    Text(verbatim: line.0)
+                    Text(LocalizedStringKey(line.0))
                     Spacer()
                     Text(verbatim: line.1)
                 }
                 .foregroundStyle(KoppiColor.secondary)
             }
             HStack {
-                Text(verbatim: "TOTAL")
+                Text("TOTAL")
                 Spacer()
                 Text(verbatim: "32.40")
             }
@@ -315,7 +315,7 @@ struct ShowcaseLogging: View {
         VStack(spacing: Space.xs) {
             Text(verbatim: "Apple Pay · Blue Bottle").font(.medeo(13)).foregroundStyle(KoppiColor.secondary)
             Text(verbatim: "$5.80").font(.medeo(40, weight: .bold))
-            Text(verbatim: "Confirm")
+            Text("Confirm")
                 .font(.medeo(17, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -385,11 +385,11 @@ struct ShowcaseReminders: View {
                 .background(KoppiColor.violet, in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(verbatim: content.0).font(.medeo(13, weight: .bold))
+                    Text(LocalizedStringKey(content.0)).font(.medeo(13, weight: .bold))
                     Spacer()
-                    Text(verbatim: content.2).font(.medeo(11)).foregroundStyle(KoppiColor.secondary)
+                    Text(LocalizedStringKey(content.2)).font(.medeo(11)).foregroundStyle(KoppiColor.secondary)
                 }
-                Text(verbatim: content.1)
+                Text(LocalizedStringKey(content.1))
                     .font(.medeo(13))
                     .foregroundStyle(KoppiColor.secondary)
                     .lineLimit(2)

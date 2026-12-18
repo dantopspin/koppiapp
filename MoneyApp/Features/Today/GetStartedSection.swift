@@ -18,7 +18,7 @@ struct GetStartedSection: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Get started").font(.medeo(17, weight: .bold))
                 Spacer()
-                Text(verbatim: "\(steps.count(where: \.done)) of 3")
+                Text("\(steps.count(where: \.done)) of 3")
                     .font(.medeo(13, relativeTo: .footnote))
                     .foregroundStyle(KoppiColor.secondary)
             }

@@ -365,7 +365,7 @@ private struct GoalMoveView: View {
                     VStack(alignment: .leading, spacing: Space.s) {
                         if short, let source, let balance = store.availableBalance(of: source) {
                             let shown = hidden ? "••••" : balance.shown(main: store.currencyCode)
-                            Text(verbatim: "Only \(shown) in \(source.name).")
+                            Text("Only \(shown) in \(source.name).")
                         }
                         Text("This records a transfer in Koppi. It does not move money at your bank.")
                     }

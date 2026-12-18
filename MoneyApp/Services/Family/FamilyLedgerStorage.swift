@@ -17,6 +17,12 @@ actor FamilyLedgerStorage {
     struct Opened: Sendable {
         let snapshot: MoneySnapshot
         let revision: Revision
+        var spaceID: UUID { revision.scope.spaceID }
+
+        fileprivate init(snapshot: MoneySnapshot, revision: Revision) {
+            self.snapshot = snapshot
+            self.revision = revision
+        }
     }
 
     enum StorageError: Error, Equatable {

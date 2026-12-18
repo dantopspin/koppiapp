@@ -38,3 +38,13 @@ Do not enable either legacy sync flag. No real user data migration or App Store 
 - Apple https://developer.apple.com/documentation/storekit/testing-family-sharing
 
 No external code has been copied in this first milestone. Pin source versions, inspect per-file licenses and retain notices for any subsequent copied code.
+
+## Milestone 2 — versioned record boundary (source only)
+
+- FamilyRecordCodec projects only from FamilyLedgerStorage.Opened, never from a raw personal snapshot. Typed entity bodies preserve full Money models, current plan, two-legged transfers, goals, recurring income, debts, assets, categories, trips, cycle/net-worth history, and hashed statement-deletion evidence. Check queue, favorites, merchant rules, default account and unread-summary UI state are local.
+- FamilyRecordSet validates space ID, schema, stable record key and uniqueness; decodes through the same validation. Explicit retained tombstones for every deletable entity; never infer remote deletes from incomplete fetches. Initial remote join must bootstrap from a complete remote record set, not project a blank local plan.
+- Full candidate validation reuses LocalBackupService and LedgerIntegrityAudit, rejects legacy placeholder transfers, cross-currency/account mismatch, malformed evidence, deleted-ID resurrection, and duplicate bill settlements.
+- FamilyRecordSetMerge merges complete known versions by semantic record equality and returns conflicts with base/local/remote. Candidate financial validation fails closed; no partial publication. Cross-record conflict review and durable checkpoint integration remain required.
+- FamilyCloudRecordCodec uses new zone name KoppiFamily-v1-{space UUID} and new record type KoppiFamilyRecordV1, writes full typed payload to encryptedPayloadV1 only, validates zone and key, preserves CKRecord system fields/change tag. No requests are performed. 512 KiB application-side per-record cap. Real CloudKit schema development/promotion is not done.
+- Added FamilyRecordCodecTests for round trips, local-only preference isolation, duplicate and cross-space records, independent offline edits, concurrent monetary and bill conflicts, deletion/absence, and encrypted CKRecord mapping. Compilation and tests NOT run.
+- Still needed: persistent per-account CKSyncEngine state, outbox/checkpoint with full committed record set including non-payment tombstones, transport events, share lifecycle, authorization, owner time zone/calendar and rollover coordination, scope-aware app integration. Do not connect the codec to any global store until those gates pass.

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WidgetKit
 
 /// What the watch knows, and how it talks to the iPhone.
 @MainActor
@@ -32,6 +33,7 @@ final class WatchModel: NSObject {
         if let data = UserDefaults.standard.data(forKey: pendingKey) {
             pending = (try? JSONDecoder().decode([WatchExpense].self, from: data)) ?? []
         }
+        publishWidget()
     }
 
     func start() {
@@ -63,6 +65,7 @@ final class WatchModel: NSObject {
             }
         }
         confirmation = Confirmation(added: amountMinorUnits, remaining: remainingNow)
+        publishWidget()
     }
 
     fileprivate func apply(_ data: Data) {
@@ -73,6 +76,43 @@ final class WatchModel: NSObject {
         let weekAgo = Date.now.addingTimeInterval(-7 * 24 * 3600)
         pending.removeAll { confirmed.contains($0.id) || $0.date < weekAgo }
         savePending()
+        publishWidget()
+    }
+
+    private var lastWidget: WatchWidgetSnapshot?
+
+    /// Hand today's number to the watch face complications.
+    private func publishWidget() {
+        let snapshot: WatchWidgetSnapshot
+        if let payload, payload.hasPlan, !payload.isLocked {
+            func money(_ minor: Int) -> String {
+                WatchMoney.text(minorUnits: minor, currencyCode: payload.currencyCode,
+                                fractionDigits: payload.fractionDigits, wholeUnits: true)
+            }
+            let remaining = remainingNow
+            let over = remaining < 0
+            let progress = payload.dailyAmount > 0
+                ? min(1, max(0, Double(remaining) / Double(payload.dailyAmount))) : 0
+            snapshot = WatchWidgetSnapshot(
+                state: .ready,
+                amountText: money(abs(remaining)),
+                unitText: over ? String(localized: "over") : String(localized: "left"),
+                tomorrowText: payload.tomorrowAmount.map { String(localized: "Tomorrow \(money($0))") },
+                progress: progress, isOver: over, message: nil)
+        } else {
+            let locked = payload?.isLocked == true
+            let message = payload == nil ? String(localized: "Open Koppi on your iPhone")
+                : locked ? String(localized: "Unlock Koppi on your iPhone")
+                : String(localized: "Set up your plan in Koppi")
+            snapshot = WatchWidgetSnapshot(state: locked ? .locked : .setup, amountText: "", unitText: "",
+                                           tomorrowText: nil, progress: 0, isOver: false, message: message)
+        }
+        guard snapshot != lastWidget else { return }
+        lastWidget = snapshot
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults(suiteName: WatchWidgetSnapshot.suite)?.set(data, forKey: WatchWidgetSnapshot.key)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func savePending() {

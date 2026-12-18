@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		1245964F30D5360400BBBEE1 /* KoppiWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1245963130D5360200BBBEE1 /* KoppiWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1245967730D5488200BBBEE1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12464CBF30D4FEAE00C69A21 /* WidgetKit.framework */; };
+		1245967830D5488200BBBEE1 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12464CC130D4FEAE00C69A21 /* SwiftUI.framework */; };
+		1245968330D5488400BBBEE1 /* KoppiWatchWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1245967630D5488200BBBEE1 /* KoppiWatchWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		12464CC030D4FEAE00C69A21 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12464CBF30D4FEAE00C69A21 /* WidgetKit.framework */; };
 		12464CC230D4FEAE00C69A21 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12464CC130D4FEAE00C69A21 /* SwiftUI.framework */; };
 		12464CCF30D4FEB000C69A21 /* KoppiWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 12464CBD30D4FEAE00C69A21 /* KoppiWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -34,6 +37,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 1245963030D5360200BBBEE1;
 			remoteInfo = "KoppiWatch Watch App";
+		};
+		1245968130D5488400BBBEE1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1245967530D5488200BBBEE1;
+			remoteInfo = KoppiWatchWidgetExtension;
 		};
 		12464CCD30D4FEB000C69A21 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -63,6 +73,17 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1245968830D5488400BBBEE1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1245968330D5488400BBBEE1 /* KoppiWatchWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		12464CD430D4FEB000C69A21 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -80,6 +101,8 @@
 		1245963130D5360200BBBEE1 /* KoppiWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KoppiWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1245963D30D5360400BBBEE1 /* KoppiWatch Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "KoppiWatch Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1245964730D5360400BBBEE1 /* KoppiWatch Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "KoppiWatch Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1245967630D5488200BBBEE1 /* KoppiWatchWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KoppiWatchWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1245968930D548FB00BBBEE1 /* KoppiWatchWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KoppiWatchWidgetExtension.entitlements; sourceTree = "<group>"; };
 		12464CBD30D4FEAE00C69A21 /* KoppiWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KoppiWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		12464CBF30D4FEAE00C69A21 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		12464CC130D4FEAE00C69A21 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -89,6 +112,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		1245968730D5488400BBBEE1 /* Exceptions for "KoppiWatchWidget" folder in "KoppiWatchWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 1245967530D5488200BBBEE1 /* KoppiWatchWidgetExtension */;
+		};
 		12464CD330D4FEB000C69A21 /* Exceptions for "KoppiWidget" folder in "KoppiWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -119,6 +149,14 @@
 		1245964A30D5360400BBBEE1 /* KoppiWatch Watch AppUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "KoppiWatch Watch AppUITests";
+			sourceTree = "<group>";
+		};
+		1245967930D5488200BBBEE1 /* KoppiWatchWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				1245968730D5488400BBBEE1 /* Exceptions for "KoppiWatchWidget" folder in "KoppiWatchWidgetExtension" target */,
+			);
+			path = KoppiWatchWidget;
 			sourceTree = "<group>";
 		};
 		12464CC330D4FEAE00C69A21 /* KoppiWidget */ = {
@@ -178,6 +216,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1245967330D5488200BBBEE1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1245967830D5488200BBBEE1 /* SwiftUI.framework in Frameworks */,
+				1245967730D5488200BBBEE1 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		12464CBA30D4FEAE00C69A21 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -215,6 +262,7 @@
 				1245963130D5360200BBBEE1 /* KoppiWatch Watch App.app */,
 				1245963D30D5360400BBBEE1 /* KoppiWatch Watch AppTests.xctest */,
 				1245964730D5360400BBBEE1 /* KoppiWatch Watch AppUITests.xctest */,
+				1245967630D5488200BBBEE1 /* KoppiWatchWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -222,6 +270,7 @@
 		8D3FC6DB5D0827F168A73277 = {
 			isa = PBXGroup;
 			children = (
+				1245968930D548FB00BBBEE1 /* KoppiWatchWidgetExtension.entitlements */,
 				12464CD530D4FF4A00C69A21 /* KoppiWidgetExtension.entitlements */,
 				CE882751F8B3EE4485706ED4 /* MoneyApp */,
 				D236FE8BF1D4779E8CA80529 /* Shared */,
@@ -230,6 +279,7 @@
 				1245963230D5360200BBBEE1 /* KoppiWatch Watch App */,
 				1245964030D5360400BBBEE1 /* KoppiWatch Watch AppTests */,
 				1245964A30D5360400BBBEE1 /* KoppiWatch Watch AppUITests */,
+				1245967930D5488200BBBEE1 /* KoppiWatchWidget */,
 				12464CBE30D4FEAE00C69A21 /* Frameworks */,
 				86024CAD1E83101D97359D73 /* Products */,
 			);
@@ -245,10 +295,12 @@
 				1245962D30D5360200BBBEE1 /* Sources */,
 				1245962E30D5360200BBBEE1 /* Frameworks */,
 				1245962F30D5360200BBBEE1 /* Resources */,
+				1245968830D5488400BBBEE1 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				1245968230D5488400BBBEE1 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				1245963230D5360200BBBEE1 /* KoppiWatch Watch App */,
@@ -305,6 +357,28 @@
 			productName = "KoppiWatch Watch AppUITests";
 			productReference = 1245964730D5360400BBBEE1 /* KoppiWatch Watch AppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		1245967530D5488200BBBEE1 /* KoppiWatchWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1245968430D5488400BBBEE1 /* Build configuration list for PBXNativeTarget "KoppiWatchWidgetExtension" */;
+			buildPhases = (
+				1245967230D5488200BBBEE1 /* Sources */,
+				1245967330D5488200BBBEE1 /* Frameworks */,
+				1245967430D5488200BBBEE1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				1245967930D5488200BBBEE1 /* KoppiWatchWidget */,
+			);
+			name = KoppiWatchWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = KoppiWatchWidgetExtension;
+			productReference = 1245967630D5488200BBBEE1 /* KoppiWatchWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		12464CBC30D4FEAE00C69A21 /* KoppiWidgetExtension */ = {
 			isa = PBXNativeTarget;
@@ -400,6 +474,9 @@
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 1245963030D5360200BBBEE1;
 					};
+					1245967530D5488200BBBEE1 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					12464CBC30D4FEAE00C69A21 = {
 						CreatedOnToolsVersion = 27.2;
 					};
@@ -433,6 +510,7 @@
 				1245963030D5360200BBBEE1 /* KoppiWatch Watch App */,
 				1245963C30D5360400BBBEE1 /* KoppiWatch Watch AppTests */,
 				1245964630D5360400BBBEE1 /* KoppiWatch Watch AppUITests */,
+				1245967530D5488200BBBEE1 /* KoppiWatchWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -453,6 +531,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1245964530D5360400BBBEE1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1245967430D5488200BBBEE1 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -504,6 +589,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1245967230D5488200BBBEE1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		12464CB930D4FEAE00C69A21 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -542,6 +634,11 @@
 			isa = PBXTargetDependency;
 			target = 1245963030D5360200BBBEE1 /* KoppiWatch Watch App */;
 			targetProxy = 1245964D30D5360400BBBEE1 /* PBXContainerItemProxy */;
+		};
+		1245968230D5488400BBBEE1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1245967530D5488200BBBEE1 /* KoppiWatchWidgetExtension */;
+			targetProxy = 1245968130D5488400BBBEE1 /* PBXContainerItemProxy */;
 		};
 		12464CCE30D4FEB000C69A21 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -588,6 +685,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = "KoppiWatch Watch App/KoppiWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 22;
 				DEVELOPMENT_TEAM = 4FUGKH9SC7;
@@ -616,6 +714,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -661,6 +760,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = "KoppiWatch Watch App/KoppiWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 22;
 				DEVELOPMENT_TEAM = 4FUGKH9SC7;
@@ -684,6 +784,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -934,6 +1035,151 @@
 				TARGETED_DEVICE_FAMILY = 4;
 				TEST_TARGET_NAME = "KoppiWatch Watch App";
 				WATCHOS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Release;
+		};
+		1245968530D5488400BBBEE1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = KoppiWatchWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 22;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KoppiWatchWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = KoppiWatchWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.watchkitapp.KoppiWatchWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		1245968630D5488400BBBEE1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = KoppiWatchWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 22;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KoppiWatchWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = KoppiWatchWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.watchkitapp.KoppiWatchWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = Release;
 		};
@@ -1252,6 +1498,15 @@
 			buildConfigurations = (
 				1245965830D5360400BBBEE1 /* Debug */,
 				1245965930D5360400BBBEE1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1245968430D5488400BBBEE1 /* Build configuration list for PBXNativeTarget "KoppiWatchWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1245968530D5488400BBBEE1 /* Debug */,
+				1245968630D5488400BBBEE1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -23,7 +23,7 @@
           "locale": "en_US"
         }
       ],
-      "productID": "pro.lifetime",
+      "productID": "com.koppiapp.koppi.pro.lifetime",
       "referenceName": "Pro Lifetime",
       "type": "NonConsumable"
     }

@@ -12,7 +12,7 @@ final class PurchaseManager {
     static let yearlyID = "com.koppiapp.koppi.pro.yearly"
     static let monthlyID = "com.koppiapp.koppi.pro.monthly"
     static let welcomeID = "com.koppiapp.koppi.pro.annual.welcome"
-    static let lifetimeID = "pro.lifetime"
+    static let lifetimeID = "com.koppiapp.koppi.pro.lifetime"
     static let productIDs = [yearlyID, monthlyID, welcomeID, lifetimeID]
     static let regularProductIDs = [yearlyID, monthlyID, lifetimeID]
 

@@ -19,30 +19,12 @@ struct TodayCards: View {
     }
 
     var body: some View {
-        let hiddenCount = max(0, stack.count - 3)
-        VStack(spacing: 0) {
-            cardStack
-            if hiddenCount > 0 {
-                // The other cards are behind the stack: say so, and open the full list.
-                Button { showAll = true } label: {
-                    Text("+\(hiddenCount) more")
-                        .font(.medeo(13, weight: .medium, relativeTo: .footnote))
-                        .foregroundStyle(KoppiColor.ink.opacity(0.75))
-                        .padding(.horizontal, Space.m)
-                        .frame(height: 28)
-                        .background(KoppiColor.tappable, in: Capsule())
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .padding(.vertical, -8)
-                .accessibilityLabel("\(hiddenCount) more cards, show all")
+        cardStack
+            .sheet(isPresented: $showAll) { allCards }
+            .sheet(item: $editing) { card in
+                EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
+                    .navigationTransition(.zoom(sourceID: card.id, in: zoom))
             }
-        }
-        .sheet(isPresented: $showAll) { allCards }
-        .sheet(item: $editing) { card in
-            EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
-                .navigationTransition(.zoom(sourceID: card.id, in: zoom))
-        }
     }
 
     private var cardStack: some View {

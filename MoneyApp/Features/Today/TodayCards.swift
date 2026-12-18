@@ -98,15 +98,16 @@ struct TodayCards: View {
                 .padding(.top, Space.m)
                 meter(allowance)
                     .padding(.top, Space.m)
-                HStack {
-                    HStack(spacing: Space.xs) {
-                        Amount(Money(minorUnits: allowance.spentToday, currencyCode: store.currencyCode), tidy: true)
-                        Text("of")
-                        Amount(Money(minorUnits: allowance.dailyAmount, currencyCode: store.currencyCode), tidy: true)
-                        Text("spent")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s) {
+                        spentLine(allowance)
+                        Spacer(minLength: Space.s)
+                        Text("\(allowance.daysLeft) days to payday").lineLimit(1)
                     }
-                    Spacer()
-                    Text("\(allowance.daysLeft) days to payday")
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        spentLine(allowance)
+                        Text("\(allowance.daysLeft) days to payday").lineLimit(1)
+                    }
                 }
                 .font(.medeo(13, relativeTo: .footnote))
                 .padding(.top, Space.m)
@@ -123,6 +124,18 @@ struct TodayCards: View {
         .foregroundStyle(.white)
         .frame(height: caseHeight)
         .background { CaseBackground() }
+    }
+
+    /// "93.98 ¥ of 416.21 ¥ spent" on one line, never wrapped mid-word.
+    private func spentLine(_ allowance: DailyAllowance) -> some View {
+        HStack(spacing: Space.xs) {
+            Amount(Money(minorUnits: allowance.spentToday, currencyCode: store.currencyCode), tidy: true)
+            Text("of")
+            Amount(Money(minorUnits: allowance.dailyAmount, currencyCode: store.currencyCode), tidy: true)
+            Text("spent")
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func meter(_ allowance: DailyAllowance) -> some View {

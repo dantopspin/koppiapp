@@ -162,6 +162,15 @@ extension MoneyStore {
         refreshOpeningCash()
         clampSetAsideToAvailable()
 
+        // The file is written without being read back, and the next launch rejects
+        // anything our own decoder refuses, falling back to the older copy. So prove
+        // the new ledger reads back before saving it; otherwise undo the switch.
+        guard let data = try? JSONEncoder().encode(snapshot),
+              (try? JSONDecoder().decode(MoneySnapshot.self, from: data)) != nil else {
+            restore(prior)
+            return nil
+        }
+
         do {
             try commitPaymentChanges(restoring: prior)
         } catch {
@@ -169,5 +178,12 @@ extension MoneyStore {
             return nil
         }
         return plan.limit
+    }
+
+    private func restore(_ prior: MoneySnapshot) {
+        cards = prior.cards
+        payments = prior.payments
+        bills = prior.bills
+        plan = prior.plan
     }
 }

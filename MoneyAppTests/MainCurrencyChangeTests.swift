@@ -98,4 +98,20 @@ struct MainCurrencyChangeTests {
         #expect(store.payments.map(\.amount) == before)
         #expect(store.payments.allSatisfy { $0.planAmount.currencyCode == "GBP" })
     }
+
+    @Test("The switched ledger reads back from disk format")
+    func switchedLedgerDecodes() throws {
+        let store = makeStore()
+        let card = try #require(store.cards.first)
+        store.saveSpoken([SpokenPayment(note: "Lunch", minorUnits: 1_200, kind: .moneyOut, category: .eatingOut, repeats: nil)], cardID: card.id)
+
+        _ = store.changeMainCurrency(to: "USD")
+        let data = try JSONEncoder().encode(store.snapshot)
+        _ = try JSONDecoder().decode(MoneySnapshot.self, from: data)
+
+        _ = store.changeMainCurrency(to: "JPY")
+        let again = try JSONEncoder().encode(store.snapshot)
+        _ = try JSONDecoder().decode(MoneySnapshot.self, from: again)
+        #expect(store.currencyCode == "JPY")
+    }
 }

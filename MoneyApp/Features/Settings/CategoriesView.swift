@@ -177,6 +177,7 @@ private struct CategoryEditorView: View {
                     .modifier(SettingsRowStyle())
                 }
             }
+            .keyboardDone()
             .font(.medeo(17))
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)

@@ -46,6 +46,7 @@ struct EditCardView: View {
                 .padding(.horizontal, Space.xl)
                 .padding(.vertical, Space.s)
             }
+            .keyboardDone()
             .scrollDismissesKeyboard(.interactively)
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)

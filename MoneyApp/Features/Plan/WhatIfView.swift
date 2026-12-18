@@ -37,6 +37,7 @@ struct WhatIfView: View {
                 .padding(.horizontal, Space.xl)
                 .padding(.top, Space.s)
             }
+            .keyboardDone()
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom) { if store.hasActivatedBudget { footer } }
             .background(KoppiColor.background)

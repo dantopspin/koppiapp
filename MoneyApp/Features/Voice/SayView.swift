@@ -53,6 +53,7 @@ struct SayView: View {
                 .padding(.horizontal, Space.xl)
                 .padding(.bottom, Space.xxl)
             }
+            .keyboardDone()
             .scrollDismissesKeyboard(.interactively)
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
@@ -571,6 +572,7 @@ private struct SpokenEditView: View {
                 }
                 .modifier(SettingsRowStyle())
             }
+            .keyboardDone()
             .font(.medeo(17))
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)

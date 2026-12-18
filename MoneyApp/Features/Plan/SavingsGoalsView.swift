@@ -272,6 +272,7 @@ private struct GoalEditorView: View {
                     .listRowBackground(formRow)
                 }
             }
+            .keyboardDone()
             .font(.medeo(17))
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)
@@ -373,6 +374,7 @@ private struct GoalMoveView: View {
                 }
                 .listRowBackground(formRow)
             }
+            .keyboardDone()
             .font(.medeo(17))
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)

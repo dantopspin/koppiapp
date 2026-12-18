@@ -235,6 +235,7 @@ private struct ThingEditorView: View {
                     .listRowBackground(Self.row)
                 }
             }
+            .keyboardDone()
             .font(.medeo(17))
             .scrollContentBackground(.hidden)
             .background(KoppiColor.background)

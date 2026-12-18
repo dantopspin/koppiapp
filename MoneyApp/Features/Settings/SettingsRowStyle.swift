@@ -21,3 +21,25 @@ extension View {
             .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+/// Lets the keyboard go away: drag the screen down, or tap Done above the keyboard.
+/// Number pads have no return key of their own, so Done is the only way out.
+struct KeyboardDone: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                                        to: nil, from: nil, for: nil)
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    func keyboardDone() -> some View { modifier(KeyboardDone()) }
+}

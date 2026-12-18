@@ -56,6 +56,7 @@ struct AddPaymentView: View {
                     .padding(.top, Space.m)
                     .padding(.bottom, Space.s)
             }
+            .keyboardDone()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)

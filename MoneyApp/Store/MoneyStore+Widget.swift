@@ -131,12 +131,14 @@ extension MoneyStore {
         }
         lastWidgetSnapshot = snapshot
         reloadFinancialWidgets()
+        WatchBridge.shared.publish(watchPayload(from: snapshot))
     }
 
     private func invalidateWidgetPublication() {
         try? WidgetSnapshot.invalidatePublishedSnapshot()
         lastWidgetSnapshot = nil
         reloadFinancialWidgets()
+        WatchBridge.shared.publish(.unavailable(locked: false))
     }
 
     private func reloadFinancialWidgets() {

@@ -46,6 +46,7 @@ struct RootTabView: View {
             LockCover.show(AppLock.shared.isLocked)
             Task { await AppLock.shared.automaticUnlock() }
             store.refreshLiveClock(force: true)
+            store.drainPendingWatchExpenses()
             _ = store.saveNetWorthObservation()
             Task {
                 await KoppiPulse.refresh(store: store, endExpired: true)
@@ -55,7 +56,10 @@ struct RootTabView: View {
         .onChange(of: AppLock.shared.isLocked) { _, locked in
             LockCover.show(locked)
             // A widget tap that arrived while locked opens once the app is unlocked.
-            if !locked { AppRouter.shared.replayDeferred(isReady: onboarded, locked: false) }
+            if !locked {
+                AppRouter.shared.replayDeferred(isReady: onboarded, locked: false)
+                store.drainPendingWatchExpenses()
+            }
         }
         // Widget and Island taps (moneyapp://add, moneyapp://checklist). They only
         // open screens, and wait for onboarding and the lock.

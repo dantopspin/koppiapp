@@ -68,6 +68,14 @@ extension WatchBridge: WCSessionDelegate {
         Task { @MainActor in self.push(force: true) }
     }
 
+    /// Instant delivery while both apps are awake. The queued copy (didReceiveUserInfo) is the backup;
+    /// recording is idempotent by payment id, so getting both is harmless.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let data = message[WatchExpense.userInfoKey] as? Data,
+              let expense = try? JSONDecoder().decode(WatchExpense.self, from: data) else { return }
+        Task { @MainActor in self.receive(expense) }
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         guard let data = userInfo[WatchExpense.userInfoKey] as? Data,
               let expense = try? JSONDecoder().decode(WatchExpense.self, from: data) else { return }

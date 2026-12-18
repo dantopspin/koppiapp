@@ -59,6 +59,7 @@ struct QuickAddWidget: Widget {
         }
         .configurationDisplayName("Quick add")
         .description("Log a saved payment with one tap.")
+        .contentMarginsDisabled()
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -98,6 +99,8 @@ struct QuickAddView: View {
                 note("No favourites yet", "Save a payment as a favourite in Koppi")
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .widgetURL(URL(string: "moneyapp://today"))
     }
 
@@ -148,8 +151,8 @@ private struct PresetRow: View {
     static func amount(_ preset: WidgetSnapshot.QuickAddPreset) -> String {
         var scale = 1
         for _ in 0..<preset.fractionDigits { scale *= 10 }
-        return WidgetSnapshot.format(preset.amountMinorUnits, currencyCode: preset.currencyCode,
-                                     fractionDigits: preset.fractionDigits,
+        return WidgetSnapshot.narrow(preset.amountMinorUnits, code: preset.currencyCode,
+                                     digits: preset.fractionDigits,
                                      showsFraction: preset.amountMinorUnits % scale != 0)
     }
 }

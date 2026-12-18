@@ -53,13 +53,24 @@ extension WidgetSnapshot {
 
     /// "$48" for whole amounts, "$4.50" when there are cents. Same rule as the app.
     func tidy(_ minorUnits: Int) -> String {
-        format(minorUnits, showsFraction: minorUnits % scale != 0)
+        Self.narrow(minorUnits, code: currencyCode, digits: fractionDigits, showsFraction: minorUnits % scale != 0)
     }
 
     /// "$48" rounded to a whole unit, for the small Lock Screen circle.
     func whole(_ minorUnits: Int) -> String {
         let rounded = (minorUnits + scale / 2) / scale * scale
-        return format(rounded, showsFraction: false)
+        return Self.narrow(rounded, code: currencyCode, digits: fractionDigits, showsFraction: false)
+    }
+
+    /// The short symbol ("$", not "US$"), like the app's main currency.
+    static func narrow(_ minorUnits: Int, code: String, digits: Int, showsFraction: Bool) -> String {
+        guard (0...9).contains(digits) else { return "—" }
+        var divisor = Decimal(1)
+        for _ in 0..<digits { divisor *= 10 }
+        let style = Decimal.FormatStyle.Currency(code: code, locale: .current)
+            .presentation(.narrow)
+            .precision(.fractionLength(showsFraction ? digits : 0))
+        return (Decimal(minorUnits) / divisor).formatted(style)
     }
 
     /// How much of today's number is gone, 0 to 1.

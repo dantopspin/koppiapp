@@ -68,6 +68,12 @@ struct RootTabView: View {
             LockCover.show(AppLock.shared.isLocked)
         }
         .task { await AppLock.shared.automaticUnlock() }
+        #if DEBUG
+        // The demo store never saves, so it never tells the widgets anything.
+        // Publish by hand here so they can be checked against the numbers on screen.
+        .task { store.publishWidgetSnapshot() }
+        .onChange(of: store.widgetSnapshot) { _, _ in store.publishWidgetSnapshot() }
+        #endif
     }
 }
 

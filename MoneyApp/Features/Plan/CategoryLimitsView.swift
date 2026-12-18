@@ -69,7 +69,7 @@ struct CategoryLimitsView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
             HStack(spacing: Space.xs) {
-                Amount(Money(minorUnits: limit, currencyCode: currency), prefix: "of ")
+                Amount(Money(minorUnits: limit, currencyCode: currency), prefix: AppLanguage.localized("of") + " ")
                 Text("this period")
             }
             .font(.medeo(13, relativeTo: .footnote))
@@ -97,13 +97,13 @@ struct CategoryLimitsView: View {
                         Text(verbatim: store.categoryName(item.category))
                         Spacer(minLength: Space.s)
                         Amount(Money(minorUnits: item.spent, currencyCode: currency), tidy: true)
-                        Amount(Money(minorUnits: item.limit, currencyCode: currency), tidy: true, prefix: "of ")
+                        Amount(Money(minorUnits: item.limit, currencyCode: currency), tidy: true, prefix: AppLanguage.localized("of") + " ")
                     }
                     .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     bar(spent: item.spent, limit: item.limit)
-                    Text(verbatim: beyond > 0 ? "\(shown) over" : "\(Int(item.fraction * 100))% used")
+                    Text(verbatim: beyond > 0 ? AppLanguage.localized("\(shown) over") : AppLanguage.localized("\(Int(item.fraction * 100))% used"))
                         .font(.medeo(13, relativeTo: .footnote))
                         .foregroundStyle(beyond > 0 ? Self.over : KoppiColor.secondary)
                 }

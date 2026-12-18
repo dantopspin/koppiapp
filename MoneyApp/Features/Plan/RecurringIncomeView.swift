@@ -90,7 +90,7 @@ struct RecurringIncomeView: View {
         let account = store.card(id: income.cardID)?.name ?? ""
         let amount = hidden ? "••••" : income.amount.shown(main: store.currencyCode)
         return Button { confirming = true } label: {
-            Text(verbatim: due ? "Mark received" : "Mark received on \(day(income.nextExpectedDate))")
+            Text(verbatim: due ? AppLanguage.localized("Mark received") : AppLanguage.localized("Mark received on \(day(income.nextExpectedDate))"))
                 .font(.medeo(16, weight: .semibold))
                 .foregroundStyle(due ? Color.white : KoppiColor.secondary)
                 .frame(maxWidth: .infinity, minHeight: 52)
@@ -113,11 +113,11 @@ struct RecurringIncomeView: View {
 
 private func cadence(_ repeats: Bill.Repeat) -> String {
     switch repeats {
-    case .weekly: "every week"
-    case .everyTwoWeeks: "every 2 weeks"
-    case .monthly: "every month"
-    case .everyThreeMonths: "every 3 months"
-    case .yearly: "every year"
+    case .weekly: AppLanguage.localized("every week")
+    case .everyTwoWeeks: AppLanguage.localized("every 2 weeks")
+    case .monthly: AppLanguage.localized("every month")
+    case .everyThreeMonths: AppLanguage.localized("every 3 months")
+    case .yearly: AppLanguage.localized("every year")
     }
 }
 

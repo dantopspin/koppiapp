@@ -80,7 +80,7 @@ struct DebtsView: View {
 
     private func detail(_ debt: Debt) -> String {
         var parts: [String] = []
-        if debt.isOpen { parts.append(debt.direction == .iOwe ? "You owe" : "Owes you") }
+        if debt.isOpen { parts.append(debt.direction == .iOwe ? AppLanguage.localized("You owe") : AppLanguage.localized("Owes you")) }
         if !debt.note.isEmpty { parts.append(debt.note) }
         if let date = debt.isOpen ? debt.dueDate : debt.settledOn {
             parts.append(date.formatted(.dateTime.day().month(.abbreviated)))

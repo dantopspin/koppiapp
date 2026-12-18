@@ -63,7 +63,7 @@ struct SubscriptionsView: View {
     }
 
     private func summary(_ summary: SubscriptionSummary) -> some View {
-        let count = "\(summary.active.count) active"
+        let count = AppLanguage.localized("\(summary.active.count) active")
         return VStack(alignment: .leading, spacing: Space.s) {
             Text(summary.isEstimate ? "Monthly cost, estimated" : "Monthly cost")
                 .font(.medeo(13, relativeTo: .footnote))
@@ -93,7 +93,7 @@ struct SubscriptionsView: View {
         let date = bill.dueDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
         let detail: String
         if let change {
-            detail = "\(date) · was \(hidden ? "••••" : change.previous.shown(main: store.currencyCode))"
+            detail = AppLanguage.localized("\(date) · was \(hidden ? "••••" : change.previous.shown(main: store.currencyCode))")
         } else {
             detail = "\(date) · \(cadence(bill.repeats))"
         }
@@ -151,11 +151,11 @@ struct SubscriptionsView: View {
 
 private func cadence(_ repeats: Bill.Repeat) -> String {
     switch repeats {
-    case .weekly: "weekly"
-    case .everyTwoWeeks: "every 2 weeks"
-    case .monthly: "monthly"
-    case .everyThreeMonths: "every 3 months"
-    case .yearly: "yearly"
+    case .weekly: AppLanguage.localized("weekly")
+    case .everyTwoWeeks: AppLanguage.localized("every 2 weeks")
+    case .monthly: AppLanguage.localized("monthly")
+    case .everyThreeMonths: AppLanguage.localized("every 3 months")
+    case .yearly: AppLanguage.localized("yearly")
     }
 }
 

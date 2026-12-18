@@ -60,8 +60,8 @@ struct NetWorthView: View {
                 if !open.isEmpty {
                     header("Debts", amount: Money(minorUnits: worth.owedToYou.subtractingClamped(worth.youOwe),
                                                   currencyCode: currency))
-                    debtRow(open, .iOwe, title: "You owe", value: worth.youOwe, prefix: "−")
-                    debtRow(open, .owedToMe, title: "Owed to you", value: worth.owedToYou, prefix: "")
+                    debtRow(open, .iOwe, title: AppLanguage.localized("You owe"), value: worth.youOwe, prefix: "−")
+                    debtRow(open, .owedToMe, title: AppLanguage.localized("Owed to you"), value: worth.owedToYou, prefix: "")
                 }
             }
             .padding(.horizontal, Space.xl)

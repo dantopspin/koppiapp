@@ -45,7 +45,7 @@ struct SavingsGoalsView: View {
     private func total(_ rows: [SavingsGoalRowReadModel]) -> some View {
         let values = rows.compactMap(\.balance)
         let converted = values.compactMap { store.toPlanCurrency($0)?.minorUnits }
-        let count = rows.count == 1 ? "1 goal" : "\(rows.count) goals"
+        let count = rows.count == 1 ? AppLanguage.localized("1 goal") : AppLanguage.localized("\(rows.count) goals")
         return VStack(alignment: .leading, spacing: Space.s) {
             Text("Total saved")
                 .font(.medeo(13, relativeTo: .footnote))
@@ -55,7 +55,7 @@ struct SavingsGoalsView: View {
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
-            Text(verbatim: converted.count < values.count ? "Some goals need an exchange rate." : "Across \(count)")
+            Text(verbatim: converted.count < values.count ? AppLanguage.localized("Some goals need an exchange rate.") : AppLanguage.localized("Across \(count)"))
                 .font(.medeo(13, relativeTo: .footnote))
                 .foregroundStyle(KoppiColor.secondary)
         }
@@ -74,7 +74,7 @@ struct SavingsGoalsView: View {
                     Text(verbatim: row.goal.name)
                         .font(.medeo(17, weight: .semibold, relativeTo: .headline))
                     Spacer(minLength: Space.s)
-                    Text(verbatim: row.account?.name ?? "No account")
+                    Text(verbatim: row.account?.name ?? AppLanguage.localized("No account"))
                         .font(.medeo(13, relativeTo: .footnote))
                         .foregroundStyle(KoppiColor.secondary)
                     Image(systemName: "chevron.right")
@@ -91,7 +91,7 @@ struct SavingsGoalsView: View {
                 Amount(row.balance ?? Money(minorUnits: 0, currencyCode: currency))
                     .font(.medeo(34, weight: .semibold, relativeTo: .title))
                     .contentTransition(.numericText())
-                Amount(row.goal.target, prefix: "of ")
+                Amount(row.goal.target, prefix: AppLanguage.localized("of") + " ")
                     .font(.medeo(15, relativeTo: .subheadline))
                     .foregroundStyle(KoppiColor.secondary)
             }
@@ -147,25 +147,25 @@ struct SavingsGoalsView: View {
     /// What to do next: the deadline's pace first, then the pace seen so far.
     private func status(_ row: SavingsGoalRowReadModel) -> (headline: String, note: String?) {
         guard row.account != nil, let balance = row.balance else {
-            return ("This goal needs an account.", "Tap its name to choose one.")
+            return (AppLanguage.localized("This goal needs an account."), AppLanguage.localized("Tap its name to choose one."))
         }
-        if row.isComplete { return ("Goal reached", nil) }
+        if row.isComplete { return (AppLanguage.localized("Goal reached"), nil) }
         func day(_ date: Date) -> String { date.formatted(.dateTime.day().month(.abbreviated).year()) }
         func shown(_ money: Money) -> String { hidden ? "••••" : money.shown(main: store.currencyCode) }
         if let monthly = row.requiredMonthly, let deadline = row.goal.deadline {
-            return ("Save about \(shown(monthly)) a month", "To reach it by \(day(deadline))")
+            return (AppLanguage.localized("Save about \(shown(monthly)) a month"), AppLanguage.localized("To reach it by \(day(deadline))"))
         }
         let remaining = Money(minorUnits: max(0, row.goal.target.minorUnits - balance.minorUnits),
                               currencyCode: balance.currencyCode)
         if let deadline = row.goal.deadline, deadline <= store.now {
-            return ("\(shown(remaining)) to go", "The deadline, \(day(deadline)), has passed.")
+            return (AppLanguage.localized("\(shown(remaining)) to go"), AppLanguage.localized("The deadline, \(day(deadline)), has passed."))
         }
         if let date = row.estimatedCompletion {
             // A guess from a few transfers: the month is as exact as it can honestly be.
             let month = date.formatted(.dateTime.month(.abbreviated).year())
-            return ("On track for \(month)", "Based on your transfers over the last 90 days")
+            return (AppLanguage.localized("On track for \(month)"), AppLanguage.localized("Based on your transfers over the last 90 days"))
         }
-        return ("\(shown(remaining)) to go", nil)
+        return (AppLanguage.localized("\(shown(remaining)) to go"), nil)
     }
 }
 

@@ -38148,6 +38148,250 @@
           }
         }
       }
+    },
+    "%lld%% used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "использовано %lld%%"
+          }
+        }
+      }
+    },
+    "Across %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всего: %@"
+          }
+        }
+      }
+    },
+    "1 goal" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 цель"
+          }
+        }
+      }
+    },
+    "Some goals need an exchange rate." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для некоторых целей нужен курс валюты."
+          }
+        }
+      }
+    },
+    "This goal needs an account." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этой цели нужен счёт."
+          }
+        }
+      }
+    },
+    "Tap its name to choose one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на название, чтобы выбрать."
+          }
+        }
+      }
+    },
+    "Save about %@ a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откладывайте около %@ в месяц"
+          }
+        }
+      }
+    },
+    "To reach it by %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы достичь цели к %@"
+          }
+        }
+      }
+    },
+    "%@ to go" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось %@"
+          }
+        }
+      }
+    },
+    "The deadline, %@, has passed." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Срок, %@, уже прошёл."
+          }
+        }
+      }
+    },
+    "On track for %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цель будет достигнута: %@"
+          }
+        }
+      }
+    },
+    "Based on your transfers over the last 90 days" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По вашим переводам за последние 90 дней"
+          }
+        }
+      }
+    },
+    "No account" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без счёта"
+          }
+        }
+      }
+    },
+    "Owes you" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Должен вам"
+          }
+        }
+      }
+    },
+    "Mark received on %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметить полученным %@"
+          }
+        }
+      }
+    },
+    "every week" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "каждую неделю"
+          }
+        }
+      }
+    },
+    "every month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "каждый месяц"
+          }
+        }
+      }
+    },
+    "every 3 months" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "раз в 3 месяца"
+          }
+        }
+      }
+    },
+    "every year" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "раз в год"
+          }
+        }
+      }
+    },
+    "yearly" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "раз в год"
+          }
+        }
+      }
+    },
+    "%@ · was %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · было %2$@"
+          }
+        }
+      }
+    },
+    "%lld goals" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld цель"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld цели"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld целей"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld цели"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

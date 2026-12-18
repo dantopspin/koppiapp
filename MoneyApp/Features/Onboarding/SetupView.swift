@@ -7,6 +7,7 @@ struct SetupView: View {
     @Environment(MoneyStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var adding: Card?
+    @State private var editing: Card?
     /// Empty until picked: a guessed payday gives a confident, wrong number.
     @State private var payday: Date?
     @State private var draft = Date.now
@@ -25,54 +26,44 @@ struct SetupView: View {
         return payday == nil ? "Choose your payday" : "Start"
     }
 
+    private var firstCard: Card? { store.activeCards.first }
+
+    /// What the daily number would be with no bills yet: money on hand over days to payday.
+    private var preview: (amount: Money, days: Int)? {
+        guard let card = firstCard, let payday else { return nil }
+        let code = card.currencyCode
+        let total = store.activeCards
+            .filter { $0.currencyCode == code }
+            .compactMap { store.availableBalance(of: $0)?.minorUnits }
+            .reduce(0, +)
+        let days = max(1, store.calendar.dateComponents([.day], from: store.startOfToday, to: payday).day ?? 1)
+        return (Money(minorUnits: max(0, total / days), currencyCode: code), days)
+    }
+
+    private var rhythmWords: LocalizedStringKey {
+        switch rhythm {
+        case .monthly: "monthly"
+        case .everyTwoWeeks: "every 2 weeks"
+        case .weekly: "weekly"
+        case .changes: "irregularly"
+        }
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    ForEach(store.activeCards) { card in
-                        LabeledContent {
-                            if let balance = store.availableBalance(of: card) { Amount(balance) }
-                        } label: {
-                            Text(verbatim: card.name)
-                        }
-                    }
-                    Button("Add card", systemImage: "plus") {
-                        adding = Card(name: "", currencyCode: store.currencyCode, tint: .ocean, openingBalance: 0)
-                    }
-                } header: {
-                    caption("Your money")
-                } footer: {
-                    caption("Add the bank card or cash you spend from, with its balance.")
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.xxxl) {
+                    sentence
+                    toSpendCase
+                    Text("This is your daily number. Change anything above and it moves.")
+                        .font(.medeo(13, relativeTo: .footnote))
+                        .foregroundStyle(KoppiColor.secondary)
+                        .padding(.horizontal, Space.xs)
                 }
-                .modifier(SettingsRowStyle())
-
-                Section {
-                    Button {
-                        draft = payday ?? tomorrow
-                        choosing = true
-                    } label: {
-                        LabeledContent("Next payday") {
-                            Group {
-                                if let payday {
-                                    Text(payday, format: .dateTime.day().month(.abbreviated).year())
-                                } else {
-                                    Text("Choose")
-                                }
-                            }
-                            .foregroundStyle(KoppiColor.accent)
-                        }
-                        .foregroundStyle(KoppiColor.ink)
-                    }
-                    Picker("Repeats", selection: $rhythm) {
-                        ForEach(PayRhythm.allCases) { Text($0.title).tag($0) }
-                    }
-                } header: {
-                    caption("Payday")
-                }
-                .modifier(SettingsRowStyle())
+                .padding(.horizontal, Space.xl)
+                .padding(.top, Space.s)
             }
             .font(.medeo(17))
-            .scrollContentBackground(.hidden)
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
             .tint(KoppiColor.accent)
@@ -116,6 +107,9 @@ struct SetupView: View {
         .sheet(item: $adding) { card in
             EditCardView(card: card, balance: nil, defaultCurrency: store.currencyCode, isNew: true)
         }
+        .sheet(item: $editing) { card in
+            EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
+        }
         .sheet(isPresented: $choosing) { calendarSheet }
         .onAppear {
             guard !opened else { return }
@@ -127,10 +121,113 @@ struct SetupView: View {
         .onChange(of: store.plan.rhythm) { readPlan() }
     }
 
-    private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.medeo(13, relativeTo: .footnote))
-            .foregroundStyle(KoppiColor.secondary)
+    // MARK: The sentence
+
+    private var sentence: some View {
+        SentenceFlow {
+            word("I have")
+            value(trailing: nil, action: openCard) {
+                if let card = firstCard, let balance = store.availableBalance(of: card) {
+                    Amount(balance)
+                } else {
+                    Text("your balance")
+                }
+            }
+            word("on my")
+            value(trailing: nil, action: openCard) {
+                if let card = firstCard { Text(verbatim: card.name) } else { Text("bank card") }
+            }
+            word("card, and I get paid on")
+            value(trailing: ",", action: openCalendar) {
+                if let payday {
+                    Text(payday, format: .dateTime.day().month(.abbreviated))
+                } else {
+                    Text("a day")
+                }
+            }
+            Menu {
+                Picker("Repeats", selection: $rhythm) {
+                    ForEach(PayRhythm.allCases) { Text($0.title).tag($0) }
+                }
+            } label: {
+                HStack(spacing: 0) {
+                    Text(rhythmWords).underline(true, color: KoppiColor.violet)
+                    Text(verbatim: ".")
+                }
+                .font(.medeo(26, weight: .semibold, relativeTo: .title))
+                .foregroundStyle(KoppiColor.violet)
+                .frame(minHeight: 44)
+            }
+        }
+    }
+
+    /// One word of the sentence at a time, so the line can wrap anywhere.
+    @ViewBuilder
+    private func word(_ text: String) -> some View {
+        ForEach(text.split(separator: " ").map(String.init), id: \.self) { piece in
+            Text(verbatim: piece)
+                .font(.medeo(26, weight: .semibold, relativeTo: .title))
+                .frame(minHeight: 44)
+        }
+    }
+
+    private func value<Label: View>(
+        trailing: String?, action: @escaping () -> Void, @ViewBuilder label: () -> Label
+    ) -> some View {
+        HStack(spacing: 0) {
+            Button(action: action) {
+                label().underline(true, color: KoppiColor.violet)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(KoppiColor.violet)
+            if let trailing { Text(verbatim: trailing).foregroundStyle(KoppiColor.ink) }
+        }
+        .font(.medeo(26, weight: .semibold, relativeTo: .title))
+        .frame(minHeight: 44)
+    }
+
+    private func openCard() {
+        if let card = firstCard {
+            editing = card
+        } else {
+            adding = Card(name: "", currencyCode: store.currencyCode, tint: .ocean, openingBalance: 0)
+        }
+    }
+
+    private func openCalendar() {
+        draft = payday ?? tomorrow
+        choosing = true
+    }
+
+    // MARK: To spend
+
+    private var toSpendCase: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("To spend").font(.medeo(15, weight: .semibold))
+            Spacer(minLength: 0)
+            if let preview {
+                Amount(preview.amount, tidy: true)
+                    .font(.medeo(56, weight: .semibold, relativeTo: .largeTitle))
+                    .tracking(-1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .contentTransition(.numericText())
+                Text(verbatim: String(localized: "left today") + " · " + String(localized: "\(preview.days) days to payday"))
+                    .font(.medeo(15, relativeTo: .subheadline))
+            } else {
+                Text(verbatim: "—")
+                    .font(.medeo(56, weight: .semibold, relativeTo: .largeTitle))
+                Text("Add a card and a payday")
+                    .font(.medeo(15, relativeTo: .subheadline))
+            }
+        }
+        .foregroundStyle(Color.white)
+        .padding(Space.xxl)
+        .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
+        .background(KoppiColor.violet, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: KoppiColor.violet.opacity(0.24), radius: 24, y: 12)
+        .animation(.smooth(duration: 0.3), value: preview?.amount)
+        .accessibilityElement(children: .combine)
     }
 
     private var calendarSheet: some View {
@@ -177,6 +274,40 @@ struct SetupView: View {
 private struct Unfaded: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+
+/// Lays words and tappable values out left to right and wraps like a paragraph.
+private struct SentenceFlow: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width ?? .infinity, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrange(width: bounds.width, subviews)
+        for (index, point) in result.points.enumerated() {
+            subviews[index].place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], size: CGSize) {
+        let gap = Space.s - Space.xs / 2 // a word space
+        var points: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight
+                rowHeight = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + gap
+            widest = max(widest, x - gap)
+            rowHeight = max(rowHeight, size.height)
+        }
+        return (points, CGSize(width: widest, height: y + rowHeight))
     }
 }
 

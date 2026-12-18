@@ -84,7 +84,7 @@ struct MainCurrencySheet: View {
                 .accessibilityAddTraits(working ? .updatesFrequently : [])
                 Button("Cancel", action: cancel)
                     .font(.medeo(17, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(KoppiColor.accent)
+                    .foregroundStyle(working ? KoppiColor.secondary.opacity(0.6) : KoppiColor.accent)
                     .frame(minHeight: 44)
                     .disabled(working)
             }

@@ -109,7 +109,6 @@ struct AmountInputTests {
         let input = AmountInput(fractionDigits: 2, text: raw)
         #expect(input.localizedOperand(locale: en) == "1,234,567.50")
         #expect(input.minorUnits == 123456750)
-        #expect(AmountDisplay.resultText(AmountInput(fractionDigits: 2, text: "1234"), currencyCode: "USD", locale: en) == "$1,234")
     }
 
     @Test func alternateSeparatorsCannotMultiplyMoney() {

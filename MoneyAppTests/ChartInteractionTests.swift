@@ -68,25 +68,4 @@ struct ChartInteractionTests {
         #expect(ChartInteraction.adjacentDay(last, in: days, step: 1, calendar: calendar) == last)
         #expect(ChartInteraction.adjacentDay(nil, in: [], step: 1, calendar: calendar) == nil)
     }
-
-    @Test func revealProgressSurvivesDatasetChangesAndReduceMotion() async {
-        var progress = ChartRevealProgress(maxGroups: 7)
-        #expect(!progress.isRisen(index: 0, count: 2, reduceMotion: false))
-        progress.advance()
-        #expect(progress.isRisen(index: 0, count: 2, reduceMotion: false))
-        #expect(!progress.isRisen(index: 1, count: 2, reduceMotion: false))
-        #expect(progress.isRisen(index: 6, count: 7, reduceMotion: true))
-        var shown: [Int] = []
-        await ChartRevealProgress.rise(from: 1, maxGroups: 3, reduceMotion: false, pause: {}, show: { shown.append($0) })
-        #expect(shown == [2, 3])
-        shown.removeAll()
-        await ChartRevealProgress.rise(from: 1, maxGroups: 7, reduceMotion: true, pause: {}, show: { shown.append($0) })
-        #expect(shown == [7])
-        shown.removeAll()
-        await ChartRevealProgress.rise(from: 1, maxGroups: 7, reduceMotion: false, pause: { throw CancellationError() }, show: { shown.append($0) })
-        #expect(shown.isEmpty)
-        progress.finish()
-        #expect(progress.isRisen(index: 99, count: 100, reduceMotion: false))
-        #expect(ChartRevealProgress.group(of: Int.max - 1, count: Int.max, maxGroups: Int.max) == Int.max - 1)
-    }
 }

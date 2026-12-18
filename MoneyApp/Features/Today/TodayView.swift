@@ -10,6 +10,7 @@ struct TodayView: View {
     @State private var showSettings = false
     @State private var adding = false
     @State private var settingUp = false
+    @Environment(PurchaseManager.self) private var purchases
 
     enum Placeholder: String, Identifiable {
         case say = "Say", scan = "Scan it", checkList = "Check list"
@@ -56,7 +57,8 @@ struct TodayView: View {
                 } else if item == .say {
                     SayView()
                 } else if item == .scan {
-                    ScanView()
+                    // Scan is Pro: free users get the paywall in the same sheet.
+                    if purchases.isPro { ScanView() } else { PaywallView(purchases: purchases) }
                 } else {
                     NavigationStack {
                         NotBuiltYet(title: item.rawValue)

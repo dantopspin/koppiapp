@@ -15,25 +15,18 @@ struct SettingsView: View {
     @AppStorage(Reminders.morningKey) private var morning = true
     @AppStorage(Reminders.limitsKey) private var limits = false
     @AppStorage("today.maskBalances") private var hidden = false
-    /// Made once, when the screen appears: each one listens to StoreKit.
-    @State private var purchases: PurchaseManager?
+    @Environment(PurchaseManager.self) private var purchases
+    @State private var showPaywall = false
     @State private var notificationsAllowed = false
     @State private var editing: Card?
     @State private var adding: Card?
     @State private var renaming = false
     @State private var nameDraft = ""
     @State private var confirmErase = false
-    @State private var proNeeded = false
 
     private var lock: AppLock { .shared }
 
-    private var isPro: Bool {
-        #if DEBUG
-        true // So adding cards can be tried before the paywall exists.
-        #else
-        purchases?.isPro ?? false
-        #endif
-    }
+    private var isPro: Bool { purchases.isPro }
 
     var body: some View {
         List {
@@ -61,8 +54,17 @@ struct SettingsView: View {
             }
             privacy
             Section("Membership") {
-                LabeledContent { Text(isPro ? "Active" : "Free") } label: { row("Koppi Pro", "star") }
+                if isPro {
+                    LabeledContent { Text("Active") } label: { row("Koppi Pro", "star") }
+                        .modifier(SettingsRowStyle())
+                } else {
+                    Button { showPaywall = true } label: {
+                        LabeledContent { Text("Free") } label: { row("Koppi Pro", "star") }
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                     .modifier(SettingsRowStyle())
+                }
             }
             data
             about
@@ -90,17 +92,10 @@ struct SettingsView: View {
             Button("Save") { name = nameDraft.trimmingCharacters(in: .whitespaces) }
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Koppi Pro", isPresented: $proNeeded) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("More than two cards needs Pro. The paywall isn't built yet.")
-        }
+        .sheet(isPresented: $showPaywall) { PaywallView(purchases: purchases) }
         .task {
             if joined == 0 { joined = Date.now.timeIntervalSinceReferenceDate }
             notificationsAllowed = await Reminders.isAllowed()
-            let manager = purchases ?? PurchaseManager()
-            purchases = manager
-            await manager.refreshEntitlements()
         }
     }
 
@@ -179,7 +174,7 @@ struct SettingsView: View {
                     if isPro || store.cards.count < 2 {
                         adding = Card(name: "", currencyCode: store.currencyCode, tint: .ocean, openingBalance: 0)
                     } else {
-                        proNeeded = true
+                        showPaywall = true
                     }
                 }
                 .font(.subheadline.weight(.medium))

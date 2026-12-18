@@ -73,6 +73,10 @@ struct SettingsView: View {
             #if DEBUG
             Section("Debug only") {
                 IslandPreviewRows()
+                Button(String("Send evening recap in 8 s")) { Task { await Reminders.debugEveningRecap(for: store) } }
+                    .modifier(SettingsRowStyle())
+                Button(String("Pretend 5 days within the number")) { Reminders.debugStreak(for: store) }
+                    .modifier(SettingsRowStyle())
             }
             #endif
             Section("Danger zone") {

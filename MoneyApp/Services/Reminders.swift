@@ -302,7 +302,7 @@ enum Reminders {
     /// Tonight's carries real numbers, rebuilt after every change. If 21:00 has
     /// passed, tomorrow's is neutral: nobody knows tomorrow's spending yet, and a
     /// guess would be worse than none. Either way it nudges to log what was missed.
-    static func eveningRequest(for store: MoneyStore, redacted: Bool = isPrivacyRedacted()) -> UNNotificationRequest? {
+    static func eveningRequest(for store: MoneyStore, redacted: Bool = isPrivacyRedacted(), forceTonight: Bool = false) -> UNNotificationRequest? {
         guard hasPlan(store), !store.isWriteBlocked else { return nil }
         let calendar = store.calendar
         guard let tonight = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: store.now) else { return nil }
@@ -312,7 +312,7 @@ enum Reminders {
         let neutral = AppLanguage.localized("Open Koppi to see today and add anything you missed.", locale: locale)
 
         let fireDate: Date
-        if tonight > store.now {
+        if tonight > store.now || forceTonight {
             fireDate = tonight
             if redacted {
                 content.body = neutral
@@ -352,6 +352,25 @@ enum Reminders {
         content.targetContentIdentifier = "today"
         return request(id: eveningID, content: content, at: fireDate, calendar: calendar)
     }
+
+#if DEBUG
+    /// Settings, debug only: shows tonight's recap in a few seconds, whatever the time is.
+    static func debugEveningRecap(for store: MoneyStore) async {
+        guard await notifications.isAllowed() else { _ = await requestPermission(); return }
+        guard let real = eveningRequest(for: store, forceTonight: true) else { return }
+        let request = UNNotificationRequest(
+            identifier: "evening-debug", content: real.content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false))
+        try? await notifications.add(request)
+    }
+
+    /// Settings, debug only: pretends the last 5 closed days were within the number.
+    static func debugStreak(for store: MoneyStore) {
+        let today = store.calendar.startOfDay(for: store.now)
+        let yesterday = store.calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        DaysUnder.save(DaysUnder.Ledger(through: yesterday, count: 5))
+    }
+#endif
 
     /// Tomorrow's daily number, if nothing else changes. The last day has none.
     static func tomorrowNumber(for store: MoneyStore) -> Int? {

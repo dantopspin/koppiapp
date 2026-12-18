@@ -23,9 +23,10 @@ struct MainCurrencyChangeTests {
             defaultCardID: pounds.id
         )
         let store = MoneyStore(snapshot: snapshot, now: .now, calendar: calendar)
-        if withRates {
-            store.rates = RateTable(base: "GBP", rates: ["GBP": 1, "USD": 1.25, "JPY": 190], updatedAt: .now)
-        }
+        // The test host may already hold cached rates from a real run: set them explicitly.
+        store.rates = withRates
+            ? RateTable(base: "GBP", rates: ["GBP": 1, "USD": 1.25, "JPY": 190], updatedAt: .now)
+            : nil
         return store
     }
 

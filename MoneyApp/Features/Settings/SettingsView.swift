@@ -84,6 +84,7 @@ struct SettingsView: View {
         .background(KoppiColor.background)
         .font(.medeo(15, relativeTo: .subheadline))
         .navigationTitle("Settings")
+        .modifier(InAppLinks())
         .navigationBarTitleDisplayMode(.large)
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $confirmErase) { EraseSheet() }

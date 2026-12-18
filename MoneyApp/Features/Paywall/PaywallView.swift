@@ -56,6 +56,7 @@ struct PaywallView: View {
         .onChange(of: flow.didClose) { _, closed in if closed { dismiss() } }
         .haptic(.success, trigger: flow.didClose)
         .haptic(.selection, trigger: flow.effectiveSelectedID)
+        .modifier(InAppLinks())
         .alert("Koppi Pro", isPresented: Binding(get: { flow.message != nil }, set: { if !$0 { flow.message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

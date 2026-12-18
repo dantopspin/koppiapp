@@ -1,3 +1,4 @@
+import SafariServices
 import SwiftUI
 
 struct SoftScrollEdges: ViewModifier {
@@ -181,4 +182,42 @@ extension View {
             if shown != new { text.wrappedValue = shown }
         }
     }
+}
+
+// MARK: Links that open inside Koppi
+
+
+/// Web links (Terms, Privacy, Support) open in Apple's own Safari sheet, so the person stays in Koppi.
+/// Anything that is not an https link (mailto, settings) still goes to the system.
+struct InAppLinks: ViewModifier {
+    private struct Target: Identifiable {
+        let url: URL
+        var id: String { url.absoluteString }
+    }
+
+    @State private var target: Target?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.openURL, OpenURLAction { url in
+                guard url.scheme == "https" else { return .systemAction }
+                target = Target(url: url)
+                return .handled
+            })
+            .sheet(item: $target) { target in
+                SafariSheet(url: target.url).ignoresSafeArea()
+            }
+    }
+}
+
+private struct SafariSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let controller = SFSafariViewController(url: url)
+        controller.preferredControlTintColor = UIColor(KoppiColor.violet)
+        return controller
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }

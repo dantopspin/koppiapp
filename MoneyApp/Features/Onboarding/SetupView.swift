@@ -26,14 +26,15 @@ struct SetupView: View {
         return payday == nil ? "Choose your payday" : "Start"
     }
 
-    private var firstCard: Card? { store.activeCards.first }
+    /// The card the sentence is about: one that counts toward To spend, else any.
+    private var firstCard: Card? { store.activeCards.first(where: \.isSpendable) ?? store.activeCards.first }
 
     /// What the daily number would be with no bills yet: money on hand over days to payday.
     private var preview: (amount: Money, days: Int)? {
         guard let card = firstCard, let payday else { return nil }
         let code = card.currencyCode
         let total = store.activeCards
-            .filter { $0.currencyCode == code }
+            .filter { $0.isSpendable && $0.currencyCode == code }
             .compactMap { store.availableBalance(of: $0)?.minorUnits }
             .reduce(0, +)
         let days = max(1, store.calendar.dateComponents([.day], from: store.startOfToday, to: payday).day ?? 1)
@@ -55,7 +56,7 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: Space.xxxl) {
                     sentence
                     toSpendCase
-                    Text("This is your daily number. Change anything above and it moves.")
+                    Text("Tap the violet words to change them. Your daily number moves with them.")
                         .font(.medeo(13, relativeTo: .footnote))
                         .foregroundStyle(KoppiColor.secondary)
                         .padding(.horizontal, Space.xs)

@@ -107,13 +107,24 @@ struct EditCardView: View {
             .frame(height: 56)
             .padding(.top, Space.m)
             Spacer(minLength: 0)
-            HStack {
-                Label(model.isSpendable ? "In your daily number" : "Not counted",
-                      systemImage: model.isSpendable ? "checkmark.circle" : "minus.circle")
-                Spacer()
-                HStack(spacing: Space.xs) {
-                    Amount(spentToday, tidy: true)
-                    Text("spent today")
+            // Long languages (Russian) can't fit "spent today": drop that word, never cut the amount.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Label(model.isSpendable ? "In your daily number" : "Not counted",
+                          systemImage: model.isSpendable ? "checkmark.circle" : "minus.circle")
+                    Spacer()
+                    HStack(spacing: Space.xs) {
+                        Amount(spentToday, tidy: true)
+                        Text("spent today")
+                    }
+                }
+                HStack {
+                    Label(model.isSpendable ? "In your daily number" : "Not counted",
+                          systemImage: model.isSpendable ? "checkmark.circle" : "minus.circle")
+                    Spacer()
+                    HStack(spacing: Space.xs) {
+                        Amount(spentToday, tidy: true)
+                    }
                 }
             }
             .font(.medeo(13, relativeTo: .footnote))

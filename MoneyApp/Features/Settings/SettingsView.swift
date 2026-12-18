@@ -158,7 +158,7 @@ struct SettingsView: View {
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: Space.s) {
-                        ForEach(store.activeCards) { card in
+                        ForEach(CardStackOrder.shared.frontFirst(of: store.activeCards)) { card in
                             Button { editing = card } label: { SettingsCard(card: card) }
                                 .buttonStyle(.plain)
                         }

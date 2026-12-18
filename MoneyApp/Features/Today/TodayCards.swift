@@ -4,8 +4,7 @@ import SwiftUI
 struct TodayCards: View {
     @Environment(MoneyStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Back to front. Cards not listed sit behind in their saved order.
-    @State private var order: [Card.ID] = []
+    private var order: CardStackOrder { .shared }
     @State private var showAll = false
     @State private var editing: Card?
     @Namespace private var zoom
@@ -16,15 +15,39 @@ struct TodayCards: View {
 
     private var stack: [Card] {
         // The default account starts at the front.
-        let cards = store.activeCards
-        let ids = order.isEmpty ? cards.map(\.id) : order
-        let known = ids.compactMap { id in cards.first { $0.id == id } }
-        return cards.filter { !ids.contains($0.id) } + known
+        order.stack(of: store.activeCards)
     }
 
     var body: some View {
+        let hiddenCount = max(0, stack.count - 3)
+        VStack(spacing: 0) {
+            cardStack
+            if hiddenCount > 0 {
+                // The other cards are behind the stack: say so, and open the full list.
+                Button { showAll = true } label: {
+                    Text("+\(hiddenCount) more")
+                        .font(.medeo(13, weight: .medium, relativeTo: .footnote))
+                        .foregroundStyle(KoppiColor.ink.opacity(0.75))
+                        .padding(.horizontal, Space.m)
+                        .frame(height: 28)
+                        .background(KoppiColor.tappable, in: Capsule())
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -8)
+                .accessibilityLabel("\(hiddenCount) more cards, show all")
+            }
+        }
+        .sheet(isPresented: $showAll) { allCards }
+        .sheet(item: $editing) { card in
+            EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
+                .navigationTransition(.zoom(sourceID: card.id, in: zoom))
+        }
+    }
+
+    private var cardStack: some View {
         let shown = Array(stack.suffix(3))
-        ZStack(alignment: .top) {
+        return ZStack(alignment: .top) {
             toSpend
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, card in
                 let isFront = index == shown.count - 1
@@ -45,16 +68,11 @@ struct TodayCards: View {
         }
         .frame(height: caseHeight - 24 + CGFloat(max(0, shown.count - 1)) * peek + (shown.isEmpty ? 24 : frontHeight),
                alignment: .top)
-        .sheet(isPresented: $showAll) { allCards }
-        .sheet(item: $editing) { card in
-            EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
-                .navigationTransition(.zoom(sourceID: card.id, in: zoom))
-        }
     }
 
     private func bringForward(_ id: Card.ID) {
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.3)) {
-            order = stack.map(\.id).filter { $0 != id } + [id]
+            order.bringForward(id, in: store.activeCards)
         }
     }
 
@@ -62,7 +80,6 @@ struct TodayCards: View {
 
     private var toSpend: some View {
         let allowance = store.availableAllowance
-        let spendable = store.activeCards.filter(\.isSpendable)
         let total = store.cardSummaries.first { $0.id == .all }
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -74,7 +91,7 @@ struct TodayCards: View {
                             Amount(total.balance)
                             Text(verbatim: "·")
                         }
-                        Text("\(spendable.count) of \(store.activeCards.count) cards")
+                        Text("\(store.activeCards.count) cards")
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                     }
                     .font(.medeo(13, relativeTo: .footnote))
@@ -137,29 +154,41 @@ struct TodayCards: View {
 
     private var allCards: some View {
         NavigationStack {
-            List(store.activeCards) { card in
-                Button {
-                    bringForward(card.id)
-                    showAll = false
-                } label: {
-                    HStack(spacing: Space.m) {
-                        RoundedRectangle(cornerRadius: 5).fill(card.tint.fill).frame(width: 32, height: 22)
-                        Text(verbatim: card.name)
-                        Spacer()
-                        if let balance = store.availableBalance(of: card) {
-                            Amount(balance).foregroundStyle(KoppiColor.secondary)
-                        } else {
-                            Text("Set balance").foregroundStyle(KoppiColor.secondary)
-                        }
+            List {
+                Section("In stack") {
+                    ForEach(order.inStack(of: store.activeCards)) { cardRow($0) }
+                }
+                let behind = order.notInStack(of: store.activeCards)
+                if !behind.isEmpty {
+                    Section("Not in stack") {
+                        ForEach(behind) { cardRow($0) }
                     }
-                    .font(.medeo(17))
-                    .foregroundStyle(KoppiColor.ink)
                 }
             }
             .navigationTitle("All cards")
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private func cardRow(_ card: Card) -> some View {
+        Button {
+            bringForward(card.id)
+            showAll = false
+        } label: {
+            HStack(spacing: Space.m) {
+                RoundedRectangle(cornerRadius: 5).fill(card.tint.fill).frame(width: 32, height: 22)
+                Text(verbatim: card.name)
+                Spacer()
+                if let balance = store.availableBalance(of: card) {
+                    Amount(balance).foregroundStyle(KoppiColor.secondary)
+                } else {
+                    Text("Set balance").foregroundStyle(KoppiColor.secondary)
+                }
+            }
+            .font(.medeo(17))
+            .foregroundStyle(KoppiColor.ink)
+        }
     }
 }
 
@@ -217,13 +246,24 @@ private struct CardFace: View {
                 .frame(height: 56)
                 .padding(.top, Space.s)
                 Spacer(minLength: 0)
-                HStack {
-                    Label(card.isSpendable ? "In your daily number" : "Not counted",
-                          systemImage: card.isSpendable ? "checkmark.circle" : "minus.circle")
-                    Spacer()
-                    HStack(spacing: Space.xs) {
-                        Amount(spentToday, tidy: true)
-                        Text("spent today")
+                // Long languages (Russian) can't fit "spent today": drop that word, never cut the amount.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Label(card.isSpendable ? "In your daily number" : "Not counted",
+                              systemImage: card.isSpendable ? "checkmark.circle" : "minus.circle")
+                        Spacer()
+                        HStack(spacing: Space.xs) {
+                            Amount(spentToday, tidy: true)
+                            Text("spent today")
+                        }
+                    }
+                    HStack {
+                        Label(card.isSpendable ? "In your daily number" : "Not counted",
+                              systemImage: card.isSpendable ? "checkmark.circle" : "minus.circle")
+                        Spacer()
+                        HStack(spacing: Space.xs) {
+                            Amount(spentToday, tidy: true)
+                        }
                     }
                 }
                 .font(.medeo(13, relativeTo: .footnote))

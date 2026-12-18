@@ -366,14 +366,7 @@ struct SayView: View {
 
     private var languageRow: some View {
         let current = capture.recognitionLocale.identifier
-        let supported = SFSpeechRecognizer.supportedLocales().map(\.identifier)
-        var choices = VoiceLanguage.prominentIdentifiers(
-            from: supported, selected: current, systemIdentifier: Locale.current.identifier)
-        // A region like en-CN takes English's one slot; US English must stay pickable.
-        if let us = supported.first(where: { VoiceLanguage.equivalent($0, "en-US") }),
-           !choices.contains(where: { VoiceLanguage.equivalent($0, us) }) {
-            choices.insert(us, at: 0)
-        }
+        let choices = VoiceLanguage.menuChoices(selected: current)
         return Menu {
             Picker("Language", selection: Binding(
                 get: { choices.first { VoiceLanguage.equivalent($0, current) } ?? current },

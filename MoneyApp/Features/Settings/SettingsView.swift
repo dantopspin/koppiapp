@@ -12,6 +12,8 @@ struct SettingsView: View {
     @AppStorage("profile.joined") private var joined = 0.0
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     @AppStorage(Haptics.key) private var haptics = true
+    @AppStorage(VoiceLanguage.storageKey) private var voiceIdentifier = ""
+    @Environment(\.locale) private var locale
     @AppStorage(Reminders.billsKey) private var bills = true
     @AppStorage(Reminders.morningKey) private var morning = true
     @AppStorage(Reminders.eveningKey) private var evening = true
@@ -223,11 +225,30 @@ struct SettingsView: View {
             }
             .foregroundStyle(KoppiColor.ink)
             .modifier(SettingsRowStyle())
+            voiceLanguage
         } header: {
             Text("Preferences")
         } footer: {
             Text("Changing language doesn't change your currency or number format.")
         }
+    }
+
+    /// Saved under the same key as the voice screen's picker, so both always agree.
+    private var voiceLanguage: some View {
+        let current = voiceIdentifier.isEmpty ? Locale.current.identifier : voiceIdentifier
+        let choices = VoiceLanguage.menuChoices(selected: current)
+        return Picker(selection: Binding(
+            get: { choices.first { VoiceLanguage.equivalent($0, current) } ?? choices.first ?? current },
+            set: { voiceIdentifier = $0 }
+        )) {
+            ForEach(choices, id: \.self) {
+                Text(verbatim: VoiceLanguage.name(for: $0, in: locale)).tag($0)
+            }
+        } label: {
+            row("Voice language", "mic")
+        }
+        .pickerStyle(.menu)
+        .modifier(SettingsRowStyle())
     }
 
     private var languageName: String {

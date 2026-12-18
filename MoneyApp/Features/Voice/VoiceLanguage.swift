@@ -47,6 +47,19 @@ enum VoiceLanguage {
         }
     }
 
+    /// The languages shown in a picker: one per language, with US English always pickable.
+    /// A region like en-CN takes English's one slot, so US English is added back when missing.
+    static func menuChoices(selected: String) -> [String] {
+        let supported = SFSpeechRecognizer.supportedLocales().map(\.identifier)
+        var choices = prominentIdentifiers(
+            from: supported, selected: selected, systemIdentifier: Locale.current.identifier)
+        if let us = supported.first(where: { equivalent($0, "en-US") }),
+           !choices.contains(where: { equivalent($0, us) }) {
+            choices.insert(us, at: 0)
+        }
+        return choices
+    }
+
     static func equivalent(_ lhs: String, _ rhs: String) -> Bool {
         lhs.replacingOccurrences(of: "_", with: "-").lowercased() ==
             rhs.replacingOccurrences(of: "_", with: "-").lowercased()

@@ -119,7 +119,7 @@ struct FamilyRecord: Codable, Equatable, Sendable {
     }
 }
 
-enum FamilyRecordError: Error, Equatable {
+enum FamilyRecordError: String, Error, Codable, Equatable, Sendable {
     case unsupportedSchema
     case wrongSpaceOrKey
     case duplicateRecord

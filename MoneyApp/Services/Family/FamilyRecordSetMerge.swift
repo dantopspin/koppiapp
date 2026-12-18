@@ -3,7 +3,7 @@ import Foundation
 /// Resolve complete known versions. Raw fetch batches must be assembled and
 /// persisted separately before passing them here. No wall-clock tie-breaking.
 enum FamilyRecordSetMerge {
-    struct Conflict: Equatable, Sendable {
+    struct Conflict: Codable, Equatable, Sendable {
         let key: FamilyRecordKey
         let base: FamilyRecordState<FamilyRecordBody>
         let local: FamilyRecordState<FamilyRecordBody>

@@ -44,3 +44,6 @@ enum FamilyRecordMerge {
         }
     }
 }
+
+// Persist conflict evidence without conflating absence and a tombstone.
+extension FamilyRecordState: Codable where Value: Codable {}

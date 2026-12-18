@@ -88,14 +88,14 @@ struct FamilyFoundationTests {
         let scope = try FamilySpaceScope(spaceID: UUID(), accountIdentifier: "owner")
         let directory = scope.ledgerDirectory(in: root)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try Data("broken".utf8).write(to: directory.appending(path: "money.json"))
+        let damaged = directory.appending(path: FamilyLedgerStorage.documentName)
+        try Data("broken".utf8).write(to: damaged)
         let disk = FamilyLedgerStorage(scope: scope, root: root)
         await #expect(throws: FamilyLedgerStorage.StorageError.recoveryRequired) {
             try await disk.createEmpty(currencyCode: "USD", now: now, calendar: .current)
         }
-        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path())
-        #expect(names.contains { $0.hasPrefix("money-damaged-") })
-        #expect(!names.contains("money.json"))
+        // A sync checkpoint must never silently fall back to an older copy.
+        #expect(try Data(contentsOf: damaged) == Data("broken".utf8))
     }
 
     @Test func mergePreservesIndependentChangesAndDetectsConflict() {

@@ -7,6 +7,7 @@ import Foundation
 struct FamilySpaceScope: Hashable, Sendable {
     let spaceID: UUID
     private let accountNamespace: String
+    var storageBinding: String { accountNamespace }
 
     enum ScopeError: Error, Equatable {
         case missingAccountIdentity

@@ -7,9 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		12464CC030D4FEAE00C69A21 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12464CBF30D4FEAE00C69A21 /* WidgetKit.framework */; };
+		12464CC230D4FEAE00C69A21 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12464CC130D4FEAE00C69A21 /* SwiftUI.framework */; };
+		12464CCF30D4FEB000C69A21 /* KoppiWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 12464CBD30D4FEAE00C69A21 /* KoppiWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		12464CCD30D4FEB000C69A21 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 12464CBC30D4FEAE00C69A21;
+			remoteInfo = KoppiWidgetExtension;
+		};
 		431387EB7262E1CFC79B125E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
@@ -20,25 +30,54 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		12464CD430D4FEB000C69A21 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				12464CCF30D4FEB000C69A21 /* KoppiWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		12464CBD30D4FEAE00C69A21 /* KoppiWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KoppiWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		12464CBF30D4FEAE00C69A21 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		12464CC130D4FEAE00C69A21 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		12464CD530D4FF4A00C69A21 /* KoppiWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KoppiWidgetExtension.entitlements; sourceTree = "<group>"; };
 		2C090C541E206D79AB76701F /* MoneyApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MoneyApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5712F26D85A4C414CDC3A9E3 /* MoneyAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MoneyAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		12464CD330D4FEB000C69A21 /* Exceptions for "KoppiWidget" folder in "KoppiWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 12464CBC30D4FEAE00C69A21 /* KoppiWidgetExtension */;
+		};
 		8A505F5876859C98AABDA569 /* Exceptions for "MoneyApp" folder in "MoneyApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				MoneyApp.entitlements,
 			);
 			target = 3D4C91345015A4DD0A099400 /* MoneyApp */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		12464CC330D4FEAE00C69A21 /* KoppiWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				12464CD330D4FEB000C69A21 /* Exceptions for "KoppiWidget" folder in "KoppiWidgetExtension" target */,
+			);
+			path = KoppiWidget;
+			sourceTree = "<group>";
+		};
 		CE882751F8B3EE4485706ED4 /* MoneyApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -67,6 +106,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		12464CBA30D4FEAE00C69A21 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12464CC230D4FEAE00C69A21 /* SwiftUI.framework in Frameworks */,
+				12464CC030D4FEAE00C69A21 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DF4C4AD544E90164AB8FCC3D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -77,14 +125,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		8D3FC6DB5D0827F168A73277 = {
+		12464CBE30D4FEAE00C69A21 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				CE882751F8B3EE4485706ED4 /* MoneyApp */,
-				D236FE8BF1D4779E8CA80529 /* Shared */,
-				F850DA3429877D0A2E262956 /* MoneyAppTests */,
-				86024CAD1E83101D97359D73 /* Products */,
+				12464CBF30D4FEAE00C69A21 /* WidgetKit.framework */,
+				12464CC130D4FEAE00C69A21 /* SwiftUI.framework */,
 			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 		86024CAD1E83101D97359D73 /* Products */ = {
@@ -92,57 +139,96 @@
 			children = (
 				2C090C541E206D79AB76701F /* MoneyApp.app */,
 				5712F26D85A4C414CDC3A9E3 /* MoneyAppTests.xctest */,
+				12464CBD30D4FEAE00C69A21 /* KoppiWidgetExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		8D3FC6DB5D0827F168A73277 = {
+			isa = PBXGroup;
+			children = (
+				12464CD530D4FF4A00C69A21 /* KoppiWidgetExtension.entitlements */,
+				CE882751F8B3EE4485706ED4 /* MoneyApp */,
+				D236FE8BF1D4779E8CA80529 /* Shared */,
+				F850DA3429877D0A2E262956 /* MoneyAppTests */,
+				12464CC330D4FEAE00C69A21 /* KoppiWidget */,
+				12464CBE30D4FEAE00C69A21 /* Frameworks */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		3D4C91345015A4DD0A099400 /* MoneyApp */ = {
+		12464CBC30D4FEAE00C69A21 /* KoppiWidgetExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 780754F98F0CCAA36D4D0A49;
+			buildConfigurationList = 12464CD030D4FEB000C69A21 /* Build configuration list for PBXNativeTarget "KoppiWidgetExtension" */;
 			buildPhases = (
-				DA10D9DD089DF2AFEBC5ED5A,
-				0248D6DB510EB0F7E9C05175,
-				82A968CB662751220D4DFE2D,
+				12464CB930D4FEAE00C69A21 /* Sources */,
+				12464CBA30D4FEAE00C69A21 /* Frameworks */,
+				12464CBB30D4FEAE00C69A21 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				CE882751F8B3EE4485706ED4,
-				D236FE8BF1D4779E8CA80529,
+				12464CC330D4FEAE00C69A21 /* KoppiWidget */,
+				D236FE8BF1D4779E8CA80529 /* Shared */,
+			);
+			name = KoppiWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = KoppiWidgetExtension;
+			productReference = 12464CBD30D4FEAE00C69A21 /* KoppiWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		3D4C91345015A4DD0A099400 /* MoneyApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 780754F98F0CCAA36D4D0A49 /* Build configuration list for PBXNativeTarget "MoneyApp" */;
+			buildPhases = (
+				DA10D9DD089DF2AFEBC5ED5A /* Sources */,
+				0248D6DB510EB0F7E9C05175 /* Frameworks */,
+				82A968CB662751220D4DFE2D /* Resources */,
+				12464CD430D4FEB000C69A21 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				12464CCE30D4FEB000C69A21 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CE882751F8B3EE4485706ED4 /* MoneyApp */,
+				D236FE8BF1D4779E8CA80529 /* Shared */,
 			);
 			name = MoneyApp;
 			packageProductDependencies = (
 			);
 			productName = MoneyApp;
-			productReference = 2C090C541E206D79AB76701F;
+			productReference = 2C090C541E206D79AB76701F /* MoneyApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 		DFEE19449146DDDB4DD78AD1 /* MoneyAppTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 49299BDC38DA883BE9EAB531;
+			buildConfigurationList = 49299BDC38DA883BE9EAB531 /* Build configuration list for PBXNativeTarget "MoneyAppTests" */;
 			buildPhases = (
-				8F11E0AE1293B031D2165BF2,
-				DF4C4AD544E90164AB8FCC3D,
-				887D9852F7F2A508189160F7,
+				8F11E0AE1293B031D2165BF2 /* Sources */,
+				DF4C4AD544E90164AB8FCC3D /* Frameworks */,
+				887D9852F7F2A508189160F7 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				E54DEBD65D8142E7785275AA,
+				E54DEBD65D8142E7785275AA /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				F850DA3429877D0A2E262956,
+				F850DA3429877D0A2E262956 /* MoneyAppTests */,
 			);
 			name = MoneyAppTests;
 			packageProductDependencies = (
 			);
 			productName = MoneyAppTests;
-			productReference = 5712F26D85A4C414CDC3A9E3;
+			productReference = 5712F26D85A4C414CDC3A9E3 /* MoneyAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -152,9 +238,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2700;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
+					12464CBC30D4FEAE00C69A21 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					3D4C91345015A4DD0A099400 = {
 						CreatedOnToolsVersion = 27.0;
 					};
@@ -164,7 +253,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 71371EFA15DA3BB408E93DEB;
+			buildConfigurationList = 71371EFA15DA3BB408E93DEB /* Build configuration list for PBXProject "Koppi" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -182,11 +271,19 @@
 			targets = (
 				3D4C91345015A4DD0A099400 /* MoneyApp */,
 				DFEE19449146DDDB4DD78AD1 /* MoneyAppTests */,
+				12464CBC30D4FEAE00C69A21 /* KoppiWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		12464CBB30D4FEAE00C69A21 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		82A968CB662751220D4DFE2D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -204,7 +301,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		DA10D9DD089DF2AFEBC5ED5A /* Sources */ = {
+		12464CB930D4FEAE00C69A21 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -218,9 +315,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DA10D9DD089DF2AFEBC5ED5A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		12464CCE30D4FEB000C69A21 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 12464CBC30D4FEAE00C69A21 /* KoppiWidgetExtension */;
+			targetProxy = 12464CCD30D4FEB000C69A21 /* PBXContainerItemProxy */;
+		};
 		E54DEBD65D8142E7785275AA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 3D4C91345015A4DD0A099400 /* MoneyApp */;
@@ -229,6 +338,245 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		12464CD130D4FEB000C69A21 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = KoppiWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KoppiWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = KoppiWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.KoppiWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		12464CD230D4FEB000C69A21 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = KoppiWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KoppiWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = KoppiWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.KoppiWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		191734982F22ABEBB64A1AE0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MoneyApp/MoneyApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 22;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MoneyApp/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Koppi;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Snap a receipt to add it as a payment. Photos are read on your iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Say what you spent, like \"coffee 4.50, taxi 12\".";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into payments. On-device when your iPhone supports it.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		54ECD3B736C66C8688F6C25B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 22;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MoneyApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MoneyApp";
+			};
+			name = Release;
+		};
+		5AB3A6BF84C2901E813939E6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 22;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MoneyApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MoneyApp";
+			};
+			name = Debug;
+		};
+		72FB3ED29B4639D83EC5DB14 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MoneyApp/MoneyApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 22;
+				DEVELOPMENT_TEAM = 4FUGKH9SC7;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MoneyApp/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Koppi;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Snap a receipt to add it as a payment. Photos are read on your iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Say what you spent, like \"coffee 4.50, taxi 12\".";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into payments. On-device when your iPhone supports it.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 		FA9139DD8B03E3F922556BF8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -279,98 +627,28 @@
 			};
 			name = Release;
 		};
-		72FB3ED29B4639D83EC5DB14 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MoneyApp/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Koppi;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Snap a receipt to add it as a payment. Photos are read on your iPhone.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Say what you spent, like \"coffee 4.50, taxi 12\".";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into payments. On-device when your iPhone supports it.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 1.0;
-				CODE_SIGN_ENTITLEMENTS = MoneyApp/MoneyApp.entitlements;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = "1";
-			};
-			name = Debug;
-		};
-		191734982F22ABEBB64A1AE0 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MoneyApp/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Koppi;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Snap a receipt to add it as a payment. Photos are read on your iPhone.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Say what you spent, like \"coffee 4.50, taxi 12\".";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into payments. On-device when your iPhone supports it.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 1.0;
-				CODE_SIGN_ENTITLEMENTS = MoneyApp/MoneyApp.entitlements;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = "1";
-			};
-			name = Release;
-		};
-		5AB3A6BF84C2901E813939E6 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = "1";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MoneyApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MoneyApp";
-			};
-			name = Debug;
-		};
-		54ECD3B736C66C8688F6C25B /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dantopspin.moneyapp.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = "1";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MoneyApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MoneyApp";
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		71371EFA15DA3BB408E93DEB /* Build configuration list for PBXProject "MoneyApp" */ = {
+		12464CD030D4FEB000C69A21 /* Build configuration list for PBXNativeTarget "KoppiWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				12464CD130D4FEB000C69A21 /* Debug */,
+				12464CD230D4FEB000C69A21 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		49299BDC38DA883BE9EAB531 /* Build configuration list for PBXNativeTarget "MoneyAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AB3A6BF84C2901E813939E6 /* Debug */,
+				54ECD3B736C66C8688F6C25B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		71371EFA15DA3BB408E93DEB /* Build configuration list for PBXProject "Koppi" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FA9139DD8B03E3F922556BF8 /* Debug */,
@@ -384,15 +662,6 @@
 			buildConfigurations = (
 				72FB3ED29B4639D83EC5DB14 /* Debug */,
 				191734982F22ABEBB64A1AE0 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		49299BDC38DA883BE9EAB531 /* Build configuration list for PBXNativeTarget "MoneyAppTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				5AB3A6BF84C2901E813939E6 /* Debug */,
-				54ECD3B736C66C8688F6C25B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

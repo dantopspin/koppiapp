@@ -52,7 +52,17 @@ struct RootTabView: View {
                 await Reminders.reschedule(for: store)
             }
         }
-        .onChange(of: AppLock.shared.isLocked) { _, locked in LockCover.show(locked) }
+        .onChange(of: AppLock.shared.isLocked) { _, locked in
+            LockCover.show(locked)
+            // A widget tap that arrived while locked opens once the app is unlocked.
+            if !locked { AppRouter.shared.replayDeferred(isReady: onboarded, locked: false) }
+        }
+        // Widget and Island taps (moneyapp://add, moneyapp://checklist). They only
+        // open screens, and wait for onboarding and the lock.
+        .onOpenURL { url in
+            tab = url.host() == "plan" ? .plan : .today
+            AppRouter.shared.open(url)
+        }
         .onAppear {
             AppLock.shared.updateOnboarding(onboarded)
             LockCover.show(AppLock.shared.isLocked)

@@ -49,6 +49,18 @@ struct TodayView: View {
             .navigationDestination(isPresented: $showSettings) {
                 SettingsView()
             }
+            .onChange(of: AppRouter.shared.sheet) { _, requested in
+                // A widget or Island link asked for a screen: open it here, then clear it.
+                guard let requested else { return }
+                switch requested {
+                case .add: adding = true
+                case .checkList: sheet = .checkList
+                case .voice: sheet = .say
+                case .snap: sheet = .scan
+                case .importFile: break
+                }
+                AppRouter.shared.sheet = nil
+            }
             .sheet(isPresented: $adding) { AddPaymentView(currencyCode: store.currencyCode) }
             .sheet(isPresented: $settingUp) { SetupView { settingUp = false } }
             .sheet(item: $sheet) { item in

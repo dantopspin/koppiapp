@@ -558,7 +558,7 @@ private struct CurrencyRates: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(usable ? KoppiColor.ink : KoppiColor.secondary.opacity(0.6))
-        .disabled(!usable || isCurrent)
+        .disabled(!usable)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 

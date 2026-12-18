@@ -7,6 +7,8 @@ struct MainCurrencySheet: View {
     let cancel: () -> Void
 
     @Environment(\.locale) private var locale
+    /// The sheet is exactly as tall as its content, whatever the language or text size.
+    @State private var contentHeight: CGFloat = 520
 
     var body: some View {
         VStack(spacing: Space.l) {
@@ -25,7 +27,7 @@ struct MainCurrencySheet: View {
                     .foregroundStyle(KoppiColor.secondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(.top, Space.m)
+            .padding(.top, Space.xl)
 
             VStack(spacing: 0) {
                 row("Cycle budget", Text(verbatim: "\(preview.currentBudget.formatted(locale: locale)) → \(preview.convertedBudget.formatted(locale: locale))"))
@@ -56,25 +58,36 @@ struct MainCurrencySheet: View {
             }
         }
         .padding(.horizontal, Space.xl)
-        .padding(.bottom, Space.l)
+        .padding(.bottom, Space.xxl)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(KoppiColor.background)
-        .presentationDetents([.height(580), .large])
+        .presentationDetents([.height(contentHeight), .large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(false)
     }
 
+    /// Label on the left, value on the right. When the value is too long for one line
+    /// it drops under the label instead of wrapping in the middle.
     private func row(_ title: LocalizedStringKey, _ value: Text) -> some View {
-        HStack(spacing: Space.m) {
-            Text(title)
-                .foregroundStyle(KoppiColor.secondary)
-            Spacer(minLength: Space.m)
-            value
-                .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
-                .multilineTextAlignment(.trailing)
+        let label = Text(title).foregroundStyle(KoppiColor.secondary)
+        let figure = value
+            .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+            .lineLimit(1)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.m) {
+                label
+                Spacer(minLength: Space.m)
+                figure
+            }
+            VStack(alignment: .leading, spacing: Space.xs) {
+                label
+                figure.frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .font(.system(.subheadline))
         .padding(.horizontal, Space.l)
-        .frame(minHeight: 44)
+        .padding(.vertical, Space.m)
+        .frame(minHeight: 48)
     }
 }

@@ -14,6 +14,7 @@ struct SettingsView: View {
     @AppStorage(Haptics.key) private var haptics = true
     @AppStorage(Reminders.billsKey) private var bills = true
     @AppStorage(Reminders.morningKey) private var morning = true
+    @AppStorage(Reminders.eveningKey) private var evening = true
     @AppStorage(Reminders.limitsKey) private var limits = false
     @AppStorage("today.maskBalances") private var hidden = false
     @Environment(PurchaseManager.self) private var purchases
@@ -232,6 +233,7 @@ struct SettingsView: View {
         Section {
             reminder("Bills due tomorrow", "calendar.badge.exclamationmark", $bills)
             reminder("Morning number", "sun.max", $morning)
+            reminder("Evening recap", "moon", $evening)
             reminder("Spending limit alerts", "gauge.with.dots.needle.67percent", $limits)
         } header: {
             Text("Reminders")

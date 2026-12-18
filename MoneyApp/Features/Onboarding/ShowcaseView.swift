@@ -157,6 +157,7 @@ struct ShowcaseView: View {
 
     private func saveChoices(morning: Bool, bills: Bool, limits: Bool) {
         UserDefaults.standard.set(morning, forKey: Reminders.morningKey)
+        UserDefaults.standard.set(morning, forKey: Reminders.eveningKey)
         UserDefaults.standard.set(bills, forKey: Reminders.billsKey)
         UserDefaults.standard.set(limits, forKey: Reminders.limitsKey)
         done()

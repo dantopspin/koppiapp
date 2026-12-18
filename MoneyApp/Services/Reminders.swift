@@ -13,14 +13,17 @@ enum Reminders {
     /// Settings toggles. Both on by default once permission is granted.
     static let billsKey = "remindBills"
     static let morningKey = "remindMorning"
+    static let eveningKey = "remindEvening"
     static let limitsKey = "remindCategoryLimits"
     private static let limitPrefix = "category-limit."
     private static let limitLedgerKey = "categoryLimitAlertLedger"
 
     private static let billPrefix = "bill."
     private static let morningID = "morning"
+    private static let eveningID = "evening"
     private static let trialID = "trial"
     private static let morningHour = 8
+    private static let eveningHour = 21
     private static let billEveningHour = 18
     /// iOS keeps at most 64 pending requests per app.
     private static let maxBills = 20
@@ -48,7 +51,7 @@ enum Reminders {
     /// Bill and morning reminders carry amounts; the trial one is about the
     /// subscription, which deleting your records doesn't end.
     static func isFinancial(_ identifier: String) -> Bool {
-        identifier.hasPrefix(billPrefix) || identifier == morningID || identifier.hasPrefix(limitPrefix)
+        identifier.hasPrefix(billPrefix) || identifier == morningID || identifier == eveningID || identifier.hasPrefix(limitPrefix)
     }
 
     private static let rescheduling = LatestOnly()
@@ -194,6 +197,9 @@ enum Reminders {
         if defaults.object(forKey: morningKey) as? Bool ?? true, let morning = morningRequest(for: store, redacted: redacted) {
             requests.append(morning)
         }
+        if defaults.object(forKey: eveningKey) as? Bool ?? true, let evening = eveningRequest(for: store, redacted: redacted) {
+            requests.append(evening)
+        }
         return requests
     }
 
@@ -285,6 +291,57 @@ enum Reminders {
         content.relevanceScore = 0.3
         content.targetContentIdentifier = "today"
         return request(id: morningID, content: content, at: fireDate, calendar: calendar)
+    }
+
+    /// "You spent $14 today and $48 is left. Tomorrow's number: $52." At 21:00, quiet.
+    /// Tonight's carries real numbers, rebuilt after every change. If 21:00 has
+    /// passed, tomorrow's is neutral: nobody knows tomorrow's spending yet, and a
+    /// guess would be worse than none. Either way it nudges to log what was missed.
+    static func eveningRequest(for store: MoneyStore, redacted: Bool = isPrivacyRedacted()) -> UNNotificationRequest? {
+        guard hasPlan(store), !store.isWriteBlocked else { return nil }
+        let calendar = store.calendar
+        guard let tonight = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: store.now) else { return nil }
+        let locale = AppLanguage.activeEffectiveLocale()
+        let content = UNMutableNotificationContent()
+        content.title = AppLanguage.localized("How today went", locale: locale)
+        let neutral = AppLanguage.localized("Open Koppi to see today and add anything you missed.", locale: locale)
+
+        let fireDate: Date
+        if tonight > store.now {
+            fireDate = tonight
+            if redacted {
+                content.body = neutral
+            } else {
+                let allowance = store.allowance
+                let code = store.currencyCode
+                func shown(_ value: Int) -> String { Money(minorUnits: value, currencyCode: code).formatted(locale: locale) }
+                if allowance.spentToday <= 0 {
+                    content.body = AppLanguage.localized("Nothing logged today. Add anything you spent so tomorrow's number is right.", locale: locale)
+                } else if allowance.remainingToday >= 0 {
+                    let spent = shown(allowance.spentToday)
+                    let left = shown(allowance.remainingToday)
+                    if let tomorrow = allowance.tomorrowAmount, tomorrow > 0 {
+                        content.body = AppLanguage.localized("You spent \(spent) today and \(left) is left. Tomorrow's number: \(shown(tomorrow)).", locale: locale)
+                    } else {
+                        content.body = AppLanguage.localized("You spent \(spent) today and \(left) is left.", locale: locale)
+                    }
+                } else {
+                    let over = shown(allowance.spentToday - allowance.dailyAmount)
+                    content.body = AppLanguage.localized("You went \(over) over today's number. Tomorrow starts fresh.", locale: locale)
+                }
+            }
+        } else {
+            guard let tomorrowNight = calendar.date(byAdding: .day, value: 1, to: tonight),
+                  let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: store.startOfToday),
+                  tomorrowStart < store.plan.end else { return nil }
+            fireDate = tomorrowNight
+            content.body = neutral
+        }
+        content.threadIdentifier = "daily"
+        content.interruptionLevel = .passive
+        content.relevanceScore = 0.3
+        content.targetContentIdentifier = "today"
+        return request(id: eveningID, content: content, at: fireDate, calendar: calendar)
     }
 
     /// Remove notifications scheduled by older versions with introductory trials.

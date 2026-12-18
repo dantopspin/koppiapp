@@ -38390,6 +38390,136 @@
           }
         }
       }
+    },
+    "How today went" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как прошёл день"
+          }
+        }
+      }
+    },
+    "Open Koppi to see today and add anything you missed." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Koppi, чтобы посмотреть день и добавить пропущенное."
+          }
+        }
+      }
+    },
+    "Nothing logged today. Add anything you spent so tomorrow's number is right." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сегодня ничего не записано. Добавьте траты, чтобы завтрашний лимит был точным."
+          }
+        }
+      }
+    },
+    "You spent %@ today and %@ is left. Tomorrow's number: %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрачено сегодня: %1$@, осталось: %2$@. Завтрашний лимит: %3$@."
+          }
+        }
+      }
+    },
+    "You spent %@ today and %@ is left." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрачено сегодня: %1$@, осталось: %2$@."
+          }
+        }
+      }
+    },
+    "You went %@ over today's number. Tomorrow starts fresh." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сегодня перерасход: %@. Завтра всё начнётся заново."
+          }
+        }
+      }
+    },
+    "Evening recap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вечерний итог"
+          }
+        }
+      }
+    },
+    "Just once" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только один раз"
+          }
+        }
+      }
+    },
+    "Your first year for %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первый год за %@"
+          }
+        }
+      }
+    },
+    "Everything in Koppi Pro. This offer won't be shown again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё из Koppi Pro. Это предложение больше не покажем."
+          }
+        }
+      }
+    },
+    "Get it for %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить за %@"
+          }
+        }
+      }
+    },
+    "Renews every year at %@ until cancelled." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продлевается каждый год за %@, пока вы не отмените."
+          }
+        }
+      }
+    },
+    "No thanks" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет, спасибо"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

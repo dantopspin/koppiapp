@@ -346,7 +346,7 @@ enum ExchangeRateService {
         return table
     }
 
-    /// Fetches a historical daily rate table from the free ECB Frankfurter API (no backend, no key)
+    /// Fetches a historical daily rate table from the free Frankfurter v2 API (central banks, no key)
     /// and caches it locally. Returns nil if offline or unsupported currency without fabricating a rate.
     static func fetchHistorical(for date: Date, calendar: Calendar = .current, cacheURL: URL = historicalCacheURL) async -> RateTable? {
         let key = dayKey(for: date, calendar: calendar)
@@ -366,18 +366,7 @@ enum ExchangeRateService {
     }
 
     private static func requestHistorical(for date: Date, calendar: Calendar, key: String, cacheURL: URL) async -> RateTable? {
-        guard !Task.isCancelled else { return nil }
-        let primary = await requestFrankfurter(key: key)
-        // Frankfurter follows central-bank references and lacks some currencies (KZT, RUB).
-        // Fill only what it is missing from the daily file, for the same day. Never overwrite.
-        let backup = await requestDailyFile(key: key)
-        var table = primary ?? backup
-        if let primary, let backup, primary.updatedAt == backup.updatedAt {
-            var merged = primary.rates
-            for (code, rate) in backup.rates where merged[code] == nil { merged[code] = rate }
-            table = RateTable(base: primary.base, rates: merged, updatedAt: primary.updatedAt)
-        }
-        guard let table, !Task.isCancelled else { return nil }
+        guard !Task.isCancelled, let table = await requestFrankfurter(key: key), !Task.isCancelled else { return nil }
         saveHistoricalTable(table, for: date, calendar: calendar, to: cacheURL)
         return table
     }

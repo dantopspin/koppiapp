@@ -12,6 +12,8 @@ struct AddPaymentView: View {
     @State private var problem: String?
     @State private var page: String?
     @State private var saved = 0
+    /// Height the screen's content has to work with; decides how tall the cards are.
+    @State private var contentHeight: CGFloat = 0
     /// The status line as it was on Save. Once the ledger holds the payment,
     /// working it out again would count the amount twice while the sheet closes.
     @State private var leaving: (text: String, color: Color)?
@@ -57,6 +59,7 @@ struct AddPaymentView: View {
                     .padding(.bottom, Space.s)
             }
             .keyboardDone()
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .background(KoppiColor.background)
             .foregroundStyle(KoppiColor.ink)
@@ -214,8 +217,12 @@ struct AddPaymentView: View {
         .scrollPosition(id: $scrolledCard)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-        .frame(height: 164)
+        .frame(height: cardHeight)
     }
+
+    /// A little taller where the screen has room (iPhone 16 and up, Plus and Pro Max);
+    /// the original height on short screens so nothing gets squeezed.
+    private var cardHeight: CGFloat { contentHeight >= 715 ? 184 : 164 }
 
     private func face(_ card: Card) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -259,10 +266,12 @@ struct AddPaymentView: View {
         }
         .padding(.horizontal, Space.xl)
         .padding(.vertical, Space.l)
-        .frame(height: 164)
+        .frame(height: cardHeight)
         .foregroundStyle(card.tint.foreground)
         .background {
             shape.fill(card.tint.fill)
+                .shadow(color: .black.opacity(0.08), radius: 3, y: 2)
+                .shadow(color: .black.opacity(0.08), radius: 8, y: 6)
                 .overlay(CardPattern(pattern: card.pattern, color: card.tint.foreground).clipShape(shape))
         }
         .contentShape(shape)

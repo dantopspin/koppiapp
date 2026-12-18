@@ -35,8 +35,9 @@ struct AddKeypad: View {
                         key(pad)
                     }
                 }
-                // Shorter keys on small phones, never under the 44 point target.
-                .frame(minHeight: 44, maxHeight: 64)
+                // Shorter keys on small phones, never under the 44 point target;
+                // taller on big ones so the screen has no empty band.
+                .frame(minHeight: 44, maxHeight: 80)
             }
         }
     }

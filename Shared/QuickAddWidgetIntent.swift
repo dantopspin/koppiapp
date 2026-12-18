@@ -353,7 +353,7 @@ struct QuickAddWidgetIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         guard amountMinorUnits > 0, let uuid = UUID(uuidString: presetID) else {
-            throw CocoaError(.validationMissingMandatoryProperty)
+            throw CocoaError(.featureUnsupported)
         }
         // Fail CLOSED when snapshot is missing or biometric lock is not explicitly disabled.
         guard let snapshot = WidgetSnapshot.load(),

@@ -166,30 +166,33 @@ extension MoneyStore {
         let days = (Array(sortedDays.dropFirst(offset)) + Array(sortedDays.prefix(offset))).prefix(8)
         var updates: [UUID: Payment] = [:]
         var expected: [UUID: Payment] = [:]
+        var tried = 0, gotTable = 0, noQuote = 0, rejected = 0
         let counts = Dictionary(grouping: payments, by: \.id).mapValues(\.count)
         for day in days {
             guard !Task.isCancelled, generation == ledgerGeneration, target == currencyCode,
                   calendar == capturedCalendar, !isWriteBlocked, !sharing.isActive else { return 0 }
             let rows = (grouped[day] ?? []).filter { counts[$0.id] == 1 }
             guard !rows.isEmpty else { continue }
+            tried += 1
             let table = await fetch(day, capturedCalendar)
             guard !Task.isCancelled, generation == ledgerGeneration, target == currencyCode,
                   calendar == capturedCalendar, !isWriteBlocked, !sharing.isActive else { return 0 }
             // Advance on failures too, but wrap around on subsequent requests.
             historicalRecoveryCursor = (day, target, capturedCalendar)
             guard let table, table.isValid(at: .now) else { continue }
+            gotTable += 1
             var utc = Calendar(identifier: .gregorian)
             utc.timeZone = .gmt
             let publication = ExchangeRateService.dayKey(for: table.updatedAt, calendar: utc)
             let cache = [publication: table]
             for old in rows {
                 guard let quote = ExchangeRateService.historicalQuote(for: old.date, from: old.amount.currencyCode,
-                    to: target, calendar: capturedCalendar, cache: cache) else { continue }
+                    to: target, calendar: capturedCalendar, cache: cache) else { noQuote += 1; continue }
                 var updated = old
                 updated.planRate = quote.rate
                 updated.historicalFX = quote.evidence(from: old.amount.currencyCode, to: target, providerConfirmed: true)
                 updated = withPlanAmount(updated, historicalCache: [:])
-                guard updated.planRate != nil, updated.hasValidHistoricalFX else { continue }
+                guard updated.planRate != nil, updated.hasValidHistoricalFX else { rejected += 1; continue }
                 updates[old.id] = updated
                 expected[old.id] = old
             }
@@ -205,11 +208,15 @@ extension MoneyStore {
             payments[index] = updated
             repaired += 1
         }
+        historicalRecoveryLog = "days \(tried), rate tables \(gotTable), no quote \(noQuote), rejected \(rejected), filled \(repaired)"
         guard repaired > 0 else { return 0 }
         do {
             try commitPaymentChanges(restoring: prior)
             return repaired
-        } catch { return 0 }
+        } catch {
+            historicalRecoveryLog += ", save failed: \(error.localizedDescription)"
+            return 0
+        }
     }
 
     /// Gets fresh rates (at most every 12 hours) and converts any payments that were waiting.

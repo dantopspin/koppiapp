@@ -503,6 +503,13 @@ private struct CurrencyRates: View {
                 }
                 Link("Rates by Exchange Rate API", destination: URL(string: "https://www.exchangerate-api.com")!)
                     .font(.footnote)
+                #if DEBUG
+                if !store.historicalRecoveryLog.isEmpty {
+                    Text(verbatim: "Debug: \(store.historicalRecoveryLog)")
+                        .font(.footnote)
+                        .foregroundStyle(KoppiColor.secondary)
+                }
+                #endif
             } header: {
                 Text("Exchange rates")
             } footer: {

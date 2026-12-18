@@ -71,6 +71,8 @@ final class MoneyStore {
     @ObservationIgnored var currentRateRefreshFlight: CurrentRateRefreshFlight?
     @ObservationIgnored var historicalRecoveryCursor: (day: Date, currency: String, calendar: Calendar)?
     @ObservationIgnored var historicalRecoveryOperation: UUID?
+    /// What the last attempt to fill in waiting past days did. Shown in Debug builds only.
+    var historicalRecoveryLog = ""
     var exchangeRateRefreshFailed = false
 
     /// Set when saved data was there and could not be read. The unreadable file is

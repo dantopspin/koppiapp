@@ -88,6 +88,7 @@ struct ImportView: View {
 
     // MARK: Start
 
+    @ViewBuilder
     private var start: some View {
         VStack(spacing: Space.s) {
             Image(systemName: "doc.text")

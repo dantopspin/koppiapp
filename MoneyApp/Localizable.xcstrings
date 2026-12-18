@@ -38554,6 +38554,40 @@
           }
         }
       }
+    },
+    "**%lld days** within your number" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "**%lld день** в рамках лимита"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "**%lld дня** в рамках лимита"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "**%lld дней** в рамках лимита"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "**%lld дня** в рамках лимита"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

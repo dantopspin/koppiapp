@@ -10,6 +10,7 @@ struct TodayView: View {
     @State private var showSettings = false
     @State private var adding = false
     @State private var settingUp = false
+    @State private var streak = 0
     @Environment(PurchaseManager.self) private var purchases
 
     enum Placeholder: String, Identifiable {
@@ -22,6 +23,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     TodayCards()
+                    if streak >= 2, !hidden { DaysUnderLine(days: streak) }
                     buttons.padding(.top, Space.m)
                     SectionDivider(height: Space.xxl)
                     if paydayPending {
@@ -37,6 +39,10 @@ struct TodayView: View {
                 .padding(.horizontal, Space.xl)
                 .padding(.top, Space.l)
                 .padding(.bottom, Space.xxl)
+            }
+            .task(id: store.payments.count) {
+                Reminders.advanceDaysUnder(for: store)
+                streak = store.daysUnderStreak
             }
             .scrollIndicators(.hidden)
             .background(KoppiColor.background)
@@ -159,5 +165,24 @@ struct TodayView: View {
                 .background(fill, in: Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// "5 days within your number", under the card stack. Plain, not tappable.
+private struct DaysUnderLine: View {
+    let days: Int
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: "calendar.badge.checkmark")
+                .font(.system(size: 14))
+                .foregroundStyle(KoppiColor.accent)
+                .accessibilityHidden(true)
+            Text("**\(days) days** within your number")
+                .font(.medeo(13, relativeTo: .footnote))
+                .foregroundStyle(KoppiColor.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: Space.xxxl)
+        .accessibilityElement(children: .combine)
     }
 }

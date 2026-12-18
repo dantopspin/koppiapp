@@ -92,3 +92,12 @@ enum DaysUnder {
         return closed + (todayLogged && today.spentToday > 0 ? 1 : 0)
     }
 }
+
+extension MoneyStore {
+    /// Days in a row within the daily number, for Today. Reads the saved ledger;
+    /// `Reminders.advanceDaysUnder` keeps it current.
+    var daysUnderStreak: Int {
+        let logged = payments.contains { $0.isSpending && calendar.isDate($0.date, inSameDayAs: now) }
+        return DaysUnder.streak(ledger: DaysUnder.load(), today: availableAllowance, todayLogged: logged)
+    }
+}

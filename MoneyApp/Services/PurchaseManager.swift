@@ -11,7 +11,7 @@ final class PurchaseManager {
     /// Must match the product IDs in App Store Connect and `Products.storekit`.
     static let yearlyID = "com.koppiapp.koppi.pro.yearly"
     static let monthlyID = "com.koppiapp.koppi.pro.monthly"
-    static let welcomeID = "pro.annual.welcome"
+    static let welcomeID = "com.koppiapp.koppi.pro.annual.welcome"
     static let lifetimeID = "pro.lifetime"
     static let productIDs = [yearlyID, monthlyID, welcomeID, lifetimeID]
     static let regularProductIDs = [yearlyID, monthlyID, lifetimeID]

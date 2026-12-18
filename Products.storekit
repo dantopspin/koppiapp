@@ -96,7 +96,7 @@
               "locale": "en_US"
             }
           ],
-          "productID": "pro.annual.welcome",
+          "productID": "com.koppiapp.koppi.pro.annual.welcome",
           "recurringSubscriptionPeriod": "P1Y",
           "referenceName": "Pro Annual Welcome",
           "subscriptionGroupID": "21500001",

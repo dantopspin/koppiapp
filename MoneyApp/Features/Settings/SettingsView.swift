@@ -237,17 +237,32 @@ struct SettingsView: View {
     private var voiceLanguage: some View {
         let current = voiceIdentifier.isEmpty ? Locale.current.identifier : voiceIdentifier
         let choices = VoiceLanguage.menuChoices(selected: current)
-        return Picker(selection: Binding(
-            get: { choices.first { VoiceLanguage.equivalent($0, current) } ?? choices.first ?? current },
-            set: { voiceIdentifier = $0 }
-        )) {
-            ForEach(choices, id: \.self) {
-                Text(verbatim: VoiceLanguage.shortName(for: $0, in: locale)).tag($0)
+        let selected = choices.first { VoiceLanguage.equivalent($0, current) } ?? choices.first ?? current
+        // Label left, value right on one line, like Appearance. A system Picker would stack
+        // a long label above its value, so the row is laid out by hand.
+        return Menu {
+            Picker("Voice language", selection: Binding(
+                get: { selected },
+                set: { voiceIdentifier = $0 }
+            )) {
+                ForEach(choices, id: \.self) {
+                    Text(verbatim: VoiceLanguage.shortName(for: $0, in: locale)).tag($0)
+                }
             }
         } label: {
-            row("Voice language", "mic")
+            HStack(spacing: Space.s) {
+                row("Voice language", "mic").lineLimit(2)
+                Spacer(minLength: Space.s)
+                Text(verbatim: VoiceLanguage.shortName(for: selected, in: locale))
+                    .foregroundStyle(KoppiColor.accent)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(KoppiColor.accent)
+            }
+            .font(.medeo(15, relativeTo: .subheadline))
+            .contentShape(.rect)
         }
-        .pickerStyle(.menu)
         .modifier(SettingsRowStyle())
     }
 

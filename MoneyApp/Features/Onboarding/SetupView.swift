@@ -29,16 +29,10 @@ struct SetupView: View {
     /// The card the sentence is about: one that counts toward To spend, else any.
     private var firstCard: Card? { store.activeCards.first(where: \.isSpendable) ?? store.activeCards.first }
 
-    /// What the daily number would be with no bills yet: money on hand over days to payday.
+    /// Today's own rules run for the chosen payday, so this is the number Today shows after Start.
     private var preview: (amount: Money, days: Int)? {
-        guard let card = firstCard, let payday else { return nil }
-        let code = card.currencyCode
-        let total = store.activeCards
-            .filter { $0.isSpendable && $0.currencyCode == code }
-            .compactMap { store.availableBalance(of: $0)?.minorUnits }
-            .reduce(0, +)
-        let days = max(1, store.calendar.dateComponents([.day], from: store.startOfToday, to: payday).day ?? 1)
-        return (Money(minorUnits: max(0, total / days), currencyCode: code), days)
+        guard !store.activeCards.isEmpty, let payday, let result = store.setupPreview(payday: payday) else { return nil }
+        return (Money(minorUnits: max(0, result.remainingToday), currencyCode: store.currencyCode), result.daysLeft)
     }
 
     private var rhythmWords: LocalizedStringKey {

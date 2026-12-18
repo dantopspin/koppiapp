@@ -286,6 +286,30 @@ extension MoneyStore {
         return basis
     }
 
+    /// What Today would show for a payday that is not saved yet: the same rules, run on a copy of the plan.
+    /// Setup uses it so the number it promises is the number Today shows after Start.
+    func setupPreview(payday: Date) -> DailyAllowance? {
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
+        let paydayStart = max(calendar.startOfDay(for: payday), tomorrow)
+        let code = currencyCode
+        let rates = self.rates
+        let convert: (Money) -> Money? = { rates?.convert($0, to: code) }
+        var draft = plan
+        draft.end = paydayStart
+        draft.setAside = nil
+        draft.cycleOpeningCash = CycleRoller.spendableCash(
+            at: draft.start, cards: cards, payments: payments, currencyCode: code, convert: convert
+        )
+        if let limit = CycleRoller.limit(for: draft, payments: payments, cards: cards, incomeBefore: tomorrow) {
+            draft.limit = limit
+        }
+        let expanded = CycleRoller.materialize(bills, before: draft.end, calendar: calendar)
+        return AllowanceCalculator.compute(
+            plan: draft, payments: payments.countedTowardDailyNumber(cards: cards),
+            bills: expanded, now: now, calendar: calendar, rates: rates
+        )
+    }
+
     /// Pure draft calculation, using the same obligation and spending rules as commit.
     func planDraftReserveCap(payday: Date, spendable: [Card.ID: Bool]) -> Int {
         planDraftBasis(payday: payday, spendable: spendable).reserveCap

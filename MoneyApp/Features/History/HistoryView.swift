@@ -248,7 +248,7 @@ struct HistoryView: View {
                                 .font(.medeo(17, weight: .semibold))
                             Group {
                                 if let money = spent[day] {
-                                    Amount(whole(money), tidy: true)
+                                    ChipAmount(money: whole(money))
                                 } else {
                                     Text(verbatim: "–")
                                 }
@@ -389,5 +389,17 @@ private extension View {
         listRowInsets(EdgeInsets(top: 0, leading: Space.xl, bottom: 0, trailing: Space.xl))
             .listRowSeparator(.hidden)
             .listRowBackground(KoppiColor.background)
+    }
+}
+
+/// The amount inside a day tab: digits only, since every tab is in the main currency
+/// and the page total already says which one. The privacy eye still hides it.
+private struct ChipAmount: View {
+    let money: Money
+    @AppStorage("today.maskBalances") private var hidden = false
+
+    var body: some View {
+        Text(verbatim: hidden ? "••••" : money.decimalValue.formatted(.number.precision(.fractionLength(0))))
+            .monospacedDigit()
     }
 }

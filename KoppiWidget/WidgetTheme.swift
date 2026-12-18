@@ -11,7 +11,7 @@ enum WidgetPalette {
     /// The bar once today's number is spent.
     static let over = Color(hex: 0xA0001C)
     static let card = Color(light: 0xFFFFFF, dark: 0x1C1C1E)
-    static let row = Color(light: 0xEEEDFF, dark: 0x2B2850)
+    static let row = Color(light: 0xEEEDFF, dark: 0x2C2C2E)
     static let secondary = Color(light: 0x6E6E73, dark: 0xAEAEB2)
     static let islandSecondary = Color(hex: 0xAEAEB2)
 }

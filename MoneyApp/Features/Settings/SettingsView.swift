@@ -84,7 +84,6 @@ struct SettingsView: View {
         .background(KoppiColor.background)
         .font(.medeo(15, relativeTo: .subheadline))
         .navigationTitle("Settings")
-        .modifier(InAppLinks())
         .navigationBarTitleDisplayMode(.large)
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $confirmErase) { EraseSheet() }
@@ -297,9 +296,9 @@ struct SettingsView: View {
             Button { requestReview() } label: { row("Rate Koppi", "heart") }
                 .foregroundStyle(KoppiColor.ink)
                 .modifier(SettingsRowStyle())
-            link("Privacy Policy", "hand.raised", LegalLinks.privacy)
-            link("Terms of Use", "doc.text", LegalLinks.terms)
-            link("Help & support", "envelope", LegalLinks.support)
+            page("Privacy Policy", "hand.raised") { LegalView(document: .privacy) }
+            page("Terms of Use", "doc.text") { LegalView(document: .terms) }
+            page("Help & support", "envelope") { LegalView(document: .support) }
         }
     }
 
@@ -316,12 +315,6 @@ struct SettingsView: View {
     private func page<Destination: View>(_ title: LocalizedStringKey, _ icon: String,
                                          @ViewBuilder to destination: @escaping () -> Destination) -> some View {
         NavigationLink(destination: destination) { row(title, icon) }
-            .modifier(SettingsRowStyle())
-    }
-
-    private func link(_ title: LocalizedStringKey, _ icon: String, _ url: URL) -> some View {
-        Link(destination: url) { row(title, icon) }
-            .foregroundStyle(KoppiColor.ink)
             .modifier(SettingsRowStyle())
     }
 }

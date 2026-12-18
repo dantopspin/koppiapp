@@ -10,6 +10,7 @@ struct PaywallView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flow: PaywallFlowModel
     @State private var risen = false
+    @State private var legal: LegalDocument?
 
     private let ink = Color(hex: 0x111518)
 
@@ -56,7 +57,7 @@ struct PaywallView: View {
         .onChange(of: flow.didClose) { _, closed in if closed { dismiss() } }
         .haptic(.success, trigger: flow.didClose)
         .haptic(.selection, trigger: flow.effectiveSelectedID)
-        .modifier(InAppLinks())
+        .sheet(item: $legal) { LegalSheet(document: $0) }
         .alert("Koppi Pro", isPresented: Binding(get: { flow.message != nil }, set: { if !$0 { flow.message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -283,8 +284,8 @@ struct PaywallView: View {
             HStack(spacing: Space.xxl) {
                 Button("Restore purchases") { Task { await flow.restore() } }
                     .disabled(flow.busy)
-                Link("Terms", destination: LegalLinks.terms)
-                Link("Privacy", destination: LegalLinks.privacy)
+                Button("Terms") { legal = .terms }
+                Button("Privacy") { legal = .privacy }
             }
             .font(.medeo(13, relativeTo: .footnote))
             .tint(KoppiColor.accent)

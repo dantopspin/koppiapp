@@ -3,10 +3,10 @@ import UIKit
 /// Home Screen quick actions (touch and hold the app icon). Short, predictable
 /// titles: each says exactly what opens.
 enum QuickAction: String, CaseIterable {
-    case add = "com.dantopspin.moneyapp.add"
-    case voice = "com.dantopspin.moneyapp.voice"
-    case snap = "com.dantopspin.moneyapp.snap"
-    case checkList = "com.dantopspin.moneyapp.checklist"
+    case add = "com.koppiapp.koppi.add"
+    case voice = "com.koppiapp.koppi.voice"
+    case snap = "com.koppiapp.koppi.snap"
+    case checkList = "com.koppiapp.koppi.checklist"
 
     private var title: String {
         switch self {

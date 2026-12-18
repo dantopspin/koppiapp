@@ -5,7 +5,7 @@ import OSLog
 enum ExchangeRateService {
     static let attributionURL = URL(string: "https://www.exchangerate-api.com")
     private static let endpoint = URL(string: "https://open.er-api.com/v6/latest/USD")
-    private static let logger = Logger(subsystem: "com.dantopspin.moneyapp", category: "ExchangeRates")
+    private static let logger = Logger(subsystem: "com.koppiapp.koppi", category: "ExchangeRates")
 
     private struct Response: Decodable {
         let result: String

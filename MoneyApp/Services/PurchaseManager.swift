@@ -9,8 +9,8 @@ import StoreKit
 @Observable
 final class PurchaseManager {
     /// Must match the product IDs in App Store Connect and `Products.storekit`.
-    static let yearlyID = "com.dantopspin.moneyapp.pro.yearly"
-    static let monthlyID = "com.dantopspin.moneyapp.pro.monthly"
+    static let yearlyID = "com.koppiapp.koppi.pro.yearly"
+    static let monthlyID = "com.koppiapp.koppi.pro.monthly"
     static let welcomeID = "pro.annual.welcome"
     static let lifetimeID = "pro.lifetime"
     static let productIDs = [yearlyID, monthlyID, welcomeID, lifetimeID]
@@ -72,7 +72,7 @@ final class PurchaseManager {
     @ObservationIgnored private var catalogAttemptedAt: ContinuousClock.Instant?
     @ObservationIgnored private let fetchCatalog: @MainActor () async throws -> [Product]
     @ObservationIgnored private let catalogTimeout: Duration
-    private static let catalogLogger = Logger(subsystem: "com.dantopspin.moneyapp", category: "StoreKitCatalog")
+    private static let catalogLogger = Logger(subsystem: "com.koppiapp.koppi", category: "StoreKitCatalog")
     private static let catalogLifetime: Duration = .seconds(900)
     private static let automaticRetryDelay: Duration = .seconds(5)
 

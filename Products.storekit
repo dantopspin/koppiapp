@@ -54,7 +54,7 @@
               "locale": "en_US"
             }
           ],
-          "productID": "com.dantopspin.moneyapp.pro.yearly",
+          "productID": "com.koppiapp.koppi.pro.yearly",
           "recurringSubscriptionPeriod": "P1Y",
           "referenceName": "Pro Yearly",
           "subscriptionGroupID": "21500001",
@@ -75,7 +75,7 @@
               "locale": "en_US"
             }
           ],
-          "productID": "com.dantopspin.moneyapp.pro.monthly",
+          "productID": "com.koppiapp.koppi.pro.monthly",
           "recurringSubscriptionPeriod": "P1M",
           "referenceName": "Pro Monthly",
           "subscriptionGroupID": "21500001",

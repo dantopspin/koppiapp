@@ -39,7 +39,7 @@ struct ReadModelBuildCounts: Equatable {
 @Observable
 final class MoneyStore {
     // Static interval names only: never include financial data in traces.
-    static let performanceSignposter = OSSignposter(subsystem: "com.dantopspin.moneyapp", category: "Performance")
+    static let performanceSignposter = OSSignposter(subsystem: "com.koppiapp.koppi", category: "Performance")
     private(set) var widgetLedgerID: UUID?
     private(set) var tripBudgets: [TripBudget] { didSet { persistenceRevision &+= 1 } }
     private(set) var merchantRules: [MerchantRule] { didSet { persistenceRevision &+= 1 } }

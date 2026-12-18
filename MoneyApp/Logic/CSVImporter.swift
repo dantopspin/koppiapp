@@ -12,7 +12,7 @@ import OSLog
 /// - Dates: ISO, dd/MM/yyyy, MM/dd/yyyy, dd.MM.yyyy. The first format that reads
 ///   every row wins, else the one that reads most, so 03/04 is decided by the whole file, not guessed per row.
 enum CSVImporter {
-    private static let performanceSignposter = OSSignposter(subsystem: "com.dantopspin.moneyapp", category: "Performance")
+    private static let performanceSignposter = OSSignposter(subsystem: "com.koppiapp.koppi", category: "Performance")
     struct Result: Sendable {
         var rows: [ImportedRow]
         /// Lines that couldn't be read (no date or no amount).

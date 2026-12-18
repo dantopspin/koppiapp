@@ -3,7 +3,7 @@ import Foundation
 /// The App Group both the app and the widget read and write.
 /// Add the same group to both targets under Signing & Capabilities → App Groups.
 enum SharedContainer {
-    static let appGroupID = "group.com.dantopspin.moneyapp"
+    static let appGroupID = "group.com.koppiapp.koppi"
 
     /// A missing entitlement must not be mistaken for shared storage by a cross-process writer.
     static var appGroupURL: URL? {

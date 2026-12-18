@@ -15,7 +15,7 @@ nonisolated struct WatchWidgetSnapshot: Codable, Equatable, Sendable {
     var isOver: Bool
     var message: String?
 
-    static let suite = "group.com.dantopspin.moneyapp"
+    static let suite = "group.com.koppiapp.koppi"
     static let key = "koppi.watch.widget"
 
     static let sample = WatchWidgetSnapshot(state: .ready, amountText: "$30", unitText: "left",

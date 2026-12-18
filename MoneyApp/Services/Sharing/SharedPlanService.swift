@@ -64,7 +64,7 @@ final class SharedPlanService {
         }
     }
 
-    static let containerID = "iCloud.com.dantopspin.moneyapp"
+    static let containerID = "iCloud.com.koppiapp.koppi"
     static let zoneName = "SharedPlan"
     /// The card other people's payments are filed under (it isn't one of yours).
     nonisolated static let remoteCardID = UUID(uuidString: "5A5A5A5A-0000-4000-8000-000000000001") ?? UUID()

@@ -1,3 +1,4 @@
+import ActivityKit
 import StoreKit
 import SwiftUI
 import UIKit
@@ -68,6 +69,11 @@ struct SettingsView: View {
             }
             data
             about
+            #if DEBUG
+            Section("Debug only") {
+                IslandPreviewRows()
+            }
+            #endif
             Section("Danger zone") {
                 Button("Delete all data", role: .destructive) { confirmErase = true }
                     .modifier(SettingsRowStyle())
@@ -443,3 +449,34 @@ private struct CurrencyRates: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+#if DEBUG
+/// Starts the Check list reminder by hand, so the Dynamic Island and Lock Screen
+/// versions can be looked at without catching a real payment. Not in release builds.
+private struct IslandPreviewRows: View {
+    @State private var count = 1
+
+    var body: some View {
+        Button("Start Island preview") {
+            count = 1
+            Task {
+                await KoppiPulse.endAll()
+                _ = try? Activity.request(attributes: KoppiPulseAttributes(),
+                                          content: content(count), pushType: nil)
+            }
+        }
+        Button("Add one more to check") {
+            count += 1
+            Task { for activity in Activity<KoppiPulseAttributes>.activities { await activity.update(content(count)) } }
+        }
+        Button("End Island preview", role: .destructive) {
+            Task { await KoppiPulse.endAll() }
+        }
+    }
+
+    private func content(_ pending: Int) -> ActivityContent<KoppiPulseAttributes.ContentState> {
+        ActivityContent(state: .init(expiresAt: .now.addingTimeInterval(300), pendingCount: pending),
+                        staleDate: nil)
+    }
+}
+#endif

@@ -107,7 +107,7 @@ struct PaywallView: View {
             .offset(y: risen ? 0 : 104)
             .opacity(risen ? 1 : 0)
         }
-        .frame(height: 184)
+        .frame(height: 184, alignment: .top)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(.rect)
         .onTapGesture {
@@ -197,7 +197,7 @@ struct PaywallView: View {
             HStack(spacing: Space.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: Space.s) {
-                        Text(flow.title(id: product.id)).font(.medeo(17, weight: .semibold, relativeTo: .headline))
+                        Text(title(product)).font(.medeo(17, weight: .semibold, relativeTo: .headline))
                         if let badge {
                             Text(badge)
                                 .font(.medeo(12, weight: .semibold, relativeTo: .caption))
@@ -232,6 +232,11 @@ struct PaywallView: View {
         .buttonStyle(.plain)
         .disabled(flow.busy)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The board says Yearly, where the engine's own title says Annual.
+    private func title(_ product: Product) -> LocalizedStringResource {
+        product.id == PurchaseManager.yearlyID ? "Yearly" : flow.title(id: product.id)
     }
 
     private func note(_ product: Product) -> LocalizedStringResource {

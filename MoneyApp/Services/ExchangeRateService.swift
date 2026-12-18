@@ -319,76 +319,31 @@ enum ExchangeRateService {
         return nil
     }
 
-    /// Decode Frankfurter's actual publication date, including weekend responses.
+    /// Decode Frankfurter v2 (`/v2/rates`): a list of `{date, base, quote, rate}`.
     /// Reject malformed, future and out-of-window dates instead of stamping the
     /// requested day onto rates that may have been published at another time.
     static func decodeHistorical(_ data: Data, requestedDay: String, now: Date) throws -> RateTable {
-        struct FrankfurterResponse: Decodable {
+        struct Quote: Decodable {
+            let date: String
             let base: String
-            let date: String
-            let rates: [String: Decimal]
+            let quote: String
+            let rate: Decimal
         }
-        let decoded = try JSONDecoder().decode(FrankfurterResponse.self, from: data)
-        guard let requested = publicationDate(requestedDay),
-              let published = publicationDate(decoded.date),
-              let earliest = publicationCalendar.date(byAdding: .day, value: -3, to: requested),
-              published >= earliest, published <= requested, published <= now,
-              decoded.base == "USD", decoded.rates["USD"].map({ $0 == 1 }) ?? true else {
-            throw URLError(.cannotParseResponse)
-        }
-        var rates = decoded.rates
-        rates[decoded.base] = 1
-        let table = RateTable(base: decoded.base, rates: rates, updatedAt: published)
-        guard table.isValid(at: now), !decoded.rates.isEmpty else { throw URLError(.cannotParseResponse) }
-        return table
-    }
-
-    /// Decode the fawazahmed0 daily file: `{"date": "YYYY-MM-DD", "usd": {"kzt": 461.7, ...}}`.
-    /// Same date window and sanity checks as Frankfurter. Codes are upper-cased.
-    static func decodeDailyFile(_ data: Data, requestedDay: String, now: Date) throws -> RateTable {
-        struct DailyFile: Decodable {
-            let date: String
-            let usd: [String: Decimal]
-        }
-        let decoded = try JSONDecoder().decode(DailyFile.self, from: data)
-        var rates: [String: Decimal] = [:]
-        for (code, rate) in decoded.usd where code.count == 3 && rate > 0 {
-            rates[code.uppercased()] = rate
-        }
-        rates["USD"] = 1
-        guard let requested = publicationDate(requestedDay),
-              let published = publicationDate(decoded.date),
+        let quotes = try JSONDecoder().decode([Quote].self, from: data)
+        guard let first = quotes.first,
+              quotes.allSatisfy({ $0.date == first.date && $0.base == "USD" && $0.quote.count == 3 && $0.rate > 0 }),
+              let requested = publicationDate(requestedDay),
+              let published = publicationDate(first.date),
               let earliest = publicationCalendar.date(byAdding: .day, value: -3, to: requested),
               published >= earliest, published <= requested, published <= now else {
             throw URLError(.cannotParseResponse)
         }
+        var rates: [String: Decimal] = [:]
+        for quote in quotes where quote.quote != "USD" { rates[quote.quote] = quote.rate }
+        rates["USD"] = 1
         let table = RateTable(base: "USD", rates: rates, updatedAt: published)
-        guard table.isValid(at: now), rates.count > 1 else { throw URLError(.cannotParseResponse) }
+        guard table.isValid(at: now) else { throw URLError(.cannotParseResponse) }
         return table
-    }
-
-    /// Daily file from the free fawazahmed0 currency API (CC0). Tries jsDelivr, then Cloudflare Pages.
-    private static func requestDailyFile(key: String) async -> RateTable? {
-        let urls = [
-            "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@\(key)/v1/currencies/usd.json",
-            "https://\(key).currency-api.pages.dev/v1/currencies/usd.json",
-        ].compactMap(URL.init(string:))
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 6
-        config.timeoutIntervalForResource = 8
-        let session = URLSession(configuration: config)
-        defer { session.finishTasksAndInvalidate() }
-        for url in urls {
-            guard !Task.isCancelled else { return nil }
-            do {
-                let (data, response) = try await session.data(from: url)
-                guard (response as? HTTPURLResponse)?.statusCode == 200, !Task.isCancelled else { continue }
-                return try decodeDailyFile(data, requestedDay: key, now: .now)
-            } catch {
-                continue
-            }
-        }
-        return nil
     }
 
     /// Fetches a historical daily rate table from the free ECB Frankfurter API (no backend, no key)
@@ -428,7 +383,7 @@ enum ExchangeRateService {
     }
 
     private static func requestFrankfurter(key: String) async -> RateTable? {
-        guard let url = URL(string: "https://api.frankfurter.app/\(key)?from=USD") else { return nil }
+        guard let url = URL(string: "https://api.frankfurter.dev/v2/rates?date=\(key)&base=USD") else { return nil }
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 6
         config.timeoutIntervalForResource = 8

@@ -10,6 +10,7 @@ struct PaywallView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flow: PaywallFlowModel
     @State private var risen = false
+    @State private var offerHeight: CGFloat = 420
     @State private var legal: LegalDocument?
 
     private let ink = Color(hex: 0x111518)
@@ -260,69 +261,75 @@ struct PaywallView: View {
     @ViewBuilder
     private var offer: some View {
         if let deal = flow.selected(offer: true) {
-            VStack(spacing: Space.l) {
-                Text("Just once")
-                    .font(.medeo(13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(KoppiColor.secondary)
-                    .padding(.top, Space.xl)
-                Text("Your first year for \(deal.displayPrice)")
-                    .font(.medeo(28, weight: .semibold, relativeTo: .title))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                if let regular = purchases.yearly {
-                    HStack(spacing: Space.s) {
-                        Text(regular.displayPrice).strikethrough()
-                            .foregroundStyle(KoppiColor.secondary)
-                        if let badge = flow.badge(deal) {
-                            Text(badge)
-                                .font(.medeo(12, weight: .semibold, relativeTo: .caption))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, Space.s)
-                                .background(KoppiColor.violet, in: Capsule())
+            VStack(spacing: Space.xxl) {
+                VStack(spacing: Space.s) {
+                    Text("Just once")
+                        .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(KoppiColor.accent)
+                    Text("Your first year for \(deal.displayPrice)")
+                        .font(.medeo(28, weight: .semibold, relativeTo: .title))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    if let regular = purchases.yearly {
+                        HStack(spacing: Space.s) {
+                            Text(regular.displayPrice).strikethrough()
+                                .foregroundStyle(KoppiColor.secondary)
+                            if let badge = flow.badge(deal) {
+                                Text(badge)
+                                    .font(.medeo(13, weight: .semibold, relativeTo: .caption))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, Space.s)
+                                    .padding(.vertical, Space.xs)
+                                    .background(KoppiColor.violet, in: Capsule())
+                            }
                         }
+                        .font(.medeo(17, relativeTo: .body))
                     }
-                    .font(.medeo(17, relativeTo: .body))
+                    Text("Everything in Koppi Pro. This offer won't be shown again.")
+                        .font(.medeo(15, relativeTo: .subheadline))
+                        .foregroundStyle(KoppiColor.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, Space.xs)
                 }
-                Text("Everything in Koppi Pro. This offer won't be shown again.")
-                    .font(.medeo(15, relativeTo: .subheadline))
-                    .foregroundStyle(KoppiColor.secondary)
-                    .multilineTextAlignment(.center)
-                Spacer(minLength: 0)
-                Button {
-                    Task { await flow.startPurchase(deal) { try await purchase($0) } }
-                } label: {
-                    HStack(spacing: Space.s) {
-                        if flow.busy { ProgressView().tint(.white) }
-                        Text("Get it for \(deal.displayPrice)")
-                            .font(.medeo(17, weight: .semibold, relativeTo: .headline))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                VStack(spacing: Space.s) {
+                    Button {
+                        Task { await flow.startPurchase(deal) { try await purchase($0) } }
+                    } label: {
+                        HStack(spacing: Space.s) {
+                            if flow.busy { ProgressView().tint(.white) }
+                            Text("Get it for \(deal.displayPrice)")
+                                .font(.medeo(17, weight: .semibold, relativeTo: .headline))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(KoppiColor.violet, in: Capsule())
+                        .contentShape(Capsule())
                     }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(KoppiColor.violet, in: Capsule())
-                    .contentShape(Capsule())
+                    .buttonStyle(.plain)
+                    .disabled(flow.busy)
+                    Text("Renews every year at \(deal.displayPrice) until cancelled.")
+                        .font(.medeo(13, relativeTo: .footnote))
+                        .foregroundStyle(KoppiColor.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("No thanks") {
+                        flow.dismissAnnualOffer()
+                        dismiss()
+                    }
+                    .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
+                    .tint(KoppiColor.accent)
+                    .frame(minHeight: 44)
+                    .disabled(flow.busy)
                 }
-                .buttonStyle(.plain)
-                .disabled(flow.busy)
-                Text("Renews every year at \(deal.displayPrice) until cancelled.")
-                    .font(.medeo(13, relativeTo: .footnote))
-                    .foregroundStyle(KoppiColor.secondary)
-                    .multilineTextAlignment(.center)
-                Button("No thanks") {
-                    flow.dismissAnnualOffer()
-                    dismiss()
-                }
-                .font(.medeo(15, weight: .semibold, relativeTo: .subheadline))
-                .tint(KoppiColor.accent)
-                .frame(minHeight: 44)
-                .disabled(flow.busy)
             }
+            .padding(.top, Space.xxl)
             .padding(.horizontal, Space.xl)
             .padding(.bottom, Space.l)
             .foregroundStyle(KoppiColor.ink)
             .background(KoppiColor.background)
-            .presentationDetents([.medium, .large])
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { offerHeight = $0 }
+            .presentationDetents([.height(offerHeight + Space.xl), .large])
             .interactiveDismissDisabled(flow.busy)
         }
     }

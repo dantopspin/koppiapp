@@ -14,6 +14,10 @@ struct SetupView: View {
     @State private var choosing = false
     @State private var rhythm = PayRhythm.monthly
     @State private var opened = false
+    /// Which violet word is softly lit by the one-time "these are tappable" hint.
+    @State private var hint: Int?
+    @State private var touched = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var tomorrow: Date {
         store.calendar.date(byAdding: .day, value: 1, to: store.startOfToday) ?? store.startOfToday
@@ -106,6 +110,17 @@ struct SetupView: View {
             EditCardView(card: card, balance: store.availableBalance(of: card), defaultCurrency: store.currencyCode)
         }
         .sheet(isPresented: $choosing) { calendarSheet }
+        // One calm pass over the tappable words, then it stops. Never with Reduce Motion, never after a tap.
+        .task {
+            guard !reduceMotion else { return }
+            try? await Task.sleep(for: .seconds(1))
+            for word in 0..<4 {
+                guard !touched, !Task.isCancelled else { break }
+                withAnimation(.easeInOut(duration: 0.35)) { hint = word }
+                try? await Task.sleep(for: .milliseconds(550))
+            }
+            withAnimation(.easeInOut(duration: 0.35)) { hint = nil }
+        }
         .onAppear {
             guard !opened else { return }
             opened = true
@@ -121,7 +136,7 @@ struct SetupView: View {
     private var sentence: some View {
         SentenceFlow {
             word("I have")
-            value(trailing: nil, action: openCard) {
+            value(index: 0, trailing: nil, action: openCard) {
                 if let card = firstCard, let balance = store.availableBalance(of: card) {
                     Amount(balance)
                 } else {
@@ -129,11 +144,11 @@ struct SetupView: View {
                 }
             }
             word("on my")
-            value(trailing: nil, action: openCard) {
+            value(index: 1, trailing: nil, action: openCard) {
                 if let card = firstCard { Text(verbatim: card.name) } else { Text("bank card") }
             }
             word("card, and I get paid on")
-            value(trailing: ",", action: openCalendar) {
+            value(index: 2, trailing: ",", action: openCalendar) {
                 if let payday {
                     Text(payday, format: .dateTime.day().month(.abbreviated))
                 } else {
@@ -152,7 +167,9 @@ struct SetupView: View {
                 .font(.medeo(26, weight: .semibold, relativeTo: .title))
                 .foregroundStyle(KoppiColor.violet)
                 .frame(minHeight: 44)
+                .modifier(HintGlow(lit: hint == 3))
             }
+            .simultaneousGesture(TapGesture().onEnded { touched = true })
         }
     }
 
@@ -167,7 +184,7 @@ struct SetupView: View {
     }
 
     private func value<Label: View>(
-        trailing: String?, action: @escaping () -> Void, @ViewBuilder label: () -> Label
+        index: Int, trailing: String?, action: @escaping () -> Void, @ViewBuilder label: () -> Label
     ) -> some View {
         HStack(spacing: 0) {
             Button(action: action) {
@@ -175,6 +192,7 @@ struct SetupView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(KoppiColor.violet)
+            .modifier(HintGlow(lit: hint == index))
             if let trailing { Text(verbatim: trailing).foregroundStyle(KoppiColor.ink) }
         }
         .font(.medeo(26, weight: .semibold, relativeTo: .title))
@@ -182,6 +200,7 @@ struct SetupView: View {
     }
 
     private func openCard() {
+        touched = true
         if let card = firstCard {
             editing = card
         } else {
@@ -190,6 +209,7 @@ struct SetupView: View {
     }
 
     private func openCalendar() {
+        touched = true
         draft = payday ?? tomorrow
         choosing = true
     }
@@ -263,6 +283,18 @@ struct SetupView: View {
         store.adoptCardCurrency()
         store.updatePlan(payday: payday, rhythm: rhythm)
         done()
+    }
+}
+
+/// A soft violet wash behind a word while the hint passes over it.
+private struct HintGlow: ViewModifier {
+    let lit: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Space.xs)
+            .background(KoppiColor.violet.opacity(lit ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(.horizontal, -Space.xs)
     }
 }
 

@@ -38897,6 +38897,16 @@
           }
         }
       }
+    },
+    "Coming from another app? Export a CSV from it and import it here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переходите из другого приложения? Экспортируйте из него CSV и импортируйте сюда."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

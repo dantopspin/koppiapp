@@ -137,10 +137,14 @@ struct ImportView: View {
         .modifier(CaptureGroup())
         .disabled(card == nil)
 
-        Text("Read on your iPhone. Nothing is uploaded.")
-            .font(.medeo(13, relativeTo: .footnote))
-            .foregroundStyle(KoppiColor.secondary)
-            .multilineTextAlignment(.center)
+        VStack(spacing: Space.xs) {
+            Text("Coming from another app? Export a CSV from it and import it here.")
+            Text("Read on your iPhone. Nothing is uploaded.")
+        }
+        .font(.medeo(13, relativeTo: .footnote))
+        .foregroundStyle(KoppiColor.secondary)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Space.l)
     }
 
     private var progress: some View {

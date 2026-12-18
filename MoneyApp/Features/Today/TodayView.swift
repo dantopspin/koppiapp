@@ -178,7 +178,7 @@ private struct DaysUnderLine: View {
                 .font(.system(size: 14))
                 .foregroundStyle(KoppiColor.accent)
                 .accessibilityHidden(true)
-            Text("**\(days) days** within your number")
+            Text("\(days) days within your number")
                 .font(.medeo(13, relativeTo: .footnote))
                 .foregroundStyle(KoppiColor.secondary)
         }

@@ -358,8 +358,11 @@ enum Reminders {
     static func debugEveningRecap(for store: MoneyStore) async {
         guard await notifications.isAllowed() else { _ = await requestPermission(); return }
         guard let real = eveningRequest(for: store, forceTonight: true) else { return }
+        let content = (real.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
+        content.interruptionLevel = .active
+        content.sound = .default
         let request = UNNotificationRequest(
-            identifier: "evening-debug", content: real.content,
+            identifier: "evening-debug", content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false))
         try? await notifications.add(request)
     }

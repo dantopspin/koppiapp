@@ -37065,6 +37065,22 @@
         }
       }
     },
+    "A card keeps its currency once it has payments, so past amounts never change meaning. To switch, add a new card in the new currency and move the money across." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A card keeps its currency once it has payments, so past amounts never change meaning. To switch, add a new card in the new currency and move the money across."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У карты остаётся её валюта, когда в ней есть платежи, чтобы прошлые суммы не меняли смысл. Чтобы сменить, добавьте новую карту в нужной валюте и переведите деньги."
+          }
+        }
+      }
+    },
     "Voice language" : {
       "extractionState" : "stale",
       "localizations" : {

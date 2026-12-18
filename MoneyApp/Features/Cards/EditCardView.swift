@@ -358,8 +358,14 @@ struct EditCardView: View {
             }
             .buttonStyle(.plain)
         } else {
-            row("Currency") {
-                Text(verbatim: model.currencyCode).foregroundStyle(KoppiColor.secondary)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                row("Currency") {
+                    Text(verbatim: model.currencyCode).foregroundStyle(KoppiColor.secondary)
+                }
+                Text("A card keeps its currency once it has payments, so past amounts never change meaning. To switch, add a new card in the new currency and move the money across.")
+                    .font(.medeo(13, relativeTo: .footnote))
+                    .foregroundStyle(KoppiColor.secondary)
+                    .padding(.horizontal, Space.l)
             }
         }
     }

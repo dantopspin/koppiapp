@@ -557,7 +557,9 @@ struct ScanView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ScanView()
         .environment(MoneyStore.designDemo())
 }
+#endif

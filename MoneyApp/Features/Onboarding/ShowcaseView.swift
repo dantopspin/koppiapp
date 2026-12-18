@@ -181,7 +181,9 @@ private struct Entrance: ViewModifier {
     }
 }
 
+#if DEBUG
 #Preview {
     ShowcaseView {}
         .environment(MoneyStore.designDemo())
 }
+#endif

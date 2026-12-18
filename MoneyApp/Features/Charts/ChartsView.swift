@@ -394,7 +394,9 @@ struct ChartsView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     NavigationStack { ChartsView() }
         .environment(MoneyStore.designDemo())
 }
+#endif

@@ -347,8 +347,10 @@ private struct SentenceFlow: Layout {
     }
 }
 
+#if DEBUG
 #Preview {
     SetupView {}
         .environment(MoneyStore.designDemo())
 }
+#endif
 

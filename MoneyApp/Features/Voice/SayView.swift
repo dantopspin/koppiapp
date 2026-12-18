@@ -622,7 +622,9 @@ struct GlassCircle: ViewModifier {
     }
 }
 
+#if DEBUG
 #Preview {
     SayView()
         .environment(MoneyStore.designDemo())
 }
+#endif

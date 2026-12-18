@@ -4,6 +4,7 @@ import Observation
 /// Which card is in front of the Today stack, and the order behind it.
 /// One shared place, saved on the device, so Today, the All cards sheet and
 /// Settings always agree and the order survives a relaunch.
+@MainActor
 @Observable
 final class CardStackOrder {
     static let shared = CardStackOrder()

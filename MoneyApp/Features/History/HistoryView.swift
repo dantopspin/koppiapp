@@ -392,14 +392,24 @@ private extension View {
     }
 }
 
-/// The amount inside a day tab: digits only, since every tab is in the main currency
-/// and the page total already says which one. The privacy eye still hides it.
+/// The amount inside a day tab, with the short currency sign ("$", "¥", "₽") when the
+/// currency has one. A currency that only has a code ("UZS") shows digits alone: every
+/// tab is in the main currency, and the page total above already names it.
 private struct ChipAmount: View {
     let money: Money
+    @Environment(MoneyStore.self) private var store
     @AppStorage("today.maskBalances") private var hidden = false
 
     var body: some View {
-        Text(verbatim: hidden ? "••••" : money.decimalValue.formatted(.number.precision(.fractionLength(0))))
+        Text(verbatim: hidden ? "••••" : text)
             .monospacedDigit()
+    }
+
+    private var text: String {
+        let full = money.shown(main: store.currencyCode, tidy: true)
+        if full.range(of: "[A-Za-z]{2,}", options: .regularExpression) != nil {
+            return money.decimalValue.formatted(.number.precision(.fractionLength(0)))
+        }
+        return full
     }
 }

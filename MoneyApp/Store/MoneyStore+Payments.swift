@@ -1310,3 +1310,11 @@ extension MoneyStore {
         return reject(item)
     }
 }
+
+enum PlanSetAsideStepper {
+    static func stepped(_ current: Int, by delta: Int, max maximum: Int) -> Int {
+        let clampedMax = Swift.max(0, maximum)
+        let next = Swift.max(0, current).addingClamped(delta)
+        return Swift.min(Swift.max(0, next), clampedMax)
+    }
+}

@@ -152,7 +152,8 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
             if !sent.deletedRecordIDs.isEmpty || !sent.failedRecordDeletes.isEmpty {
                 current.failure = .unexpectedRecord
             }
-            if let failure = sent.failedRecordSaves.first {
+            if let failure = sent.failedRecordSaves.first(where: { $0.error.code != .batchRequestFailed })
+                ?? sent.failedRecordSaves.first {
                 current.failure = .cloudFailure(code: failure.error.code.rawValue, retryAfter: failure.error.retryAfterSeconds)
             }
             for record in sent.savedRecords {

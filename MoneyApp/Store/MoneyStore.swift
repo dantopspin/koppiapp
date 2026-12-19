@@ -1642,6 +1642,13 @@ extension MoneyStore {
         categoryDetails(category)?.name ?? AppLanguage.localized(category.title, locale: locale)
     }
 
+    func displayTitle(for payment: Payment, locale: Locale = AppLanguage.activeEffectiveLocale()) -> String {
+        if !payment.note.isEmpty { return payment.note }
+        return payment.kind == .move
+            ? AppLanguage.localized(payment.kind.title, locale: locale)
+            : categoryName(payment.category, locale: locale)
+    }
+
     func categorySymbol(_ category: SpendCategory) -> String {
         categoryDetails(category)?.systemImage ?? category.systemImage
     }

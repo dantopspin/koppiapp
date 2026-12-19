@@ -236,3 +236,9 @@ struct AmountInput: Equatable, Sendable {
         return "\(whole).\(fraction)"
     }
 }
+
+enum AmountDisplay {
+    static func resultText(_ input: AmountInput, currencyCode: String, locale: Locale = .current) -> String {
+        Money(minorUnits: input.minorUnits, currencyCode: currencyCode).formatted(locale: locale)
+    }
+}

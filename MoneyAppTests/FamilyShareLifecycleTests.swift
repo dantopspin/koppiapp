@@ -37,7 +37,7 @@ struct FamilyShareLifecycleTests {
         let ready = try store.advance(intent, to: .ready)
         #expect(throws: FamilyShareLifecycleError.invalidProvisioning) { try store.advance(intent, to: .ready) }
         let stopping = try store.advance(ready, to: .stopping)
-        let restarted = try #require(store.load())
+        let restarted = try #require(try store.load())
         #expect(restarted == stopping)
         let stopped = try store.advance(restarted, to: .stopped)
         #expect(throws: FamilyShareLifecycleError.invalidProvisioning) { try store.advance(stopped, to: .preparing) }

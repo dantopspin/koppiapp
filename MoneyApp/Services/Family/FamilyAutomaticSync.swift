@@ -50,11 +50,17 @@ actor FamilyAutomaticSync {
         guard !stopped else { return }
         let restored = available && !online
         online = available
-        await session.noteNetworkAvailability(available)
         if !available {
             timer?.cancel(); timer = nil
             debounce?.cancel(); debounce = nil
         }
+        var notified = available
+        await session.noteNetworkAvailability(notified)
+        while !stopped && online != notified {
+            notified = online
+            await session.noteNetworkAvailability(notified)
+        }
+        guard !stopped, online else { return }
         if restored { request(.connectivity) }
     }
 

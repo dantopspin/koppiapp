@@ -215,7 +215,14 @@ actor FamilyCloudSession {
         let saved = try await engine.send(prepared.attempt, zoneID: FamilyCloudZoneReader.zoneID(for: binding))
         let verified = try await authorize(binding)
         let committed = try await registration.storage.acknowledgeUpload(attemptID: prepared.attempt.id, saved: saved)
-        try await engine.persistAfterFinancialCommit()
+        do {
+            try await engine.persistAfterFinancialCommit()
+        } catch FamilyCloudTransportError.closed {
+            throw FamilyCloudTransportError.closed
+        } catch {
+            // Auxiliary CKSyncEngine cursor persistence is recoverable on the next session;
+            // do not fail an already-committed financial acknowledgement.
+        }
         return try await makeView(ledger: committed, access: verified)
     }
 
@@ -694,8 +701,13 @@ extension FamilyCloudSession {
         for zone in zones where zone.zoneID.zoneName.hasPrefix("KoppiFamily-v1-") {
             let binding = try FamilyShareMetadataPolicy.participantBinding(zoneID: zone.zoneID, currentAccount: accountID)
             if try quarantine(for: binding).isQuarantined(binding) { continue }
-            _ = try await authorize(binding)
-            result.append(binding)
+            do {
+                _ = try await authorize(binding)
+                result.append(binding)
+            } catch FamilyCloudTransportError.membershipRevoked {
+                await reactToAccessFailure(FamilyCloudTransportError.membershipRevoked, binding: binding)
+                continue
+            }
         }
         try await assertAccount()
         return result.sorted { $0.spaceID.uuidString < $1.spaceID.uuidString }

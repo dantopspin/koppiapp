@@ -125,7 +125,7 @@ struct FamilyManagementView: View {
                             Button {
                                 Task { await model.manage(space) }
                             } label: { Text("Invite and manage members", tableName: "FamilyUI") }
-                        } else {
+                        } else if model.purchases.familyEntitlement == .notEntitled {
                             Button(role: .destructive) { confirm(.stop(space)) } label: {
                                 Text("Stop sharing", tableName: "FamilyUI")
                             }

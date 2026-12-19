@@ -79,4 +79,48 @@ struct FamilyAccessAndScheduleTests {
             try store.advance(intent, to: .preparing)
         }
     }
+
+    @Test func quarantineUsesUntilFirstUserAuthenticationProtection() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scope = try FamilySpaceScope(spaceID: UUID(), accountIdentifier: "guest")
+        let binding = FamilyZoneBinding(spaceID: scope.spaceID, database: .participantShared, ownerRecordName: "owner")
+        let quarantine = FamilyMembershipQuarantine(scope: scope, containerID: "iCloud.test", root: root)
+        #expect(FamilyMembershipQuarantine.writeOptions == [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try quarantine.mark(binding)
+        #expect(FileManager.default.fileExists(atPath: quarantine.fileURL.path))
+        let attributes = try FileManager.default.attributesOfItem(atPath: quarantine.fileURL.path)
+        if let protection = attributes[.protectionKey] as? FileProtectionType {
+            #expect(protection == .completeUntilFirstUserAuthentication)
+        }
+    }
+
+    @Test func syncEventHubPreservesCriticalAuthAndRevocationEventsUnderBurst() async {
+        let hub = FamilySyncEventHub(informationalCapacity: 64)
+        let stream = hub.makeStream()
+        let spaceA = FamilyZoneBinding(spaceID: UUID(), database: .participantShared, ownerRecordName: "owner-a")
+        let spaceB = FamilyZoneBinding(spaceID: UUID(), database: .ownerPrivate, ownerRecordName: "owner-b")
+
+        for _ in 0..<10 {
+            await hub.yield(.init(binding: spaceB, status: .refreshing))
+        }
+        await hub.yield(.init(binding: spaceA, status: .revoked))
+        for _ in 0..<50 {
+            await hub.yield(.init(binding: spaceB, status: .current))
+        }
+        await hub.yield(.init(binding: spaceB, status: .reauthorizationRequired))
+        for _ in 0..<80 {
+            await hub.yield(.init(binding: spaceB, status: .waiting))
+        }
+        await hub.finish()
+
+        var received: [FamilyAutomaticSync.Event] = []
+        for await event in stream {
+            received.append(event)
+        }
+        #expect(received.contains(.init(binding: spaceA, status: .revoked)))
+        #expect(received.contains(.init(binding: spaceB, status: .reauthorizationRequired)))
+        let nonCriticalCount = received.filter { !$0.status.isCritical }.count
+        #expect(nonCriticalCount <= 64)
+    }
 }

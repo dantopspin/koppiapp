@@ -96,25 +96,28 @@ struct FamilyUploadAttempt: Codable, Equatable, Sendable {
     let items: [FamilyUploadItem]
 
     /// The fresh head is the attempt ID, committed with the plan.
-    func validateGuard() throws {
+    func validateGuard(maxRecords: Int = FamilyBatchBudget.maxAtomicRecords) throws {
         guard !items.isEmpty, Set(items.map { $0.value.key }).count == items.count,
               let plan = items.first(where: { $0.value.key == .plan }),
               (plan.previousSystemFields != nil) == (previousLedgerHead != nil),
               previousLedgerHead != id else { throw FamilySyncQueueError.invalidCheckpoint }
         for item in items { try item.value.validate(in: binding.spaceID) }
-        try FamilyBatchBudget.validate(items)
+        try FamilyBatchBudget.validate(items, maxRecords: maxRecords)
     }
 }
 
 /// Client admission limits, not a claim about CloudKit server quotas.
 enum FamilyBatchBudget {
     static let maxAtomicRecords = 100
+    /// Headroom for reviewed conflict resolution commits (within CloudKit's
+    /// per-request ceiling) so a full offline queue + conflicts cannot deadlock.
+    static let maxResolutionAtomicRecords = 250
     static let maxRecordPayloadBytes = 512 * 1024
     static let maxEstimatedRequestBytes = 1 * 1024 * 1024
     private static let perRecordAllowance = 4 * 1024
 
-    static func validate(_ items: [FamilyUploadItem]) throws {
-        guard items.count <= maxAtomicRecords else {
+    static func validate(_ items: [FamilyUploadItem], maxRecords: Int = maxAtomicRecords) throws {
+        guard items.count <= maxRecords else {
             throw FamilySyncQueueError.batchTooLarge(items.count)
         }
         let encoder = JSONEncoder()
@@ -250,7 +253,7 @@ struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
         try server.validate()
         _ = try FamilyRecordCodec.snapshot(from: desired)
         if let attempt = inFlight {
-            try attempt.validateGuard()
+            try attempt.validateGuard(maxRecords: uploadRecordLimit)
             guard attempt.binding == binding,
                   attempt.previousLedgerHead == server.ledgerHead,
                   blocked == nil, !requiresRemoteRefresh else {
@@ -299,8 +302,12 @@ struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
         }
     }
 
+    private var uploadRecordLimit: Int {
+        lastResolution != nil ? FamilyBatchBudget.maxResolutionAtomicRecords : FamilyBatchBudget.maxAtomicRecords
+    }
+
     func checkUploadCapacity() throws {
-        try FamilyBatchBudget.validate(Self.pendingItems(desired: desired, server: server))
+        try FamilyBatchBudget.validate(Self.pendingItems(desired: desired, server: server), maxRecords: uploadRecordLimit)
     }
 
     /// All pending changes go in one zone-atomic attempt; oversized edits are
@@ -313,7 +320,7 @@ struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
         guard !pending.isEmpty else { return nil }
         let attempt = FamilyUploadAttempt(id: UUID(), binding: binding,
                                           previousLedgerHead: server.ledgerHead, items: pending)
-        try attempt.validateGuard()
+        try attempt.validateGuard(maxRecords: uploadRecordLimit)
         inFlight = attempt
         return attempt
     }
@@ -406,7 +413,8 @@ struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
         try check(remote, ledger: ledger)
         let (records, snapshot, evidence) = try FamilyRecordSetMerge.resolveReview(
             base: base, local: desired, remote: remote.records, choices: choices, preservingLocal: ledger)
-        try FamilyBatchBudget.validate(Self.pendingItems(desired: records, server: remote))
+        try FamilyBatchBudget.validate(Self.pendingItems(desired: records, server: remote),
+                                       maxRecords: FamilyBatchBudget.maxResolutionAtomicRecords)
         var next = self
         next.desired = records
         next.server = remote

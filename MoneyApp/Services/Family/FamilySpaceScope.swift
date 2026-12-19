@@ -19,7 +19,11 @@ struct FamilySpaceScope: Hashable, Sendable {
         }
         self.spaceID = spaceID
         // Namespace components are never raw user or server-controlled paths.
-        self.accountNamespace = SHA256.hash(data: Data(accountIdentifier.utf8))
+        self.accountNamespace = Self.namespaceHash(accountIdentifier)
+    }
+
+    static func namespaceHash(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8))
             .map { String(format: "%02x", $0) }.joined()
     }
 

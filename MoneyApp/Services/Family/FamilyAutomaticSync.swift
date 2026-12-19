@@ -6,15 +6,24 @@ import Foundation
 /// eligible. Financial queue and full remote reconciliation stay authoritative.
 actor FamilyAutomaticSync {
     enum Trigger: Sendable, Equatable { case foreground, connectivity, localMutation, cloudPush, retryDeadline, manual, background }
-    enum Status: Sendable, Equatable { case refreshing, current, waiting, needsAttention, reauthorizationRequired, revoked, accountClosed }
+    enum Status: Sendable, Equatable {
+        case refreshing, current, waiting, needsAttention, reauthorizationRequired, revoked, accountClosed
 
-    struct Event: Sendable {
+        var isCritical: Bool {
+            switch self {
+            case .revoked, .reauthorizationRequired, .accountClosed: true
+            case .refreshing, .current, .waiting, .needsAttention: false
+            }
+        }
+    }
+
+    struct Event: Sendable, Equatable {
         let binding: FamilyZoneBinding?
         let status: Status
     }
 
     nonisolated let events: AsyncStream<Event>
-    private let continuation: AsyncStream<Event>.Continuation
+    private let eventHub: FamilySyncEventHub
     private let session: FamilyCloudSession
     private var online = false
     private var stopped = false
@@ -26,9 +35,9 @@ actor FamilyAutomaticSync {
 
     init(session: FamilyCloudSession) {
         self.session = session
-        let pair = AsyncStream<Event>.makeStream(bufferingPolicy: .bufferingNewest(64))
-        events = pair.stream
-        continuation = pair.continuation
+        let hub = FamilySyncEventHub()
+        self.eventHub = hub
+        self.events = hub.makeStream()
     }
 
     /// Account change stops this driver; do not rebind it to a new account.
@@ -42,8 +51,8 @@ actor FamilyAutomaticSync {
         let task = Task { await session.close() }
         closeTask = task
         await task.value
-        continuation.yield(Event(binding: nil, status: .accountClosed))
-        continuation.finish()
+        await eventHub.yield(Event(binding: nil, status: .accountClosed))
+        await eventHub.finish()
     }
 
     func connectivityChanged(_ available: Bool) async {
@@ -106,7 +115,7 @@ actor FamilyAutomaticSync {
                 let deadlineOnly = triggers.allSatisfy { $0 == .retryDeadline }
                 if (!deadlineOnly || schedule.status != .idle),
                    schedule.due(at: now, explicitRetry: explicit, authorizationTrigger: authorization) {
-                    continuation.yield(Event(binding: binding, status: .refreshing))
+                    await eventHub.yield(Event(binding: binding, status: .refreshing))
                     do {
                         let view = try await session.sync(binding: binding)
                         guard !stopped else { break }
@@ -137,12 +146,12 @@ actor FamilyAutomaticSync {
                 case .authorizationRequired: status = .reauthorizationRequired
                 case .revoked: status = .revoked
                 }
-                continuation.yield(Event(binding: binding, status: status))
+                await eventHub.yield(Event(binding: binding, status: status))
                 if let deadline = schedule.nextAttempt { earliest = min(earliest ?? deadline, deadline) }
             } catch {
                 // Corrupt/unwritable scheduler state is visible; do not
                 // clear queue evidence or evade an unknown retry deadline.
-                continuation.yield(Event(binding: binding, status: .needsAttention))
+                await eventHub.yield(Event(binding: binding, status: .needsAttention))
             }
         }
         running = false
@@ -158,5 +167,83 @@ actor FamilyAutomaticSync {
                 await self?.request(.retryDeadline)
             }
         }
+    }
+}
+
+/// Priority-preserving event buffer for `FamilyAutomaticSync`: caps high-volume
+/// informational status updates while guaranteeing critical auth/revocation
+/// transitions (`.revoked`, `.reauthorizationRequired`, `.accountClosed`) are
+/// never evicted under queue pressure.
+actor FamilySyncEventHub {
+    private let informationalCapacity: Int
+    private var critical: [FamilyAutomaticSync.Event] = []
+    private var informational: [FamilyAutomaticSync.Event] = []
+    private var finished = false
+    private var waiter: CheckedContinuation<FamilyAutomaticSync.Event?, Never>?
+
+    init(informationalCapacity: Int = 64) {
+        self.informationalCapacity = max(1, informationalCapacity)
+    }
+
+    nonisolated func makeStream() -> AsyncStream<FamilyAutomaticSync.Event> {
+        AsyncStream {
+            await self.next()
+        }
+    }
+
+    func yield(_ event: FamilyAutomaticSync.Event) {
+        guard !finished else { return }
+        if let waiter {
+            self.waiter = nil
+            waiter.resume(returning: event)
+            return
+        }
+        if event.status.isCritical {
+            critical.append(event)
+        } else {
+            if informational.count >= informationalCapacity {
+                informational.removeFirst(informational.count - informationalCapacity + 1)
+            }
+            informational.append(event)
+        }
+    }
+
+    func finish() {
+        finished = true
+        if let waiter {
+            self.waiter = nil
+            waiter.resume(returning: dequeueNext())
+        }
+    }
+
+    func next() async -> FamilyAutomaticSync.Event? {
+        if let event = dequeueNext() { return event }
+        if finished { return nil }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if let event = dequeueNext() {
+                    continuation.resume(returning: event)
+                } else if finished || Task.isCancelled {
+                    continuation.resume(returning: nil)
+                } else {
+                    waiter = continuation
+                }
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter() }
+        }
+    }
+
+    private func cancelWaiter() {
+        if let waiter {
+            self.waiter = nil
+            waiter.resume(returning: nil)
+        }
+    }
+
+    private func dequeueNext() -> FamilyAutomaticSync.Event? {
+        if !critical.isEmpty { return critical.removeFirst() }
+        if !informational.isEmpty { return informational.removeFirst() }
+        return nil
     }
 }

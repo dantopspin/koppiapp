@@ -12,11 +12,13 @@ struct FamilyMembershipQuarantine: Sendable {
         let containerID: String
     }
 
+    static let writeOptions: Data.WritingOptions = [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+
     let scope: FamilySpaceScope
     let containerID: String
     let root: URL
 
-    private var url: URL {
+    var fileURL: URL {
         root.appending(path: scope.storageBinding, directoryHint: .isDirectory)
             .appending(path: "membership-quarantine-v1", directoryHint: .isDirectory)
             .appending(path: scope.spaceID.uuidString.lowercased() + ".json")
@@ -27,7 +29,7 @@ struct FamilyMembershipQuarantine: Sendable {
             throw FamilySyncQueueError.wrongZone
         }
         let data: Data
-        do { data = try Data(contentsOf: url) }
+        do { data = try Data(contentsOf: fileURL) }
         catch CocoaError.fileReadNoSuchFile { return false }
         catch CocoaError.fileNoSuchFile { return false }
         let marker = try JSONDecoder().decode(Marker.self, from: data)
@@ -39,7 +41,7 @@ struct FamilyMembershipQuarantine: Sendable {
     func mark(_ binding: FamilyZoneBinding) throws {
         if try isQuarantined(binding) { return }
         let marker = Marker(version: 1, binding: binding, accountBinding: scope.storageBinding, containerID: containerID)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(marker).write(to: url, options: [.atomic, .completeFileProtection])
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(marker).write(to: fileURL, options: Self.writeOptions)
     }
 }

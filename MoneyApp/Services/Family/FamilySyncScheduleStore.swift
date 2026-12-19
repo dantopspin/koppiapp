@@ -86,15 +86,16 @@ struct FamilySyncScheduleStore: Sendable {
     let binding: FamilyZoneBinding
     let root: URL
 
-    private var url: URL {
+    var fileURL: URL {
         root.appending(path: scope.storageBinding, directoryHint: .isDirectory)
             .appending(path: "sync-schedule-v1", directoryHint: .isDirectory)
+            .appending(path: FamilySpaceScope.namespaceHash(containerID), directoryHint: .isDirectory)
             .appending(path: binding.spaceID.uuidString.lowercased() + ".json")
     }
 
     func load() throws -> FamilySyncSchedule {
         let data: Data
-        do { data = try Data(contentsOf: url) }
+        do { data = try Data(contentsOf: fileURL) }
         catch CocoaError.fileReadNoSuchFile { return FamilySyncSchedule() }
         catch CocoaError.fileNoSuchFile { return FamilySyncSchedule() }
         let stored = try JSONDecoder().decode(Envelope.self, from: data)
@@ -111,7 +112,7 @@ struct FamilySyncScheduleStore: Sendable {
         guard binding.spaceID == scope.spaceID else { throw FamilySyncQueueError.wrongZone }
         let envelope = Envelope(version: 1, accountBinding: scope.storageBinding, containerID: containerID,
                                 binding: binding, schedule: schedule)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(envelope).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(envelope).write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }

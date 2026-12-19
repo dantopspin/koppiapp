@@ -48,4 +48,46 @@ struct FamilyCloudTransportTests {
         #expect(try b.load() == nil)
         #expect(try c.load() == nil)
     }
+
+    @Test func engineAndScheduleStoresIsolateDistinctContainerIDs() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scope = try FamilySpaceScope(spaceID: UUID(), accountIdentifier: "owner")
+        let binding = FamilyZoneBinding(spaceID: scope.spaceID, database: .ownerPrivate, ownerRecordName: "owner")
+
+        let devEngine = try FamilyCloudEngineStateStore(accountBinding: scope.storageBinding, containerID: "iCloud.com.koppi.dev", database: .ownerPrivate, root: root)
+        let prodEngine = try FamilyCloudEngineStateStore(accountBinding: scope.storageBinding, containerID: "iCloud.com.koppi.prod", database: .ownerPrivate, root: root)
+        #expect(devEngine.fileURL != prodEngine.fileURL)
+
+        let devScheduleStore = FamilySyncScheduleStore(scope: scope, containerID: "iCloud.com.koppi.dev", binding: binding, root: root)
+        let prodScheduleStore = FamilySyncScheduleStore(scope: scope, containerID: "iCloud.com.koppi.prod", binding: binding, root: root)
+        #expect(devScheduleStore.fileURL != prodScheduleStore.fileURL)
+
+        var devSchedule = FamilySyncSchedule()
+        devSchedule.failed(FamilyCloudTransportError.accountUnavailable, now: Date(timeIntervalSince1970: 1_800_000_000), jitter: 0)
+        try devScheduleStore.save(devSchedule)
+
+        var prodSchedule = FamilySyncSchedule()
+        prodSchedule.succeeded(now: Date(timeIntervalSince1970: 1_800_000_100))
+        try prodScheduleStore.save(prodSchedule)
+
+        #expect(try devScheduleStore.load().status == .authorizationRequired)
+        #expect(try prodScheduleStore.load().status == .idle)
+    }
+
+    @Test func corruptEngineStateRecoversToNilAndQuarantinesCorruptFile() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scope = try FamilySpaceScope(spaceID: UUID(), accountIdentifier: "owner")
+        let store = try FamilyCloudEngineStateStore(accountBinding: scope.storageBinding, containerID: "iCloud.test", database: .ownerPrivate, root: root)
+        try FileManager.default.createDirectory(at: store.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("not-valid-json".utf8).write(to: store.fileURL)
+
+        #expect(throws: (any Error).self) { try store.load() }
+        #expect(store.loadRecoveringCorruption() == nil)
+        #expect(!FileManager.default.fileExists(atPath: store.fileURL.path))
+        let siblings = try FileManager.default.contentsOfDirectory(atPath: store.fileURL.deletingLastPathComponent().path)
+        #expect(siblings.contains { $0.hasPrefix(store.fileURL.lastPathComponent + ".corrupt-") })
+        #expect(try store.load() == nil)
+    }
 }

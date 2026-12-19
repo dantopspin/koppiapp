@@ -450,4 +450,71 @@ struct FamilySyncCheckpointTests {
         #expect(resolved.checkpoint?.blocked == nil)
     }
 
+    @Test func resolveReviewAtCapacityHeadroomDoesNotDeadlockWithBatchTooLarge() async throws {
+        let root = folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (scope, storage, initial, _, binding) = try await owner(root: root)
+        let bill = Bill(name: "Rent", amount: money(10_000), dueDate: now, paidOn: now)
+        var withBill = initial.snapshot
+        withBill.bills = [bill]
+        let staged = try await storage.commit(withBill, expecting: initial.revision)
+        let seedPending = try await storage.prepareUpload(expecting: staged.revision)
+        let seed = try #require(seedPending)
+        let seedSaved = returned(seed.attempt)
+        let ack = try await storage.acknowledgeUpload(attemptID: seed.attempt.id, saved: seedSaved)
+        let baseline = try FamilyServerSnapshot(binding: binding, entries: seedSaved)
+        let refreshed = try await storage.acceptRemote(baseline)
+        #expect(ack.checkpoint?.pendingCount == 0)
+
+        // Stage 99 pending local payments (98 ordinary + 1 settling `bill`) = 100 total with plan guard.
+        var localSnapshot = refreshed.snapshot
+        let card = try #require(localSnapshot.cards.first)
+        for _ in 0..<(FamilySyncCheckpoint.maxAtomicRecords - 2) {
+            localSnapshot.payments.append(Payment(amount: money(100), category: .groceries, cardID: card.id, date: now))
+        }
+        let localSettlement = Payment(amount: money(10_000), category: .bills, cardID: card.id, date: now, billID: bill.id)
+        localSnapshot.payments.append(localSettlement)
+        let full = try await storage.commit(localSnapshot, expecting: refreshed.revision)
+        #expect(full.checkpoint?.pendingCount == FamilySyncCheckpoint.maxAtomicRecords - 1)
+
+        // Concurrent remote device independently settles the same bill.
+        let remoteHead = UUID()
+        let remoteSettlement = Payment(amount: money(10_000), category: .bills, cardID: card.id, date: now, billID: bill.id)
+        var remoteEntries = seedSaved.map { entry -> FamilyServerRecord in
+            if entry.value.key == .plan {
+                return FamilyServerRecord(value: entry.value, systemFields: Data([2]), ledgerHead: remoteHead)
+            }
+            return entry
+        }
+        remoteEntries.append(FamilyServerRecord(
+            value: FamilyRecord(spaceID: scope.spaceID, body: .payment(remoteSettlement)),
+            systemFields: Data([2])
+        ))
+        let remote = try FamilyServerSnapshot(binding: binding, entries: remoteEntries)
+        let blocked = try await storage.acceptRemote(remote)
+        #expect(blocked.checkpoint?.blocked == .invalidCandidate(.duplicateBillPayment))
+
+        // Resolving by keeping local settlement and tombstoning remote duplicate produces 101 records
+        // (99 local payments + 1 remote tombstone + 1 plan guard) and must succeed without batchTooLarge(101).
+        let remoteKey = FamilyRecordKey.entity(.payment, remoteSettlement.id)
+        let resolved = try await storage.resolveReview(
+            expecting: blocked.revision,
+            remote: remote,
+            reviewedHead: remoteHead,
+            choices: [remoteKey: .tombstone]
+        )
+        #expect(resolved.checkpoint?.blocked == nil)
+        #expect(resolved.snapshot.payments.contains(localSettlement))
+        #expect(resolved.snapshot.deletedPaymentIDs.contains(remoteSettlement.id))
+
+        let prepared = try await storage.prepareUpload(expecting: resolved.revision)
+        let attempt = try #require(prepared)
+        #expect(attempt.attempt.items.count == FamilySyncCheckpoint.maxAtomicRecords + 1)
+        await storage.close()
+
+        let reopened = FamilyLedgerStorage(scope: scope, root: root)
+        let recovered = try await reopened.openExisting()
+        #expect(recovered.checkpoint?.inFlight == attempt.attempt)
+    }
+
 }

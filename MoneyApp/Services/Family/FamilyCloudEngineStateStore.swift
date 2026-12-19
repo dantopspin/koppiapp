@@ -29,6 +29,7 @@ struct FamilyCloudEngineStateStore: Sendable {
         self.database = database
         self.fileURL = root.appending(path: accountBinding, directoryHint: .isDirectory)
             .appending(path: "engine-state-v1", directoryHint: .isDirectory)
+            .appending(path: FamilySpaceScope.namespaceHash(containerID), directoryHint: .isDirectory)
             .appending(path: database.rawValue + ".json")
     }
 
@@ -43,6 +44,27 @@ struct FamilyCloudEngineStateStore: Sendable {
             throw StateError.invalidState
         }
         return envelope.serialization
+    }
+
+    /// Loads auxiliary engine state, quarantining and falling back to `nil` if
+    /// the persisted cursor file is corrupt or unreadable so `CKSyncEngine` can
+    /// rehydrate cleanly from remote without permanently blocking uploads.
+    func loadRecoveringCorruption() -> CKSyncEngine.State.Serialization? {
+        do {
+            return try load()
+        } catch {
+            quarantineCorruptFile()
+            return nil
+        }
+    }
+
+    private func quarantineCorruptFile() {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        let quarantinedURL = fileURL.deletingLastPathComponent()
+            .appending(path: fileURL.lastPathComponent + ".corrupt-" + UUID().uuidString)
+        if (try? FileManager.default.moveItem(at: fileURL, to: quarantinedURL)) == nil {
+            try? FileManager.default.removeItem(at: fileURL)
+        }
     }
 
     func save(_ serialization: CKSyncEngine.State.Serialization) throws {

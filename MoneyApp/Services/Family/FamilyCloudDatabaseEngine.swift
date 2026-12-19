@@ -46,10 +46,10 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
 
     func isInvalidated() -> Bool { invalidated }
 
-    private func install() throws -> CKSyncEngine {
+    private func install() -> CKSyncEngine {
         if let engine { return engine }
         var configuration = CKSyncEngine.Configuration(database: database,
-            stateSerialization: try stateStore.load(), delegate: self)
+            stateSerialization: stateStore.loadRecoveringCorruption(), delegate: self)
         configuration.automaticallySync = false
         configuration.subscriptionID = "KoppiFamily-v1-" + stateStore.database.rawValue
         let created = CKSyncEngine(configuration)
@@ -67,7 +67,7 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
               (stateStore.database == .ownerPrivate && database.databaseScope == .private && zoneID.ownerName == CKCurrentUserDefaultName) ||
               (stateStore.database == .participantShared && database.databaseScope == .shared && zoneID.ownerName == attempt.binding.ownerRecordName)
         else { throw FamilyCloudTransportError.wrongDatabase }
-        try attempt.validateGuard()
+        try attempt.validateGuard(maxRecords: FamilyBatchBudget.maxResolutionAtomicRecords)
         let records = try attempt.items.map {
             try FamilyCloudRecordCodec.encode($0.value, zoneID: zoneID, systemFields: $0.previousSystemFields,
                                              ledgerHead: $0.value.key == .plan ? attempt.id : nil)
@@ -78,7 +78,7 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
               (plan.recordChangeTag != nil) == (attempt.previousLedgerHead != nil) else {
             throw FamilyCloudTransportError.incompleteSend
         }
-        let syncEngine = try install()
+        let syncEngine = install()
         // Restored pending engine metadata must not replay an old financial
         // attempt. Only the caller's persisted frozen attempt may upload.
         clearPending(syncEngine)

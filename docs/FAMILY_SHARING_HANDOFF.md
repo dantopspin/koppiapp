@@ -142,3 +142,8 @@ Reference review: 0Itsuki0/SwiftUI_iCloudDemo has no declared repository license
 - https://developer.apple.com/documentation/uikit/uicloudsharingcontrollerdelegate
 - https://developer.apple.com/documentation/uikit/uicloudsharingcontroller/permissionoptions/allowprivate
 - https://developer.apple.com/documentation/cloudkit/ckshare
+
+
+## Subsequent Personal report and chart work
+
+See [PERSONAL_REPORT_HANDOFF.md](PERSONAL_REPORT_HANDOFF.md). Native report export is deliberately Personal-only and dormant until the actual root supplies its live privacy and space gates. No Family report/export/backup access is implemented; existing Family release blockers remain. Stable chart ordering, exact allocation bar projection and compatible CSV optimizations do not change stored money or schema.

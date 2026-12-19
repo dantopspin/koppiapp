@@ -9,6 +9,18 @@ struct ChartsModel {
         var id: SpendCategory { category }
     }
 
+    /// Preserve the old icon tie-break, then use stable wire identity for
+    /// custom categories sharing the same icon. Dictionary order is undefined.
+    static func orderedSlices(_ slices: [Slice]) -> [Slice] {
+        slices.sorted {
+            if $0.total != $1.total { return $0.total > $1.total }
+            if $0.category.systemImage != $1.category.systemImage {
+                return $0.category.systemImage < $1.category.systemImage
+            }
+            return $0.category.rawValue < $1.category.rawValue
+        }
+    }
+
     /// Shared by both chart modes and the legend; use Double to avoid integer overflow.
     static func categoryShare(_ slice: Slice, in slices: [Slice]) -> Double {
         categoryShare(slice, total: slices.reduce(0.0) { $0 + Double($1.total) })
@@ -206,10 +218,9 @@ struct ChartsModel {
             }
         }
 
-        categorySlices = categoryTotals
+        categorySlices = Self.orderedSlices(categoryTotals
             .map { Slice(category: $0.key, total: $0.value) }
-            .filter { $0.total > 0 }
-            .sorted { $0.total == $1.total ? $0.category.systemImage < $1.category.systemImage : $0.total > $1.total }
+            .filter { $0.total > 0 })
 
         dailyTotals = everydayByDay
             .map { DayTotal(day: $0.key, total: $0.value) }

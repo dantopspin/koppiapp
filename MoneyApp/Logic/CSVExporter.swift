@@ -4,23 +4,39 @@ import Foundation
 /// `CSVImporter` reads back. Amounts are plain decimals with a dot; money out is negative.
 enum CSVExporter {
     static func csv(payments: [Payment], cards: [Card], customCategories: [CustomCategory] = []) -> String {
+        // Local to this export: DateFormatter is not shared across tasks.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
         let cardNames = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0.name) })
+        // Preserve the previous first-match behavior even for duplicate metadata.
+        let categoryNames = Dictionary(customCategories.map { ($0.category, $0.name) },
+                                       uniquingKeysWith: { first, _ in first })
+        var fallbackNames: [SpendCategory: String] = [:]
+        let textColumns: Set<Int> = [4, 5, 6, 7]
         var lines = ["Date,Amount,Currency,Type,What for,Card,Description,Destination account,Destination amount,Destination currency,Koppi CSV v1"]
         for payment in payments.oldestFirst() {
             let sign = payment.kind == .moneyOut ? "-" : ""
+            let categoryName: String
+            if let name = categoryNames[payment.category] ?? fallbackNames[payment.category] {
+                categoryName = name
+            } else {
+                categoryName = String(localized: payment.category.title)
+                fallbackNames[payment.category] = categoryName
+            }
             let fields = [
-                isoDate(payment.date),
+                formatter.string(from: payment.date),
                 sign + plain(payment.amount),
                 payment.amount.currencyCode,
                 typeName(payment.kind),
-                customCategories.first { $0.category == payment.category }?.name ?? String(localized: payment.category.title),
+                categoryName,
                 cardNames[payment.cardID] ?? "",
                 payment.note,
                 payment.destinationCardID.flatMap { cardNames[$0] } ?? "",
                 payment.destinationAmount.map { plain($0) } ?? "",
                 payment.destinationAmount?.currencyCode ?? "",
             ]
-            let textColumns: Set<Int> = [4, 5, 6, 7]
             lines.append((fields.enumerated().map { index, field in
                 escape(textColumns.contains(index) ? protectText(field) : field)
             } + [""]).joined(separator: ","))
@@ -65,13 +81,5 @@ enum CSVExporter {
         case .moneyIn: "income"
         case .move: "move"
         }
-    }
-
-    private static func isoDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: date)
     }
 }

@@ -104,12 +104,14 @@ final class PurchaseManager {
     init(
         fetchCatalog: (@MainActor () async throws -> [Product])? = nil,
         catalogTimeout: Duration = .seconds(8),
-        includeFamilyProducts: Bool = false
+        includeFamilyProducts: Bool = false,
+        startBackgroundTasks: Bool = true
     ) {
         self.includeFamilyProducts = includeFamilyProducts
         let ids = includeFamilyProducts ? PurchaseProductRegistry.entitlementIDs : PurchaseProductRegistry.proIDs
         self.fetchCatalog = fetchCatalog ?? { try await Product.products(for: ids) }
         self.catalogTimeout = catalogTimeout
+        guard startBackgroundTasks else { return }
         // Renewals, refunds, Ask to Buy approvals and purchases made on other devices.
         updatesTask = Task { [weak self] in
             for await result in Transaction.updates {
@@ -142,6 +144,10 @@ final class PurchaseManager {
     var availableFamilyProductIDs: [String] {
         guard includeFamilyProducts else { return [] }
         return Self.familyProductIDs.filter { product(id: $0) != nil }
+    }
+
+    func applyMembershipForTesting(_ next: PurchaseMembership) {
+        membership = next
     }
 
     /// Compatibility entry point for integration tests and callers needing both

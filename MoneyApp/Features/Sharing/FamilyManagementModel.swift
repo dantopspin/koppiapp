@@ -55,6 +55,8 @@ final class FamilyManagementModel {
     }
     var canInteract: Bool { available && !busy && reservation == nil }
     var canManage: Bool { canInteract && purchases.hasVerifiedFamilyAccessNow }
+    var showsFamilyPlanPrompt: Bool { available && purchases.familyEntitlement == .notEntitled }
+    var showsOwnerStopFallback: Bool { !canManage && purchases.familyEntitlement == .notEntitled }
 
     init(session: FamilyCloudSession, driver: FamilyAutomaticSync,
          purchases: PurchaseManager, inbox: FamilyInvitationInbox = .shared) {
@@ -184,14 +186,16 @@ final class FamilyManagementModel {
     }
 
     func accept(invitationID: UUID) async {
-        guard canJoin, let invitation = inbox.pending.first(where: { $0.id == invitationID }) else { return }
+        guard canJoin,
+              let invitation = inbox.pending.first(where: { $0.id == invitationID }),
+              let metadata = invitation.metadata else { return }
         let token = generation
         await mutate {
-            _ = try await self.session.inspectInvitation(invitation.metadata)
+            _ = try await self.session.inspectInvitation(metadata)
             guard self.current(token), self.purchases.hasVerifiedFamilyAccessNow else {
                 throw FamilyPurchaseAccessError.subscriptionRequired
             }
-            _ = try await self.session.acceptInvitation(invitation.metadata)
+            _ = try await self.session.acceptInvitation(metadata)
             guard self.current(token) else { return }
             self.inbox.remove(invitationID)
         }

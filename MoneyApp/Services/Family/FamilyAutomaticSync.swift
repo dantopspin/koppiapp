@@ -1,6 +1,16 @@
 @preconcurrency import CloudKit
 import Foundation
 
+protocol FamilyAutomaticSyncSession: Sendable {
+    func close() async
+    func noteNetworkAvailability(_ available: Bool) async
+    func registeredBindings() async -> [FamilyZoneBinding]
+    func retryStore(for binding: FamilyZoneBinding) async throws -> FamilySyncScheduleStore
+    func sync(binding: FamilyZoneBinding) async throws -> FamilyCloudSession.View
+}
+
+extension FamilyCloudSession: FamilyAutomaticSyncSession {}
+
 /// Opt-in coordinator. All automatic triggers converge here, never inside
 /// CKSyncEngineDelegate. Only registered, authorized Family spaces are
 /// eligible. Financial queue and full remote reconciliation stay authoritative.
@@ -24,7 +34,8 @@ actor FamilyAutomaticSync {
 
     nonisolated let events: AsyncStream<Event>
     private let eventHub: FamilySyncEventHub
-    private let session: FamilyCloudSession
+    private let session: any FamilyAutomaticSyncSession
+    private let debounceDuration: Duration
     private var online = false
     private var stopped = false
     private var closeTask: Task<Void, Never>?
@@ -33,8 +44,9 @@ actor FamilyAutomaticSync {
     private var timer: Task<Void, Never>?
     private var debounce: Task<Void, Never>?
 
-    init(session: FamilyCloudSession) {
+    init(session: any FamilyAutomaticSyncSession, debounceDuration: Duration = .milliseconds(500)) {
         self.session = session
+        self.debounceDuration = debounceDuration
         let hub = FamilySyncEventHub()
         self.eventHub = hub
         self.events = hub.makeStream()
@@ -78,8 +90,9 @@ actor FamilyAutomaticSync {
         guard !stopped else { return }
         if !queued.contains(trigger) { queued.append(trigger) }
         guard online, !running, debounce == nil else { return }
+        let delay = debounceDuration
         debounce = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(500)) }
+            do { try await Task.sleep(for: delay) }
             catch { return }
             await self?.drain()
         }

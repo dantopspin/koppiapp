@@ -15,10 +15,17 @@ enum FamilyCloudTransportError: Error, Equatable, Sendable {
     case cloudFailure(code: Int, retryAfter: TimeInterval?)
 }
 
+protocol FamilyCloudEngineTransport: Sendable {
+    func isInvalidated() async -> Bool
+    func send(_ attempt: FamilyUploadAttempt, zoneID: CKRecordZone.ID) async throws -> [FamilyServerRecord]
+    func persistAfterFinancialCommit() async throws
+    func close() async
+}
+
 /// Manual-send adapter for exactly one CKDatabase. No background scheduling,
 /// no delegate initiated network calls, no physical deletes. A new batch is
 /// offered once only; every failure returns control to durable recovery.
-actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
+actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate, FamilyCloudEngineTransport {
     private struct Active {
         let zoneID: CKRecordZone.ID
         let spaceID: UUID
@@ -152,9 +159,8 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
             if !sent.deletedRecordIDs.isEmpty || !sent.failedRecordDeletes.isEmpty {
                 current.failure = .unexpectedRecord
             }
-            if let failure = sent.failedRecordSaves.first(where: { $0.error.code != .batchRequestFailed })
-                ?? sent.failedRecordSaves.first {
-                current.failure = .cloudFailure(code: failure.error.code.rawValue, retryAfter: failure.error.retryAfterSeconds)
+            if let failure = Self.selectSaveFailure(from: sent.failedRecordSaves.map(\.error)) {
+                current.failure = failure
             }
             for record in sent.savedRecords {
                 do {
@@ -172,5 +178,12 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
             // apply engine's partial fetch events or advance a financial base.
             break
         }
+    }
+
+    static func selectSaveFailure(from errors: [CKError]) -> FamilyCloudTransportError? {
+        guard let failure = errors.first(where: { $0.code != .batchRequestFailed }) ?? errors.first else {
+            return nil
+        }
+        return .cloudFailure(code: failure.code.rawValue, retryAfter: failure.retryAfterSeconds)
     }
 }

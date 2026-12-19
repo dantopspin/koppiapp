@@ -14,19 +14,28 @@ final class FamilyInvitationInbox {
 
     struct Invitation: Identifiable {
         let id: UUID
-        let metadata: CKShare.Metadata
+        let containerIdentifier: String
+        let shareRecordID: CKRecord.ID
+        let metadata: CKShare.Metadata?
     }
 
     private(set) var pending: [Invitation] = []
     private(set) var requiresRetry = false
 
     func receive(_ metadata: CKShare.Metadata) {
+        receive(containerIdentifier: metadata.containerIdentifier,
+                shareRecordID: metadata.share.recordID,
+                metadata: metadata)
+    }
+
+    func receive(containerIdentifier: String, shareRecordID: CKRecord.ID, metadata: CKShare.Metadata? = nil) {
         if let index = pending.firstIndex(where: {
-            $0.metadata.containerIdentifier == metadata.containerIdentifier &&
-            $0.metadata.share.recordID == metadata.share.recordID
+            $0.containerIdentifier == containerIdentifier &&
+            $0.shareRecordID == shareRecordID
         }) {
             let prior = pending[index]
-            pending[index] = Invitation(id: prior.id, metadata: metadata)
+            pending[index] = Invitation(id: prior.id, containerIdentifier: containerIdentifier,
+                                        shareRecordID: shareRecordID, metadata: metadata)
             return
         }
         guard pending.count < 16 else {
@@ -35,7 +44,8 @@ final class FamilyInvitationInbox {
             requiresRetry = true
             return
         }
-        pending.append(Invitation(id: UUID(), metadata: metadata))
+        pending.append(Invitation(id: UUID(), containerIdentifier: containerIdentifier,
+                                  shareRecordID: shareRecordID, metadata: metadata))
     }
 
     /// Remove only after explicit dismissal or confirmed accepted/bootstrap.

@@ -31,7 +31,7 @@ struct FamilyManagementView: View {
         Form {
             if model.available {
                 FamilyBillingSection(purchases: model.purchases)
-                if model.purchases.familyEntitlement == .notEntitled {
+                if model.showsFamilyPlanPrompt {
                     Section {
                         Button(action: showFamilyPlan) {
                             Text("View Family plan", tableName: "FamilyUI")
@@ -125,7 +125,7 @@ struct FamilyManagementView: View {
                             Button {
                                 Task { await model.manage(space) }
                             } label: { Text("Invite and manage members", tableName: "FamilyUI") }
-                        } else if model.purchases.familyEntitlement == .notEntitled {
+                        } else if model.showsOwnerStopFallback {
                             Button(role: .destructive) { confirm(.stop(space)) } label: {
                                 Text("Stop sharing", tableName: "FamilyUI")
                             }
@@ -175,7 +175,7 @@ struct FamilyManagementView: View {
             Section {
                 ForEach(model.inbox.pending) { invitation in
                     VStack(alignment: .leading) {
-                        if let name = invitation.metadata.ownerIdentity.nameComponents?.formatted(), !name.isEmpty {
+                        if let name = invitation.metadata?.ownerIdentity.nameComponents?.formatted(), !name.isEmpty {
                             Text(verbatim: name).font(.headline)
                         } else {
                             Text("Family invitation", tableName: "FamilyUI").font(.headline)

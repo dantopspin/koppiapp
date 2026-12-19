@@ -50,13 +50,16 @@ final class FamilySyncSignals {
         Task { await driver.request(.localMutation) }
     }
 
-    func stop() {
+    /// Root may stop observers first, then await its model's single shutdown task.
+    func stop(closeSession: Bool = true) {
         ended = true
         monitor?.cancel()
         monitor = nil
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers.removeAll()
-        let driver = self.driver
-        Task { await driver.accountChanged() }
+        if closeSession {
+            let driver = self.driver
+            Task { await driver.accountChanged() }
+        }
     }
 }

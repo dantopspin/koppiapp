@@ -8,6 +8,10 @@ import Observation
 /// data or invite metadata are logged/persisted here.
 @MainActor @Observable
 final class FamilyInvitationInbox {
+    /// UIKit delivers cold-launch metadata before the SwiftUI root exists.
+    /// Root and delegates use this same in-memory inbox, never a second one.
+    static let shared = FamilyInvitationInbox()
+
     struct Invitation: Identifiable {
         let id: UUID
         let metadata: CKShare.Metadata

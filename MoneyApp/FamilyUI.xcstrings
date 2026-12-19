@@ -1,0 +1,566 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Family space": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейное пространство"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістік"
+          }
+        }
+      }
+    },
+    "Family": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семья"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасы"
+          }
+        }
+      }
+    },
+    "Family is unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейный доступ недоступен"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық қолжетімділік жоқ"
+          }
+        }
+      }
+    },
+    "View Family plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посмотреть семейный тариф"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық тарифті көру"
+          }
+        }
+      }
+    },
+    "Confirm Family action": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите действие"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Әрекетті растаңыз"
+          }
+        }
+      }
+    },
+    "Create empty Family space": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать пустое семейное пространство"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бос отбасылық кеңістік құру"
+          }
+        }
+      }
+    },
+    "Accept invitation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять приглашение"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шақыруды қабылдау"
+          }
+        }
+      }
+    },
+    "Leave Family space": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покинуть семейное пространство"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістіктен шығу"
+          }
+        }
+      }
+    },
+    "Stop sharing": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прекратить общий доступ"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ортақ қолжетімділікті тоқтату"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бас тарту"
+          }
+        }
+      }
+    },
+    "Your Personal records stay separate.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши личные записи останутся отдельно."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жеке жазбаларыңыз бөлек қалады."
+          }
+        }
+      }
+    },
+    "Only the invited Family space will be added.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет добавлено только указанное в приглашении пространство."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шақырудағы отбасылық кеңістік қана қосылады."
+          }
+        }
+      }
+    },
+    "You will lose access to this shared space.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы потеряете доступ к этому общему пространству."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бұл ортақ кеңістікке қолжетімділікті жоғалтасыз."
+          }
+        }
+      }
+    },
+    "Members lose access. Your records remain in a read-only archive.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участники потеряют доступ. Ваши записи останутся в архиве только для чтения."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Қатысушылар қолжетімділікті жоғалтады. Жазбаларыңыз тек оқуға арналған мұрағатта қалады."
+          }
+        }
+      }
+    },
+    "Checking Family spaces…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем семейные пространства…"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістіктер тексерілуде…"
+          }
+        }
+      }
+    },
+    "Could not verify Family spaces. Try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить семейные пространства. Повторите попытку."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістіктерді тексеру мүмкін болмады. Қайталап көріңіз."
+          }
+        }
+      }
+    },
+    "Sharing could not be updated. Review your spaces.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось обновить общий доступ. Проверьте пространства."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ортақ қолжетімділікті жаңарту мүмкін болмады. Кеңістіктеріңізді тексеріңіз."
+          }
+        }
+      }
+    },
+    "Finish the previous Family setup before creating another.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите предыдущую настройку, прежде чем создавать новое пространство."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жаңасын құрмас бұрын алдыңғы баптауды аяқтаңыз."
+          }
+        }
+      }
+    },
+    "No Family spaces yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет семейных пространств"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістіктер әлі жоқ"
+          }
+        }
+      }
+    },
+    "Your Family space": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваше семейное пространство"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістігіңіз"
+          }
+        }
+      }
+    },
+    "Joined Family space": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейное пространство участника"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Қосылған отбасылық кеңістік"
+          }
+        }
+      }
+    },
+    "Read-only archive": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архив только для чтения"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тек оқуға арналған мұрағат"
+          }
+        }
+      }
+    },
+    "Invite and manage members": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пригласить и управлять участниками"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Қатысушыларды шақыру және басқару"
+          }
+        }
+      }
+    },
+    "Sharing has ended": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общий доступ прекращён"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ортақ қолжетімділік тоқтатылды"
+          }
+        }
+      }
+    },
+    "Resume Family setup": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить настройку"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баптауды жалғастыру"
+          }
+        }
+      }
+    },
+    "Finish stopping sharing": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить отключение общего доступа"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ортақ қолжетімділікті тоқтатуды аяқтау"
+          }
+        }
+      }
+    },
+    "An existing space could not be found. Retry before creating another.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не найдено существующее пространство. Повторите попытку, прежде чем создать новое."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бұрынғы кеңістік табылмады. Жаңасын құрмас бұрын қайталап көріңіз."
+          }
+        }
+      }
+    },
+    "Create Family space": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать семейное пространство"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістік құру"
+          }
+        }
+      }
+    },
+    "Refresh Family spaces": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить семейные пространства"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістіктерді жаңарту"
+          }
+        }
+      }
+    },
+    "Family invitation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейное приглашение"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық шақыру"
+          }
+        }
+      }
+    },
+    "Review invitation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просмотреть приглашение"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шақыруды қарау"
+          }
+        }
+      }
+    },
+    "Dismiss invitation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонить приглашение"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шақыруды қабылдамау"
+          }
+        }
+      }
+    },
+    "Some invitations need to be opened again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые приглашения нужно открыть повторно."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кейбір шақыруларды қайта ашу қажет."
+          }
+        }
+      }
+    },
+    "Invitations": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приглашения"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шақырулар"
+          }
+        }
+      }
+    },
+    "Family spaces": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейные пространства"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістіктер"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -35,6 +35,7 @@ actor FamilyCloudSession {
     private var leases: [UUID: FamilyOfflineAccessLease] = [:]
     private var networkUnavailable = false
     private var busy = false
+    private var systemSharing = SystemSharingGate()
     private var closed = false
 
     static func connect(container: CKContainer, root: URL = FamilySpaceScope.defaultRoot,
@@ -178,6 +179,7 @@ actor FamilyCloudSession {
 
     func close() async {
         closed = true
+        systemSharing.invalidate()
         let all = Array(registrations.values)
         registrations.removeAll()
         leases.removeAll()
@@ -199,7 +201,7 @@ actor FamilyCloudSession {
 
     private func begin() throws {
         guard !closed else { throw FamilyCloudTransportError.closed }
-        guard !busy else { throw FamilyCloudTransportError.busy }
+        guard !busy, !systemSharing.isReserved else { throw FamilyCloudTransportError.busy }
         busy = true
     }
 
@@ -491,9 +493,89 @@ extension FamilyCloudSession {
 
     /// The native invite/management sheet must only use this already verified
     /// zone-wide share, never create a second share or expose a raw public URL.
+    struct SystemSharingReservation: Equatable, Sendable {
+        let id: UUID
+        let binding: FamilyZoneBinding
+    }
+
+    /// Pure reservation identity, independently unit-testable. An old UIKit
+    /// callback can never release a different controller's session fence.
+    struct SystemSharingGate: Sendable {
+        private(set) var active: SystemSharingReservation?
+        var isReserved: Bool { active != nil }
+
+        mutating func reserve(_ binding: FamilyZoneBinding) throws -> SystemSharingReservation {
+            guard !isReserved else { throw FamilyCloudTransportError.busy }
+            guard binding.database == .ownerPrivate else { throw FamilyCloudTransportError.accessDenied }
+            let reservation = SystemSharingReservation(id: UUID(), binding: binding)
+            active = reservation
+            return reservation
+        }
+
+        func matches(_ reservation: SystemSharingReservation) -> Bool { active == reservation }
+
+        mutating func release(_ reservation: SystemSharingReservation) {
+            if matches(reservation) { active = nil }
+        }
+
+        mutating func invalidate() { active = nil }
+    }
+
+    struct SystemSharingTicket: Sendable {
+        let reservation: SystemSharingReservation
+        let share: CKShare
+        let containerID: String
+    }
+
+    struct SystemSharingResult: Sendable {
+        let binding: FamilyZoneBinding
+        let archived: Bool
+    }
+
+    /// Lookup for nonmutating inspection. Native management UI MUST reserve
+    /// the session with beginSystemSharing instead of presenting this directly.
     func shareForInvitation(binding: FamilyZoneBinding) async throws -> CKShare {
         try begin()
         defer { busy = false }
+        return try await verifiedInvitationShare(binding: binding, requireDrained: false)
+    }
+
+    /// Apple may remove participants or delete the share within its controller.
+    /// Fence this entire account's local Family mutation/sync operations while
+    /// the controller is onscreen; do not open it with unresolved ledger writes.
+    func beginSystemSharing(binding: FamilyZoneBinding) async throws -> SystemSharingTicket {
+        try begin()
+        defer { busy = false }
+        let share = try await verifiedInvitationShare(binding: binding, requireDrained: true)
+        guard !closed, let containerID = container.containerIdentifier else { throw FamilyCloudTransportError.closed }
+        let reservation = try systemSharing.reserve(binding)
+        return SystemSharingTicket(reservation: reservation, share: share, containerID: containerID)
+    }
+
+    /// Reconcile actual server truth on dismissal (including cancel and
+    /// failed-save). Never call stopSharing a second time in response to a
+    /// native callback. The private zone survives external share deletion.
+    /// A failed reconciliation releases the fence but unregisters the ledger
+    /// until verified restoration. No callback is permission evidence.
+    func finishSystemSharing(_ reservation: SystemSharingReservation) async throws -> SystemSharingResult {
+        guard !closed else { throw FamilyCloudTransportError.closed }
+        guard systemSharing.matches(reservation), !busy else { throw FamilyCloudTransportError.accessDenied }
+        busy = true
+        defer { busy = false; systemSharing.release(reservation) }
+        let binding = reservation.binding
+        do {
+            try await assertAccount()
+            let archive = try await optionalShare(binding) == nil
+            _ = try await restoreOwnedLocked(binding: binding, archive: archive)
+            guard !closed else { throw FamilyCloudTransportError.closed }
+            return SystemSharingResult(binding: binding, archived: archive)
+        } catch {
+            await unregister(binding)
+            throw error
+        }
+    }
+
+    private func verifiedInvitationShare(binding: FamilyZoneBinding, requireDrained: Bool) async throws -> CKShare {
         do {
             try await requireFamilyPermission()
             let entry = try registered(binding)
@@ -503,6 +585,7 @@ extension FamilyCloudSession {
             let ledger = try await entry.storage.currentView()
             guard let checkpoint = ledger.checkpoint, checkpoint.binding == binding,
                   !checkpoint.server.records.records.isEmpty else { throw FamilyShareLifecycleError.notReady }
+            if requireDrained { try requireNoPendingChanges(ledger, binding: binding) }
             guard let share = try await optionalShare(binding) else { throw FamilyShareLifecycleError.unexpectedShare }
             _ = try await authorize(binding)
             try await requireFamilyPermission()
@@ -881,6 +964,10 @@ extension FamilyCloudSession {
     func restoreOwned(binding: FamilyZoneBinding, archive: Bool) async throws -> View {
         try begin()
         defer { busy = false }
+        return try await restoreOwnedLocked(binding: binding, archive: archive)
+    }
+
+    private func restoreOwnedLocked(binding: FamilyZoneBinding, archive: Bool) async throws -> View {
         try await assertAccount()
         guard binding.database == .ownerPrivate, binding.ownerRecordName == accountID else {
             throw FamilyCloudTransportError.accessDenied
@@ -963,7 +1050,7 @@ extension FamilyCloudSession {
 
 extension FamilyCloudSession {
     func registeredBindings() -> [FamilyZoneBinding] {
-        guard !closed else { return [] }
+        guard !closed, !systemSharing.isReserved else { return [] }
         return registrations.values.map(\.binding).filter { binding in
             (try? requireReadyOwner(binding)) != nil
         }.sorted { $0.spaceID.uuidString < $1.spaceID.uuidString }

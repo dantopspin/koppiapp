@@ -18,6 +18,7 @@ actor FamilyAutomaticSync {
     private let session: FamilyCloudSession
     private var online = false
     private var stopped = false
+    private var closeTask: Task<Void, Never>?
     private var running = false
     private var queued: [Trigger] = []
     private var timer: Task<Void, Never>?
@@ -32,11 +33,15 @@ actor FamilyAutomaticSync {
 
     /// Account change stops this driver; do not rebind it to a new account.
     func accountChanged() async {
+        if let closeTask { await closeTask.value; return }
         stopped = true
         timer?.cancel()
         debounce?.cancel()
         queued.removeAll()
-        await session.close()
+        let session = self.session
+        let task = Task { await session.close() }
+        closeTask = task
+        await task.value
         continuation.yield(Event(binding: nil, status: .accountClosed))
         continuation.finish()
     }

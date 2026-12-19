@@ -1,0 +1,155 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_GB",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "B813F9D2",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "79.99",
+      "familyShareable": false,
+      "internalID": "6750000004",
+      "localizations": [
+        {
+          "description": "Apple Pay Auto-Catch, Receipt Snap and Unlimited Cards.",
+          "displayName": "Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "pro.lifetime",
+      "referenceName": "Pro Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21500001",
+      "localizations": [],
+      "name": "Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6750000001",
+          "localizations": [
+            {
+              "description": "Apple Pay Auto-Catch, Receipt Snap and Unlimited Cards.",
+              "displayName": "Annual",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.dantopspin.moneyapp.pro.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Pro Yearly",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6750000002",
+          "localizations": [
+            {
+              "description": "Apple Pay Auto-Catch, Receipt Snap and Unlimited Cards.",
+              "displayName": "Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.dantopspin.moneyapp.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Pro Monthly",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "19.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6750000003",
+          "localizations": [
+            {
+              "description": "Apple Pay Auto-Catch, Receipt Snap and Unlimited Cards.",
+              "displayName": "Annual Welcome",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "pro.annual.welcome",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Pro Annual Welcome",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": true,
+          "groupNumber": 1,
+          "internalID": "6750000011",
+          "localizations": [
+            {
+              "description": "Local test fixture for Koppi Family access.",
+              "displayName": "Family Annual",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.dantopspin.moneyapp.family.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Family Annual (local test only)",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": true,
+          "groupNumber": 1,
+          "internalID": "6750000012",
+          "localizations": [
+            {
+              "description": "Local test fixture for Koppi Family access.",
+              "displayName": "Family Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.dantopspin.moneyapp.family.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Family Monthly (local test only)",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

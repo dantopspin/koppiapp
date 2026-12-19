@@ -105,8 +105,8 @@ actor FamilyAutomaticSync {
                         } else if (view.ledger.checkpoint?.pendingCount ?? 0) > 0 {
                             // Newer local edits or viewer downgrade. No
                             // hot-loop; user/foreground trigger can refresh.
-                            schedule.status = view.access.canWrite ? .retry : .needsAttention
-                            if view.access.canWrite { schedule.nextAttempt = Date().addingTimeInterval(2) }
+                            schedule.status = view.canWrite ? .retry : .needsAttention
+                            if view.canWrite { schedule.nextAttempt = Date().addingTimeInterval(2) }
                         }
                     } catch is CancellationError {
                         // Frozen intent is still durable; next trigger recovers.

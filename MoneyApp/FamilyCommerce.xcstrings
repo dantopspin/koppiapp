@@ -1,0 +1,118 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Checking membership…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем подписку…"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жазылым тексерілуде…"
+          }
+        }
+      }
+    },
+    "No active Family plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет активной семейной подписки"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Белсенді отбасылық жазылым жоқ"
+          }
+        }
+      }
+    },
+    "Shared via Apple Family": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ через семейный доступ Apple"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple отбасылық қолжетімділігі арқылы"
+          }
+        }
+      }
+    },
+    "Also shared via Apple Family": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Также доступно через семейный доступ Apple"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple отбасылық қолжетімділігі арқылы да қолжетімді"
+          }
+        }
+      }
+    },
+    "Manage your subscription": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управлять своей подпиской"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жазылымыңызды басқару"
+          }
+        }
+      }
+    },
+    "Family membership": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейная подписка"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық жазылым"
+          }
+        }
+      }
+    },
+    "Koppi Family is required.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требуется подписка Koppi Family."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppi Family жазылымы қажет."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

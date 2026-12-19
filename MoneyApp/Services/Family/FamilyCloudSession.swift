@@ -4,7 +4,7 @@ import Foundation
 /// Opt-in development session. There is no production caller. A single
 /// session per account serializes manual operations across private and shared
 /// databases. No cached data is returned before live CKShare verification.
-/// StoreKit feature gating belongs above this membership boundary.
+/// Commerce capability is injected independently of CloudKit membership.
 actor FamilyCloudSession {
     enum Access: Equatable, Sendable {
         case owner, editor, viewer
@@ -14,6 +14,8 @@ actor FamilyCloudSession {
     struct View: Sendable {
         let ledger: FamilyLedgerStorage.Opened
         let access: Access
+        let commerceAllowsWrite: Bool
+        var canWrite: Bool { access.canWrite && commerceAllowsWrite }
     }
 
     private struct Registration {
@@ -21,6 +23,9 @@ actor FamilyCloudSession {
         let storage: FamilyLedgerStorage
     }
 
+    /// A live capability supplied by the single app PurchaseManager.
+    /// Defaults to denied in an unconfigured test/development session.
+    private let familyPermission: @Sendable () async -> Bool
     private let container: CKContainer
     private let accountID: String
     private let root: URL
@@ -32,7 +37,8 @@ actor FamilyCloudSession {
     private var busy = false
     private var closed = false
 
-    static func connect(container: CKContainer, root: URL = FamilySpaceScope.defaultRoot) async throws -> FamilyCloudSession {
+    static func connect(container: CKContainer, root: URL = FamilySpaceScope.defaultRoot,
+                        familyPermission: @escaping @Sendable () async -> Bool = { false }) async throws -> FamilyCloudSession {
         // Cold start can temporarily return couldNotDetermine. Never
         // provision or open caches until identity is actually verified.
         var status = try await container.accountStatus()
@@ -52,13 +58,15 @@ actor FamilyCloudSession {
             containerID: containerID, database: .ownerPrivate, root: root)
         let participantState = try FamilyCloudEngineStateStore(accountBinding: scope.storageBinding,
             containerID: containerID, database: .participantShared, root: root)
-        return FamilyCloudSession(container: container, accountID: id, root: root,
+        return FamilyCloudSession(container: container, accountID: id, root: root, familyPermission: familyPermission,
             privateEngine: FamilyCloudDatabaseEngine(database: container.privateCloudDatabase, stateStore: ownerState, accountID: id),
             sharedEngine: FamilyCloudDatabaseEngine(database: container.sharedCloudDatabase, stateStore: participantState, accountID: id))
     }
 
     private init(container: CKContainer, accountID: String, root: URL,
+                 familyPermission: @escaping @Sendable () async -> Bool,
                  privateEngine: FamilyCloudDatabaseEngine, sharedEngine: FamilyCloudDatabaseEngine) {
+        self.familyPermission = familyPermission
         self.container = container
         self.accountID = accountID
         self.root = root
@@ -75,14 +83,14 @@ actor FamilyCloudSession {
             let access = try await authorize(binding)
             if let existing = registrations[binding.spaceID] {
                 guard existing.binding == binding else { throw FamilyCloudTransportError.accessDenied }
-                return View(ledger: try await existing.storage.currentView(), access: access)
+                return try await makeView(ledger: try await existing.storage.currentView(), access: access)
             }
             let storage = try makeStorage(binding)
             let ledger = try await storage.openExisting()
             guard ledger.checkpoint?.binding == binding else { throw FamilyCloudTransportError.accessDenied }
             let verified = try await authorize(binding)
             registrations[binding.spaceID] = Registration(binding: binding, storage: storage)
-            return View(ledger: ledger, access: verified)
+            return try await makeView(ledger: ledger, access: verified)
         } catch {
             await reactToAccessFailure(error, binding: binding)
             throw error
@@ -113,9 +121,10 @@ actor FamilyCloudSession {
             let registration = try registered(binding)
             let access = try await authorize(binding)
             guard access.canWrite else { throw FamilyCloudTransportError.accessDenied }
+            try await requireFamilyPermission()
             let ledger = try await registration.storage.commit(snapshot, expecting: revision)
             let verified = try await authorize(binding)
-            return View(ledger: ledger, access: verified)
+            return try await makeView(ledger: ledger, access: verified)
         } catch {
             await reactToAccessFailure(error, binding: binding)
             throw error
@@ -150,20 +159,21 @@ actor FamilyCloudSession {
         } else {
             ledger = try await registration.storage.acceptRemote(remote)
         }
-        guard access.canWrite, ledger.checkpoint?.blocked == nil else {
-            return View(ledger: ledger, access: access)
+        guard access.canWrite, ledger.checkpoint?.blocked == nil, await familyPermission(), !closed else {
+            return try await makeView(ledger: ledger, access: access)
         }
         guard let prepared = try await registration.storage.prepareUpload(expecting: ledger.revision) else {
-            return View(ledger: ledger, access: access)
+            return try await makeView(ledger: ledger, access: access)
         }
         let sendAccess = try await authorize(binding)
         guard sendAccess.canWrite else { throw FamilyCloudTransportError.accessDenied }
+        try await requireFamilyPermission()
         let engine = engine(for: binding)
         let saved = try await engine.send(prepared.attempt, zoneID: FamilyCloudZoneReader.zoneID(for: binding))
         let verified = try await authorize(binding)
         let committed = try await registration.storage.acknowledgeUpload(attemptID: prepared.attempt.id, saved: saved)
         try await engine.persistAfterFinancialCommit()
-        return View(ledger: committed, access: verified)
+        return try await makeView(ledger: committed, access: verified)
     }
 
     func close() async {
@@ -174,6 +184,17 @@ actor FamilyCloudSession {
         for entry in all { await entry.storage.close() }
         await privateEngine.close()
         await sharedEngine.close()
+    }
+
+    private func requireFamilyPermission() async throws {
+        guard await familyPermission(), !closed else { throw FamilyPurchaseAccessError.subscriptionRequired }
+    }
+
+    private func makeView(ledger: FamilyLedgerStorage.Opened, access: Access) async throws -> View {
+        let permitted: Bool
+        if access.canWrite { permitted = await familyPermission() } else { permitted = false }
+        guard !closed else { throw FamilyCloudTransportError.closed }
+        return View(ledger: ledger, access: access, commerceAllowsWrite: permitted)
     }
 
     private func begin() throws {
@@ -311,6 +332,7 @@ extension FamilyCloudSession {
         try begin()
         defer { busy = false }
         try await assertAccount()
+        try await requireFamilyPermission()
         // Discover private zones before allowing creation. An existing
         // active zone, or an unfinished local creation, must be restored.
         let found = try await discoverOwned()
@@ -369,6 +391,7 @@ extension FamilyCloudSession {
             guard intent.phase == .preparing || intent.phase == .ready else {
                 throw FamilyShareLifecycleError.stopped
             }
+            if intent.phase == .preparing { try await requireFamilyPermission() }
             let storage: FamilyLedgerStorage
             let opened: FamilyLedgerStorage.Opened
             if let entry = registrations[binding.spaceID] {
@@ -387,7 +410,7 @@ extension FamilyCloudSession {
                 guard opened.checkpoint?.binding == binding else { throw FamilyShareLifecycleError.invalidProvisioning }
                 let access = try await authorize(binding)
                 registrations[binding.spaceID] = Registration(binding: binding, storage: storage)
-                return View(ledger: opened, access: access)
+                return try await makeView(ledger: opened, access: access)
             }
 
             if opened.checkpoint == nil {
@@ -419,7 +442,7 @@ extension FamilyCloudSession {
             _ = try FamilyRecordCodec.snapshot(from: verifiedRemote.records)
             let refreshed = try await storage.acceptRemote(verifiedRemote)
             _ = try journal.advance(intent, to: .ready)
-            return View(ledger: refreshed, access: access)
+            return try await makeView(ledger: refreshed, access: access)
         } catch {
             await reactToAccessFailure(error, binding: binding)
             throw error
@@ -428,6 +451,7 @@ extension FamilyCloudSession {
 
     private func ensureEmptyOwnerZoneAndShare(_ binding: FamilyZoneBinding) async throws {
         try await assertAccount()
+        try await requireFamilyPermission()
         guard binding.database == .ownerPrivate, binding.ownerRecordName == accountID else {
             throw FamilyCloudTransportError.accessDenied
         }
@@ -456,6 +480,7 @@ extension FamilyCloudSession {
             }
         } else {
             try await assertAccount()
+            try await requireFamilyPermission()
             let share = CKShare(recordZoneID: zoneID)
             share.publicPermission = .none
             share[CKShare.SystemFieldKey.title] = "Koppi Family" as NSString
@@ -470,6 +495,7 @@ extension FamilyCloudSession {
         try begin()
         defer { busy = false }
         do {
+            try await requireFamilyPermission()
             let entry = try registered(binding)
             let journal = try provisioningStore(spaceID: binding.spaceID)
             guard binding.database == .ownerPrivate, try journal.load()?.phase == .ready,
@@ -479,6 +505,7 @@ extension FamilyCloudSession {
                   !checkpoint.server.records.records.isEmpty else { throw FamilyShareLifecycleError.notReady }
             guard let share = try await optionalShare(binding) else { throw FamilyShareLifecycleError.unexpectedShare }
             _ = try await authorize(binding)
+            try await requireFamilyPermission()
             return share
         } catch {
             await reactToAccessFailure(error, binding: binding)
@@ -503,9 +530,11 @@ extension FamilyCloudSession {
         defer { busy = false }
         try await assertAccount()
         let binding = try validatedInvitation(metadata)
+        try await requireFamilyPermission()
         guard try !quarantine(for: binding).isQuarantined(binding) else { throw FamilyCloudTransportError.membershipRevoked }
         do {
             if metadata.participantStatus == .pending {
+                try await requireFamilyPermission()
                 let result = try await container.accept([metadata])
                 guard let accepted = result[metadata] else { throw FamilyShareLifecycleError.incompleteMutation }
                 let share = try accepted.get()
@@ -569,7 +598,7 @@ extension FamilyCloudSession {
         }
         let access = try await authorize(binding)
         registrations[binding.spaceID] = Registration(binding: binding, storage: storage)
-        return View(ledger: ledger, access: access)
+        return try await makeView(ledger: ledger, access: access)
     }
 
     private func validatedInvitation(_ metadata: CKShare.Metadata) throws -> FamilyZoneBinding {
@@ -758,7 +787,7 @@ extension FamilyCloudSession {
         let access = try await offlineAccess(binding, writing: false)
         let ledger = try await entry.storage.currentView()
         _ = try await offlineAccess(binding, writing: false)
-        return View(ledger: ledger, access: access)
+        return try await makeView(ledger: ledger, access: access)
     }
 
     func commitOffline(_ snapshot: MoneySnapshot, expecting revision: FamilyLedgerStorage.Revision,
@@ -768,9 +797,10 @@ extension FamilyCloudSession {
         try requireReadyOwner(binding)
         let entry = try registered(binding)
         let access = try await offlineAccess(binding, writing: true)
+        try await requireFamilyPermission()
         let ledger = try await entry.storage.commit(snapshot, expecting: revision)
         _ = try await offlineAccess(binding, writing: true)
-        return View(ledger: ledger, access: access)
+        return try await makeView(ledger: ledger, access: access)
     }
 
     private func rememberLease(_ access: Access, binding: FamilyZoneBinding) {
@@ -917,14 +947,14 @@ extension FamilyCloudSession {
             }
             await unregister(binding)
             await storage.close()
-            return View(ledger: ledger, access: .viewer)
+            return try await makeView(ledger: ledger, access: .viewer)
         }
         let access = try await authorize(binding)
         if intent == nil {
             _ = try journal.adoptRestored(currencyCode: ledger.snapshot.plan.currencyCode, now: Date(), archive: false)
         }
         registrations[binding.spaceID] = Registration(binding: binding, storage: storage)
-        return View(ledger: ledger, access: access)
+        return try await makeView(ledger: ledger, access: access)
     }
 }
 

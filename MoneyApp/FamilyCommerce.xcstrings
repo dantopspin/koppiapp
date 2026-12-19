@@ -8,12 +8,6 @@
             "state": "translated",
             "value": "Проверяем подписку…"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Жазылым тексерілуде…"
-          }
         }
       }
     },
@@ -23,12 +17,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет активной семейной подписки"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Белсенді отбасылық жазылым жоқ"
           }
         }
       }
@@ -40,12 +28,6 @@
             "state": "translated",
             "value": "Доступ через семейный доступ Apple"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple отбасылық қолжетімділігі арқылы"
-          }
         }
       }
     },
@@ -55,12 +37,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Также доступно через семейный доступ Apple"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple отбасылық қолжетімділігі арқылы да қолжетімді"
           }
         }
       }
@@ -72,12 +48,6 @@
             "state": "translated",
             "value": "Управлять своей подпиской"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Жазылымыңызды басқару"
-          }
         }
       }
     },
@@ -88,12 +58,6 @@
             "state": "translated",
             "value": "Семейная подписка"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық жазылым"
-          }
         }
       }
     },
@@ -103,12 +67,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Требуется подписка Koppi Family."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koppi Family жазылымы қажет."
           }
         }
       }

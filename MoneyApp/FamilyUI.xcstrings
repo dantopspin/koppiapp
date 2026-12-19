@@ -8,12 +8,6 @@
             "state": "translated",
             "value": "Семейное пространство"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістік"
-          }
         }
       }
     },
@@ -23,12 +17,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Семья"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасы"
           }
         }
       }
@@ -40,12 +28,6 @@
             "state": "translated",
             "value": "Семейный доступ недоступен"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық қолжетімділік жоқ"
-          }
         }
       }
     },
@@ -55,12 +37,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Посмотреть семейный тариф"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық тарифті көру"
           }
         }
       }
@@ -72,12 +48,6 @@
             "state": "translated",
             "value": "Подтвердите действие"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Әрекетті растаңыз"
-          }
         }
       }
     },
@@ -87,12 +57,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Создать пустое семейное пространство"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бос отбасылық кеңістік құру"
           }
         }
       }
@@ -104,12 +68,6 @@
             "state": "translated",
             "value": "Принять приглашение"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шақыруды қабылдау"
-          }
         }
       }
     },
@@ -119,12 +77,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Покинуть семейное пространство"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістіктен шығу"
           }
         }
       }
@@ -136,12 +88,6 @@
             "state": "translated",
             "value": "Прекратить общий доступ"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ортақ қолжетімділікті тоқтату"
-          }
         }
       }
     },
@@ -151,12 +97,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отмена"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бас тарту"
           }
         }
       }
@@ -168,12 +108,6 @@
             "state": "translated",
             "value": "Ваши личные записи останутся отдельно."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Жеке жазбаларыңыз бөлек қалады."
-          }
         }
       }
     },
@@ -183,12 +117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Будет добавлено только указанное в приглашении пространство."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шақырудағы отбасылық кеңістік қана қосылады."
           }
         }
       }
@@ -200,12 +128,6 @@
             "state": "translated",
             "value": "Вы потеряете доступ к этому общему пространству."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бұл ортақ кеңістікке қолжетімділікті жоғалтасыз."
-          }
         }
       }
     },
@@ -215,12 +137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Участники потеряют доступ. Ваши записи останутся в архиве только для чтения."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Қатысушылар қолжетімділікті жоғалтады. Жазбаларыңыз тек оқуға арналған мұрағатта қалады."
           }
         }
       }
@@ -232,12 +148,6 @@
             "state": "translated",
             "value": "Проверяем семейные пространства…"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістіктер тексерілуде…"
-          }
         }
       }
     },
@@ -247,12 +157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось проверить семейные пространства. Повторите попытку."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістіктерді тексеру мүмкін болмады. Қайталап көріңіз."
           }
         }
       }
@@ -264,12 +168,6 @@
             "state": "translated",
             "value": "Не удалось обновить общий доступ. Проверьте пространства."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ортақ қолжетімділікті жаңарту мүмкін болмады. Кеңістіктеріңізді тексеріңіз."
-          }
         }
       }
     },
@@ -279,12 +177,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершите предыдущую настройку, прежде чем создавать новое пространство."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Жаңасын құрмас бұрын алдыңғы баптауды аяқтаңыз."
           }
         }
       }
@@ -296,12 +188,6 @@
             "state": "translated",
             "value": "Пока нет семейных пространств"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістіктер әлі жоқ"
-          }
         }
       }
     },
@@ -311,12 +197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ваше семейное пространство"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістігіңіз"
           }
         }
       }
@@ -328,12 +208,6 @@
             "state": "translated",
             "value": "Семейное пространство участника"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Қосылған отбасылық кеңістік"
-          }
         }
       }
     },
@@ -343,12 +217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Архив только для чтения"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тек оқуға арналған мұрағат"
           }
         }
       }
@@ -360,12 +228,6 @@
             "state": "translated",
             "value": "Пригласить и управлять участниками"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Қатысушыларды шақыру және басқару"
-          }
         }
       }
     },
@@ -375,12 +237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Общий доступ прекращён"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ортақ қолжетімділік тоқтатылды"
           }
         }
       }
@@ -392,12 +248,6 @@
             "state": "translated",
             "value": "Продолжить настройку"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Баптауды жалғастыру"
-          }
         }
       }
     },
@@ -407,12 +257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершить отключение общего доступа"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ортақ қолжетімділікті тоқтатуды аяқтау"
           }
         }
       }
@@ -424,12 +268,6 @@
             "state": "translated",
             "value": "Не найдено существующее пространство. Повторите попытку, прежде чем создать новое."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бұрынғы кеңістік табылмады. Жаңасын құрмас бұрын қайталап көріңіз."
-          }
         }
       }
     },
@@ -439,12 +277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Создать семейное пространство"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістік құру"
           }
         }
       }
@@ -456,12 +288,6 @@
             "state": "translated",
             "value": "Обновить семейные пространства"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістіктерді жаңарту"
-          }
         }
       }
     },
@@ -471,12 +297,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Семейное приглашение"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық шақыру"
           }
         }
       }
@@ -488,12 +308,6 @@
             "state": "translated",
             "value": "Просмотреть приглашение"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шақыруды қарау"
-          }
         }
       }
     },
@@ -503,12 +317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отклонить приглашение"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шақыруды қабылдамау"
           }
         }
       }
@@ -520,12 +328,6 @@
             "state": "translated",
             "value": "Некоторые приглашения нужно открыть повторно."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кейбір шақыруларды қайта ашу қажет."
-          }
         }
       }
     },
@@ -535,12 +337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Приглашения"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шақырулар"
           }
         }
       }
@@ -552,12 +348,6 @@
             "state": "translated",
             "value": "Семейные пространства"
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістіктер"
-          }
         }
       }
     },
@@ -567,12 +357,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "В семейном пространстве слишком много ожидающих изменений. Синхронизируйте их, прежде чем продолжить редактирование."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отбасылық кеңістікте күтіп тұрған өзгерістер тым көп. Өзгерістерді жалғастырмас бұрын синхрондаңыз."
           }
         }
       }
@@ -584,12 +368,6 @@
             "state": "translated",
             "value": "Эта запись слишком велика для синхронизации. Сократите её и повторите попытку."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бұл жазба синхрондау үшін тым үлкен. Оны қысқартып, әрекетті қайталаңыз."
-          }
         }
       }
     },
@@ -600,12 +378,6 @@
             "state": "translated",
             "value": "Проверьте конфликтующие изменения семейного пространства, прежде чем продолжить."
           }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Жалғастырмас бұрын отбасылық кеңістіктегі қайшылықты өзгерістерді тексеріңіз."
-          }
         }
       }
     },
@@ -615,12 +387,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Семейное пространство изменилось во время проверки. Обновите данные и проверьте их снова."
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тексеру кезінде отбасылық кеңістік өзгерді. Деректерді жаңартып, қайта тексеріңіз."
           }
         }
       }

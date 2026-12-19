@@ -152,3 +152,8 @@ See [PERSONAL_REPORT_HANDOFF.md](PERSONAL_REPORT_HANDOFF.md). Native report expo
 ## Pre-integration static audit (2026-12-19)
 
 See [FAMILY_SHARING_STATIC_AUDIT.md](FAMILY_SHARING_STATIC_AUDIT.md) for the prioritized P0/P1 findings, repro scenarios and Claude's integration/release gates. **Writable Family remains NO-GO until the mandatory gates close.** The audit is documentation only; it makes no application or production setting changes.
+
+
+## Milestone 9 — guarded financial write, reviewed recovery and capacity (source only, 2026-12-19)
+
+See [FAMILY_SHARING_INTEGRITY_HARDENING.md](FAMILY_SHARING_INTEGRITY_HARDENING.md). This first hardening pass addresses the source-level F01–F03 defects identified by the static audit; it does not close the Xcode/two-device release gates. The Family-only record and checkpoint versions advance to 2; old unguarded data is rejected and preserved, not automatically migrated or deleted. No production schema, product, root UI or feature flag was enabled. The existing Personal schema, persistence and design remain unchanged.

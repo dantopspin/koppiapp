@@ -22,6 +22,7 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
     private struct Active {
         let zoneID: CKRecordZone.ID
         let spaceID: UUID
+        let attemptID: UUID
         let records: [CKRecord]
         let expected: [FamilyRecordKey: FamilyRecord]
         var offered = false
@@ -66,17 +67,22 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
               (stateStore.database == .ownerPrivate && database.databaseScope == .private && zoneID.ownerName == CKCurrentUserDefaultName) ||
               (stateStore.database == .participantShared && database.databaseScope == .shared && zoneID.ownerName == attempt.binding.ownerRecordName)
         else { throw FamilyCloudTransportError.wrongDatabase }
-        guard !attempt.items.isEmpty, attempt.items.count <= FamilySyncCheckpoint.maxAtomicRecords,
-              Set(attempt.items.map { $0.value.key }).count == attempt.items.count
-        else { throw FamilyCloudTransportError.incompleteSend }
+        try attempt.validateGuard()
         let records = try attempt.items.map {
-            try FamilyCloudRecordCodec.encode($0.value, zoneID: zoneID, systemFields: $0.previousSystemFields)
+            try FamilyCloudRecordCodec.encode($0.value, zoneID: zoneID, systemFields: $0.previousSystemFields,
+                                             ledgerHead: $0.value.key == .plan ? attempt.id : nil)
+        }
+        // An existing plan without its actual server tag cannot guard a
+        // concurrent batch. Never reconstruct it as a new record.
+        guard let plan = records.first(where: { $0.recordID.recordName == FamilyRecordKey.plan.recordName }),
+              (plan.recordChangeTag != nil) == (attempt.previousLedgerHead != nil) else {
+            throw FamilyCloudTransportError.incompleteSend
         }
         let syncEngine = try install()
         // Restored pending engine metadata must not replay an old financial
         // attempt. Only the caller's persisted frozen attempt may upload.
         clearPending(syncEngine)
-        active = Active(zoneID: zoneID, spaceID: attempt.binding.spaceID, records: records,
+        active = Active(zoneID: zoneID, spaceID: attempt.binding.spaceID, attemptID: attempt.id, records: records,
                         expected: Dictionary(uniqueKeysWithValues: attempt.items.map { ($0.value.key, $0.value) }))
         defer {
             active = nil
@@ -88,7 +94,8 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
         guard let result = active else { throw FamilyCloudTransportError.incompleteSend }
         if let failure = result.failure { throw failure }
         guard result.offered, result.saved.count == result.expected.count,
-              result.saved.values.allSatisfy({ result.expected[$0.value.key] == $0.value }) else {
+              result.saved.values.allSatisfy({ result.expected[$0.value.key] == $0.value }),
+              result.saved[.plan]?.ledgerHead == attempt.id else {
             throw FamilyCloudTransportError.incompleteSend
         }
         return Array(result.saved.values)
@@ -152,8 +159,10 @@ actor FamilyCloudDatabaseEngine: CKSyncEngineDelegate {
                 do {
                     let decoded = try FamilyCloudRecordCodec.decode(record, spaceID: current.spaceID, zoneID: current.zoneID)
                     guard current.expected[decoded.value.key] == decoded.value,
+                          decoded.ledgerHead == (decoded.value.key == .plan ? current.attemptID : nil),
                           current.saved[decoded.value.key] == nil else { throw FamilyCloudTransportError.unexpectedRecord }
-                    current.saved[decoded.value.key] = FamilyServerRecord(value: decoded.value, systemFields: decoded.systemFields)
+                    current.saved[decoded.value.key] = FamilyServerRecord(value: decoded.value,
+                        systemFields: decoded.systemFields, ledgerHead: decoded.ledgerHead)
                 } catch { current.failure = .unexpectedRecord }
             }
             active = current

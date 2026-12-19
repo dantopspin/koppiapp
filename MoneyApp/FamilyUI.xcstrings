@@ -560,6 +560,70 @@
           }
         }
       }
+    },
+    "Family has too many changes waiting. Sync before making more edits.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В семейном пространстве слишком много ожидающих изменений. Синхронизируйте их, прежде чем продолжить редактирование."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбасылық кеңістікте күтіп тұрған өзгерістер тым көп. Өзгерістерді жалғастырмас бұрын синхрондаңыз."
+          }
+        }
+      }
+    },
+    "This Family record is too large to sync. Shorten it and try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта запись слишком велика для синхронизации. Сократите её и повторите попытку."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бұл жазба синхрондау үшін тым үлкен. Оны қысқартып, әрекетті қайталаңыз."
+          }
+        }
+      }
+    },
+    "Review conflicting Family changes before continuing.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте конфликтующие изменения семейного пространства, прежде чем продолжить."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жалғастырмас бұрын отбасылық кеңістіктегі қайшылықты өзгерістерді тексеріңіз."
+          }
+        }
+      }
+    },
+    "Family changed during review. Refresh and review again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семейное пространство изменилось во время проверки. Обновите данные и проверьте их снова."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тексеру кезінде отбасылық кеңістік өзгерді. Деректерді жаңартып, қайта тексеріңіз."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

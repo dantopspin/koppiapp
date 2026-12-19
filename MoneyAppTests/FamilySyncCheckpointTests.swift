@@ -28,7 +28,8 @@ struct FamilySyncCheckpointTests {
 
     private func returned(_ attempt: FamilyUploadAttempt, tag: UInt8 = 1) -> [FamilyServerRecord] {
         // Stand-in system fields for pure queue tests, never CKRecord data.
-        attempt.items.map { FamilyServerRecord(value: $0.value, systemFields: Data([tag])) }
+        attempt.items.map { FamilyServerRecord(value: $0.value, systemFields: Data([tag]),
+            ledgerHead: $0.value.key == .plan ? attempt.id : nil) }
     }
 
     private func owner(root: URL, writer: (@Sendable (Data, URL) throws -> Void)? = nil) async throws -> (FamilySpaceScope, FamilyLedgerStorage, FamilyLedgerStorage.Opened, Payment, FamilyZoneBinding) {
@@ -75,10 +76,13 @@ struct FamilySyncCheckpointTests {
         let refreshed = try await storage.acceptRemote(complete)
         let secondOptional = try await storage.prepareUpload(expecting: refreshed.revision)
         let second = try #require(secondOptional)
-        #expect(second.attempt.items.count == 1)
-        #expect(second.attempt.items[0].value.key == .entity(.payment, payment.id))
-        #expect(second.attempt.items[0].value.body == .payment(changed.payments[0]))
-        #expect(second.attempt.items[0].previousSystemFields == Data([1]))
+        #expect(second.attempt.items.count == 2)
+        #expect(second.attempt.previousLedgerHead == first.attempt.id)
+        let guardedPlan = try #require(second.attempt.items.first { $0.value.key == .plan })
+        #expect(guardedPlan.previousSystemFields == Data([1]))
+        let edit = try #require(second.attempt.items.first { $0.value.key == .entity(.payment, payment.id) })
+        #expect(edit.value.body == .payment(changed.payments[0]))
+        #expect(edit.previousSystemFields == Data([1]))
     }
 
     @Test func lostAcknowledgementAndRestartDoNotReplayAnAcceptedVersion() async throws {
@@ -107,8 +111,9 @@ struct FamilySyncCheckpointTests {
         #expect(recovered.snapshot.payments.first?.amount == money(900))
         let retry = try await afterRestart.prepareUpload(expecting: recovered.revision)
         let followUp = try #require(retry)
-        #expect(followUp.attempt.items.count == 1)
-        #expect(followUp.attempt.items[0].value.body == .payment(newer.payments[0]))
+        #expect(followUp.attempt.items.count == 2)
+        #expect(followUp.attempt.previousLedgerHead == upload.attempt.id)
+        #expect(followUp.attempt.items.contains { $0.value.body == .payment(newer.payments[0]) })
     }
 
     @Test func partialAcknowledgementNeverClearsTheFrozenAttempt() async throws {
@@ -156,7 +161,11 @@ struct FamilySyncCheckpointTests {
         local.payments[0].planAmount = money(700)
         _ = try await storage.commit(local, expecting: ack.revision)
 
+        let remoteHead = UUID()
         let entries = returned(upload.attempt).map { entry -> FamilyServerRecord in
+            if entry.value.key == .plan {
+                return FamilyServerRecord(value: entry.value, systemFields: Data([2]), ledgerHead: remoteHead)
+            }
             guard case .payment(var payment) = entry.value.body else { return entry }
             payment.amount = money(1_100)
             payment.planAmount = money(1_100)
@@ -180,6 +189,13 @@ struct FamilySyncCheckpointTests {
         #expect(reopened.checkpoint?.base == baseline.records)
         #expect(reopened.checkpoint?.server == remote)
         #expect(reopened.snapshot.payments.first?.amount == money(700))
+        let key = try #require(conflicts.first?.key)
+        let resolved = try await reopenedStorage.resolveReview(expecting: reopened.revision, remote: remote,
+            reviewedHead: remoteHead, choices: [key: .keepLocal])
+        #expect(resolved.checkpoint?.blocked == nil)
+        #expect(resolved.checkpoint?.pendingCount == 1)
+        #expect(resolved.snapshot.payments.first?.amount == money(700))
+        #expect(resolved.checkpoint?.lastResolution?.choices[key] == .keepLocal)
     }
 
     @Test func failedAttemptPersistenceNeverReleasesAnUploadOrAdvancesTheCheckpoint() async throws {
@@ -200,21 +216,33 @@ struct FamilySyncCheckpointTests {
         #expect(reopened.snapshot.payments.count == 1)
     }
 
-    @Test func oversizedBatchIsNotPartiallyPrepared() async throws {
+    @Test func capacityIncludesGuardAndRejectsBeforeDurableCommit() async throws {
         let root = folder()
         defer { try? FileManager.default.removeItem(at: root) }
-        let (_, storage, initial, _, _) = try await owner(root: root)
-        var snapshot = initial.snapshot
+        let (_, storage, initial, _, binding) = try await owner(root: root)
+        let seedPending = try await storage.prepareUpload(expecting: initial.revision)
+        let seed = try #require(seedPending)
+        let ack = try await storage.acknowledgeUpload(attemptID: seed.attempt.id, saved: returned(seed.attempt))
+        let baseline = try FamilyServerSnapshot(binding: binding, entries: returned(seed.attempt))
+        let refreshed = try await storage.acceptRemote(baseline)
+        #expect(ack.checkpoint?.pendingCount == 0)
+        var snapshot = refreshed.snapshot
         let card = try #require(snapshot.cards.first)
-        for _ in 0..<FamilySyncCheckpoint.maxAtomicRecords {
+        for _ in 0..<(FamilySyncCheckpoint.maxAtomicRecords - 1) {
             snapshot.payments.append(Payment(amount: money(100), category: .groceries, cardID: card.id, date: now))
         }
-        let updated = try await storage.commit(snapshot, expecting: initial.revision)
-        await #expect(throws: FamilySyncQueueError.batchTooLarge(FamilySyncCheckpoint.maxAtomicRecords + 3)) {
-            try await storage.prepareUpload(expecting: updated.revision)
+        let full = try await storage.commit(snapshot, expecting: refreshed.revision)
+        snapshot.payments.append(Payment(amount: money(100), category: .groceries, cardID: card.id, date: now))
+        await #expect(throws: FamilySyncQueueError.batchTooLarge(FamilySyncCheckpoint.maxAtomicRecords + 1)) {
+            try await storage.commit(snapshot, expecting: full.revision)
         }
-        let reopened = try await storage.openExisting()
-        #expect(reopened.checkpoint?.inFlight == nil)
+        let unchanged = try await storage.currentView()
+        #expect(unchanged.revision == full.revision)
+        #expect(unchanged.snapshot.payments == full.snapshot.payments)
+        let prepared = try await storage.prepareUpload(expecting: full.revision)
+        let attempt = try #require(prepared)
+        #expect(attempt.attempt.items.count == FamilySyncCheckpoint.maxAtomicRecords)
+        #expect(attempt.attempt.items.contains { $0.value.key == .plan })
     }
 
     @Test func participantBootstrapDoesNotQueueABlankPlan() async throws {
@@ -251,6 +279,175 @@ struct FamilySyncCheckpointTests {
         #expect(view.checkpoint?.pendingCount == 0)
         #expect(view.checkpoint?.base == remote.records)
         #expect(try await restored.prepareUpload(expecting: view.revision) == nil)
+    }
+
+    private enum SimulatedCAS: Error, Equatable { case staleHead }
+    /// Models one atomic server change-tag check, NOT a CloudKit integration
+    /// test. Native two-device tests must confirm CKSyncEngine sends the
+    /// guard and other records atomically with stale-tag rejection.
+    private func simulatedApply(_ attempt: FamilyUploadAttempt,
+                                to server: FamilyServerSnapshot, tag: UInt8) throws -> FamilyServerSnapshot {
+        try attempt.validateGuard()
+        guard attempt.binding == server.binding,
+              attempt.previousLedgerHead == server.ledgerHead,
+              attempt.items.allSatisfy({ server.systemFields[$0.value.key] == $0.previousSystemFields }) else {
+            throw SimulatedCAS.staleHead
+        }
+        return try server.addingAcknowledged(returned(attempt, tag: tag))
+    }
+
+    @Test func independentDeviceWritesShareGuardAndDuplicateBillRequiresReview() async throws {
+        let root = folder(), secondRoot = folder()
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: secondRoot)
+        }
+        let (scope, first, initial, _, binding) = try await owner(root: root)
+        // The bill is already marked paid but not linked to a payment. Two
+        // clients independently link different payment IDs to this occurrence;
+        // the only shared changed record in their batches is the plan guard.
+        let bill = Bill(name: "Rent", amount: money(10_000), dueDate: now, paidOn: now)
+        var withBill = initial.snapshot
+        withBill.bills = [bill]
+        let staged = try await first.commit(withBill, expecting: initial.revision)
+        let seedPending = try await first.prepareUpload(expecting: staged.revision)
+        let seed = try #require(seedPending)
+        let empty = try FamilyServerSnapshot(binding: binding, entries: [])
+        let baseline = try simulatedApply(seed.attempt, to: empty, tag: 1)
+        _ = try await first.acknowledgeUpload(attemptID: seed.attempt.id, saved: returned(seed.attempt))
+        let a = try await first.acceptRemote(baseline)
+        let second = FamilyLedgerStorage(scope: scope, root: secondRoot)
+        let b = try await second.createRestoredOwner(remote: baseline)
+        let card = try #require(a.snapshot.cards.first)
+        let p1 = Payment(amount: money(10_000), category: .groceries, cardID: card.id, date: now, billID: bill.id)
+        let p2 = Payment(amount: money(10_000), category: .groceries, cardID: card.id, date: now, billID: bill.id)
+        var left = a.snapshot, right = b.snapshot
+        left.payments.append(p1)
+        right.payments.append(p2)
+        let leftEdit = try await first.commit(left, expecting: a.revision)
+        let rightEdit = try await second.commit(right, expecting: b.revision)
+        let leftPending = try await first.prepareUpload(expecting: leftEdit.revision)
+        let rightPending = try await second.prepareUpload(expecting: rightEdit.revision)
+        let one = try #require(leftPending), two = try #require(rightPending)
+        #expect(one.attempt.previousLedgerHead == two.attempt.previousLedgerHead)
+        #expect(Set(one.attempt.items.map { $0.value.key }).intersection(two.attempt.items.map { $0.value.key }) == [.plan])
+        let landed = try simulatedApply(one.attempt, to: baseline, tag: 2)
+        #expect(landed.ledgerHead == one.attempt.id)
+        #expect(try FamilyRecordCodec.snapshot(from: landed.records).payments.filter { $0.billID == bill.id }.count == 1)
+        #expect(throws: SimulatedCAS.staleHead) {
+            try simulatedApply(two.attempt, to: landed, tag: 3)
+        }
+        let blocked = try await second.recoverUpload(attemptID: two.attempt.id, remote: landed)
+        #expect(blocked.checkpoint?.blocked == .invalidCandidate(.duplicateBillPayment))
+        #expect(blocked.snapshot.payments.contains(p2))
+        #expect(!blocked.snapshot.payments.contains(p1))
+        // An explicit discard is a tombstone, not an absent or silently
+        // overwritten pending payment. It retains the original decision data.
+        let head = try #require(landed.ledgerHead)
+        let localKey = FamilyRecordKey.entity(.payment, p2.id)
+        await #expect(throws: FamilySyncQueueError.staleReview) {
+            try await second.resolveReview(expecting: blocked.revision, remote: landed,
+                reviewedHead: UUID(), choices: [localKey: .tombstone])
+        }
+        await #expect(throws: FamilySyncQueueError.invalidResolution) {
+            try await second.resolveReview(expecting: blocked.revision, remote: landed,
+                reviewedHead: head, choices: [localKey: .keepRemote])
+        }
+        let repaired = try await second.resolveReview(expecting: blocked.revision, remote: landed,
+            reviewedHead: head, choices: [localKey: .tombstone])
+        #expect(repaired.checkpoint?.blocked == nil)
+        #expect(repaired.snapshot.payments.contains(p1))
+        #expect(!repaired.snapshot.payments.contains(p2))
+        #expect(repaired.snapshot.deletedPaymentIDs.contains(p2.id))
+        #expect(repaired.checkpoint?.lastResolution?.choices[localKey] == .tombstone)
+        #expect(repaired.checkpoint?.lastResolution?.originalEvidence.first?.local == .live(.payment(p2)))
+        await second.close()
+        let reopened = FamilyLedgerStorage(scope: scope, root: secondRoot)
+        let recovered = try await reopened.openExisting()
+        #expect(recovered.checkpoint?.lastResolution == repaired.checkpoint?.lastResolution)
+        #expect(recovered.snapshot.deletedPaymentIDs.contains(p2.id))
+    }
+
+    @Test func exactHeadRequiredForAcknowledgementAndUnchangedHeadCannotHideRemoteEdit() async throws {
+        let root = folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (scope, storage, initial, _, binding) = try await owner(root: root)
+        let pending = try await storage.prepareUpload(expecting: initial.revision)
+        let attempt = try #require(pending)
+        let forged = returned(attempt.attempt).map { entry in
+            FamilyServerRecord(value: entry.value, systemFields: entry.systemFields,
+                ledgerHead: entry.value.key == .plan ? UUID() : nil)
+        }
+        await #expect(throws: FamilySyncQueueError.incompleteAcknowledgement) {
+            try await storage.acknowledgeUpload(attemptID: attempt.attempt.id, saved: forged)
+        }
+        #expect(try await storage.currentView().checkpoint?.inFlight == attempt.attempt)
+        let confirmed = try await storage.acknowledgeUpload(attemptID: attempt.attempt.id, saved: returned(attempt.attempt))
+        let changed = returned(attempt.attempt).map { entry -> FamilyServerRecord in
+            guard case .payment(var payment) = entry.value.body else { return entry }
+            payment.amount = money(999)
+            payment.planAmount = money(999)
+            return FamilyServerRecord(value: FamilyRecord(spaceID: scope.spaceID, body: .payment(payment)), systemFields: Data([2]))
+        }
+        let invalidRemote = try FamilyServerSnapshot(binding: binding, entries: changed)
+        await #expect(throws: FamilySyncQueueError.unguardedRemoteChange) {
+            try await storage.acceptRemote(invalidRemote)
+        }
+        let current = try await storage.currentView()
+        #expect(current.revision == confirmed.revision)
+        #expect(current.snapshot.payments == confirmed.snapshot.payments)
+    }
+
+    @Test func aggregateAndIndividualPayloadBudgetRejectBeforeSend() throws {
+        let id = UUID()
+        let card = Card(name: "Family Cash", currencyCode: "USD", tint: .violet, openingBalance: 5000)
+        func item(bytes: Int) -> FamilyUploadItem {
+            var payment = Payment(amount: money(100), category: .groceries, cardID: card.id, date: now)
+            payment.note = String(repeating: "x", count: bytes)
+            return FamilyUploadItem(value: FamilyRecord(spaceID: id, body: .payment(payment)), previousSystemFields: nil)
+        }
+        #expect(throws: FamilySyncQueueError.recordTooLarge) {
+            try FamilyBatchBudget.validate([item(bytes: FamilyBatchBudget.maxRecordPayloadBytes)])
+        }
+        #expect(throws: FamilySyncQueueError.batchBytesTooLarge) {
+            try FamilyBatchBudget.validate((0..<3).map { _ in item(bytes: 400_000) })
+        }
+    }
+
+
+    @Test func reviewedRemoteEditCannotResurrectLocalTombstone() async throws {
+        let root = folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (scope, storage, initial, payment, binding) = try await owner(root: root)
+        let pending = try await storage.prepareUpload(expecting: initial.revision)
+        let seed = try #require(pending)
+        let ack = try await storage.acknowledgeUpload(attemptID: seed.attempt.id, saved: returned(seed.attempt))
+        var deleted = ack.snapshot
+        deleted.payments.removeAll { $0.id == payment.id }
+        deleted.deletedPaymentIDs.append(payment.id)
+        _ = try await storage.commit(deleted, expecting: ack.revision)
+        let head = UUID()
+        let remoteEntries = returned(seed.attempt).map { entry -> FamilyServerRecord in
+            if entry.value.key == .plan {
+                return FamilyServerRecord(value: entry.value, systemFields: Data([2]), ledgerHead: head)
+            }
+            guard case .payment(var edited) = entry.value.body else { return entry }
+            edited.amount = money(1200)
+            edited.planAmount = money(1200)
+            return FamilyServerRecord(value: FamilyRecord(spaceID: scope.spaceID, body: .payment(edited)), systemFields: Data([2]))
+        }
+        let remote = try FamilyServerSnapshot(binding: binding, entries: remoteEntries)
+        let blocked = try await storage.acceptRemote(remote)
+        let key = FamilyRecordKey.entity(.payment, payment.id)
+        await #expect(throws: FamilyRecordError.inconsistentDeletion) {
+            try await storage.resolveReview(expecting: blocked.revision, remote: remote,
+                reviewedHead: head, choices: [key: .keepRemote])
+        }
+        let resolved = try await storage.resolveReview(expecting: blocked.revision, remote: remote,
+            reviewedHead: head, choices: [key: .keepLocal])
+        #expect(resolved.snapshot.payments.isEmpty)
+        #expect(resolved.snapshot.deletedPaymentIDs == [payment.id])
+        #expect(resolved.checkpoint?.blocked == nil)
     }
 
 }

@@ -158,4 +158,31 @@ struct FamilyRecordCodecTests {
             try FamilyCloudRecordCodec.encode(value, zoneID: wrongZone)
         }
     }
+
+    @Test func planGuardIsRequiredAndEncryptedWithoutChangingFinancialValue() throws {
+        let space = UUID()
+        let value = FamilyRecord(spaceID: space, body: .plan(
+            MoneySnapshot.empty(currencyCode: "USD", now: now, calendar: .current).plan))
+        let zone = CKRecordZone.ID(zoneName: FamilyCloudRecordCodec.zoneName(spaceID: space), ownerName: CKCurrentUserDefaultName)
+        #expect(throws: FamilyCloudRecordCodec.MappingError.invalidLedgerHead) {
+            try FamilyCloudRecordCodec.encode(value, zoneID: zone)
+        }
+        let head = UUID()
+        let record = try FamilyCloudRecordCodec.encode(value, zoneID: zone, ledgerHead: head)
+        #expect(record[FamilyCloudRecordCodec.ledgerHeadKey] == nil)
+        #expect(record.encryptedValues[FamilyCloudRecordCodec.ledgerHeadKey] as? String == head.uuidString.lowercased())
+        let decoded = try FamilyCloudRecordCodec.decode(record, spaceID: space, zoneID: zone)
+        #expect(decoded.value == value)
+        #expect(decoded.ledgerHead == head)
+        let nextHead = UUID()
+        let rebuilt = try FamilyCloudRecordCodec.encode(value, zoneID: zone,
+            systemFields: decoded.systemFields, ledgerHead: nextHead)
+        #expect(rebuilt.recordID == record.recordID)
+        #expect(try FamilyCloudRecordCodec.decode(rebuilt, spaceID: space, zoneID: zone).ledgerHead == nextHead)
+        record.encryptedValues[FamilyCloudRecordCodec.ledgerHeadKey] = nil
+        #expect(throws: FamilyCloudRecordCodec.MappingError.invalidLedgerHead) {
+            try FamilyCloudRecordCodec.decode(record, spaceID: space, zoneID: zone)
+        }
+    }
+
 }

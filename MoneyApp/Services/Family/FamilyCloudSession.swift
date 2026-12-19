@@ -15,7 +15,9 @@ actor FamilyCloudSession {
         let ledger: FamilyLedgerStorage.Opened
         let access: Access
         let commerceAllowsWrite: Bool
-        var canWrite: Bool { access.canWrite && commerceAllowsWrite }
+        enum WriteRestriction: Equatable, Sendable { case permission, conflict, capacity }
+        let writeRestriction: WriteRestriction?
+        var canWrite: Bool { writeRestriction == nil }
     }
 
     private struct Registration {
@@ -132,6 +134,39 @@ actor FamilyCloudSession {
         }
     }
 
+    /// Explicit reviewed conflict repair. The UI must show the authorized
+    /// ledger's conflict evidence and obtain deliberate choices; it must not
+    /// call this as a retry or automatic merge. Fetch again before deciding,
+    /// and never publish from an obsolete review. This persists local intent
+    /// only; the regular guarded transport performs any subsequent send.
+    func resolveConflict(binding: FamilyZoneBinding, expecting revision: FamilyLedgerStorage.Revision,
+                         reviewedHead: UUID, choices: [FamilyRecordKey: FamilyResolutionChoice]) async throws -> View {
+        try begin()
+        defer { busy = false }
+        do {
+            try requireReadyOwner(binding)
+            let entry = try registered(binding)
+            let initial = try await entry.storage.currentView()
+            guard initial.revision == revision, initial.checkpoint?.blocked != nil,
+                  initial.checkpoint?.server.ledgerHead == reviewedHead else {
+                throw FamilySyncQueueError.staleReview
+            }
+            guard (try await authorize(binding)).canWrite else { throw FamilyCloudTransportError.accessDenied }
+            try await requireFamilyPermission()
+            let remote = try await FamilyCloudZoneReader.read(database: database(for: binding), binding: binding)
+            let access = try await authorize(binding)
+            guard access.canWrite else { throw FamilyCloudTransportError.accessDenied }
+            try await requireFamilyPermission()
+            let resolved = try await entry.storage.resolveReview(expecting: revision, remote: remote,
+                reviewedHead: reviewedHead, choices: choices)
+            let verified = try await authorize(binding)
+            return try await makeView(ledger: resolved, access: verified)
+        } catch {
+            await reactToAccessFailure(error, binding: binding)
+            throw error
+        }
+    }
+
     /// Explicit refresh/recovery, then at most one atomic send. All failed or
     /// interrupted sends retain their frozen attempt on disk; a later call
     /// reads authoritative remote state before preparing another attempt.
@@ -161,6 +196,13 @@ actor FamilyCloudSession {
             ledger = try await registration.storage.acceptRemote(remote)
         }
         guard access.canWrite, ledger.checkpoint?.blocked == nil, await familyPermission(), !closed else {
+            return try await makeView(ledger: ledger, access: access)
+        }
+        do { try ledger.checkpoint?.checkUploadCapacity() }
+        catch {
+            // New remote state (e.g. a larger plan) can raise the request
+            // size. Keep the valid ledger readable and mark capacity rather
+            // than spinning a retry or dropping already durable intent.
             return try await makeView(ledger: ledger, access: access)
         }
         guard let prepared = try await registration.storage.prepareUpload(expecting: ledger.revision) else {
@@ -196,7 +238,17 @@ actor FamilyCloudSession {
         let permitted: Bool
         if access.canWrite { permitted = await familyPermission() } else { permitted = false }
         guard !closed else { throw FamilyCloudTransportError.closed }
-        return View(ledger: ledger, access: access, commerceAllowsWrite: permitted)
+        let restriction: View.WriteRestriction?
+        if !access.canWrite || !permitted {
+            restriction = .permission
+        } else if let checkpoint = ledger.checkpoint {
+            if checkpoint.blocked != nil { restriction = .conflict }
+            else {
+                do { try checkpoint.checkUploadCapacity(); restriction = nil }
+                catch { restriction = .capacity }
+            }
+        } else { restriction = .permission }
+        return View(ledger: ledger, access: access, commerceAllowsWrite: permitted, writeRestriction: restriction)
     }
 
     private func begin() throws {

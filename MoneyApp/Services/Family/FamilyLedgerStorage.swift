@@ -200,6 +200,17 @@ actor FamilyLedgerStorage {
         return try persistReconciliation(document: &document, checkpoint: checkpoint, candidate: candidate)
     }
 
+    /// Keep decision, evidence, validated candidate and pending intent in the
+    /// same replacement. A failed write leaves the blocked original intact.
+    func resolveReview(expecting revision: Revision, remote: FamilyServerSnapshot,
+                       reviewedHead: UUID, choices: [FamilyRecordKey: FamilyResolutionChoice]) throws -> Opened {
+        var document = try requireCurrent(expecting: revision)
+        guard var checkpoint = document.checkpoint else { throw FamilySyncQueueError.notInitialized }
+        let candidate = try checkpoint.resolveReview(remote: remote, reviewedHead: reviewedHead,
+            choices: choices, preservingLocal: currentOpened(document))
+        return try persistReconciliation(document: &document, checkpoint: checkpoint, candidate: candidate)
+    }
+
     func acceptRemote(_ remote: FamilyServerSnapshot) throws -> Opened {
         var document = try requireCurrent()
         guard var checkpoint = document.checkpoint else { throw FamilySyncQueueError.notInitialized }

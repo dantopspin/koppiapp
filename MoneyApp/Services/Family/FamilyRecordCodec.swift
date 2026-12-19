@@ -89,7 +89,7 @@ enum FamilyRecordBody: Codable, Equatable, Sendable {
 }
 
 struct FamilyRecord: Codable, Equatable, Sendable {
-    static let currentSchema = 1
+    static let currentSchema = 2
     let schema: Int
     let ledgerSchema: Int
     let spaceID: UUID

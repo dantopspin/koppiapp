@@ -1,5 +1,3 @@
-import Foundation
-
 /// No persistent membership credential. A foreground-authorized session may
 /// continue locally during confirmed connectivity loss for at most 24 hours;
 /// reconnect/account-change forces live verification before another upload.

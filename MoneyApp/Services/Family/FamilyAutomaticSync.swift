@@ -1,4 +1,3 @@
-@preconcurrency import CloudKit
 import Foundation
 
 protocol FamilyAutomaticSyncSession: Sendable {

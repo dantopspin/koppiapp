@@ -311,7 +311,7 @@ final class PurchaseManager {
     private static func observation(of tx: Transaction,
                                     status: Product.SubscriptionInfo.Status? = nil,
                                     now: Date) -> PurchaseMembership.Evidence? {
-        guard PurchaseProductRegistry.tier(for: tx.productID) != nil,
+        guard PurchaseProductRegistry.entitlementIDs.contains(tx.productID),
               let source = ownership(of: tx) else { return nil }
         let validType = tx.productID == lifetimeID ? tx.productType == .nonConsumable : tx.productType == .autoRenewable
         var graceEnd: Date?

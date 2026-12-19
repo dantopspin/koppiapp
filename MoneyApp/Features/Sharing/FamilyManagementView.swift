@@ -12,16 +12,8 @@ struct FamilyManagementView: View {
     let calendar: Calendar
     let showFamilyPlan: () -> Void
 
-    private enum Confirmation: Identifiable {
+    private enum Confirmation {
         case create, join(UUID), leave(FamilyManagementModel.Space), stop(FamilyManagementModel.Space)
-        var id: String {
-            switch self {
-            case .create: "create"
-            case .join(let id): "join-" + id.uuidString
-            case .leave(let space): "leave-" + space.id.uuidString
-            case .stop(let space): "stop-" + space.id.uuidString
-            }
-        }
     }
 
     @State private var confirmation: Confirmation?

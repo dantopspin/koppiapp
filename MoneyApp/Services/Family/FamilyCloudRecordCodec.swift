@@ -9,7 +9,6 @@ enum FamilyCloudRecordCodec {
     // New encrypted field on the plan only. v2 financial payloads require
     // this guard; v1 payloads are rejected rather than treated as new data.
     static let ledgerHeadKey = "encryptedLedgerHeadV2"
-    static let maxPayloadBytes = FamilyBatchBudget.maxRecordPayloadBytes
 
     static func zoneName(spaceID: UUID) -> String {
         "KoppiFamily-v1-\(spaceID.uuidString.lowercased())"
@@ -66,7 +65,7 @@ enum FamilyCloudRecordCodec {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let payload = try encoder.encode(value)
-        guard payload.count <= maxPayloadBytes else { throw MappingError.oversizedPayload }
+        guard payload.count <= FamilyBatchBudget.maxRecordPayloadBytes else { throw MappingError.oversizedPayload }
         record.encryptedValues[payloadKey] = payload as NSData
         if let ledgerHead {
             record.encryptedValues[ledgerHeadKey] = ledgerHead.uuidString.lowercased() as NSString
@@ -80,7 +79,7 @@ enum FamilyCloudRecordCodec {
             throw MappingError.wrongRecord
         }
         guard let payload = record.encryptedValues[payloadKey] as? Data else { throw MappingError.missingPayload }
-        guard payload.count <= maxPayloadBytes else { throw MappingError.oversizedPayload }
+        guard payload.count <= FamilyBatchBudget.maxRecordPayloadBytes else { throw MappingError.oversizedPayload }
         let value = try JSONDecoder().decode(FamilyRecord.self, from: payload)
         try value.validate(in: spaceID)
         guard record.recordID.recordName == value.key.recordName else { throw MappingError.wrongRecord }

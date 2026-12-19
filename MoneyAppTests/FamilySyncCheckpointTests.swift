@@ -228,12 +228,12 @@ struct FamilySyncCheckpointTests {
         #expect(ack.checkpoint?.pendingCount == 0)
         var snapshot = refreshed.snapshot
         let card = try #require(snapshot.cards.first)
-        for _ in 0..<(FamilySyncCheckpoint.maxAtomicRecords - 1) {
+        for _ in 0..<(FamilyBatchBudget.maxAtomicRecords - 1) {
             snapshot.payments.append(Payment(amount: money(100), category: .groceries, cardID: card.id, date: now))
         }
         let full = try await storage.commit(snapshot, expecting: refreshed.revision)
         snapshot.payments.append(Payment(amount: money(100), category: .groceries, cardID: card.id, date: now))
-        await #expect(throws: FamilySyncQueueError.batchTooLarge(FamilySyncCheckpoint.maxAtomicRecords + 1)) {
+        await #expect(throws: FamilySyncQueueError.batchTooLarge(FamilyBatchBudget.maxAtomicRecords + 1)) {
             try await storage.commit(snapshot, expecting: full.revision)
         }
         let unchanged = try await storage.currentView()
@@ -241,7 +241,7 @@ struct FamilySyncCheckpointTests {
         #expect(unchanged.snapshot.payments == full.snapshot.payments)
         let prepared = try await storage.prepareUpload(expecting: full.revision)
         let attempt = try #require(prepared)
-        #expect(attempt.attempt.items.count == FamilySyncCheckpoint.maxAtomicRecords)
+        #expect(attempt.attempt.items.count == FamilyBatchBudget.maxAtomicRecords)
         #expect(attempt.attempt.items.contains { $0.value.key == .plan })
     }
 
@@ -469,13 +469,13 @@ struct FamilySyncCheckpointTests {
         // Stage 99 pending local payments (98 ordinary + 1 settling `bill`) = 100 total with plan guard.
         var localSnapshot = refreshed.snapshot
         let card = try #require(localSnapshot.cards.first)
-        for _ in 0..<(FamilySyncCheckpoint.maxAtomicRecords - 2) {
+        for _ in 0..<(FamilyBatchBudget.maxAtomicRecords - 2) {
             localSnapshot.payments.append(Payment(amount: money(100), category: .groceries, cardID: card.id, date: now))
         }
         let localSettlement = Payment(amount: money(10_000), category: .bills, cardID: card.id, date: now, billID: bill.id)
         localSnapshot.payments.append(localSettlement)
         let full = try await storage.commit(localSnapshot, expecting: refreshed.revision)
-        #expect(full.checkpoint?.pendingCount == FamilySyncCheckpoint.maxAtomicRecords - 1)
+        #expect(full.checkpoint?.pendingCount == FamilyBatchBudget.maxAtomicRecords - 1)
 
         // Concurrent remote device independently settles the same bill.
         let remoteHead = UUID()
@@ -509,7 +509,7 @@ struct FamilySyncCheckpointTests {
 
         let prepared = try await storage.prepareUpload(expecting: resolved.revision)
         let attempt = try #require(prepared)
-        #expect(attempt.attempt.items.count == FamilySyncCheckpoint.maxAtomicRecords + 1)
+        #expect(attempt.attempt.items.count == FamilyBatchBudget.maxAtomicRecords + 1)
         await storage.close()
 
         let reopened = FamilyLedgerStorage(scope: scope, root: root)

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Stable, opaque CloudKit identity. Record names contain no monetary values,
@@ -22,8 +21,7 @@ struct FamilyRecordKey: Codable, Hashable, Sendable {
         // These are already source-scoped digests, never raw bank identifiers.
         let encoded = [identity.source.rawValue, identity.accountDigest, identity.referenceDigest]
             .map { "\($0.utf8.count):\($0)" }.joined()
-        let digest = SHA256.hash(data: Data(encoded.utf8))
-            .map { String(format: "%02x", $0) }.joined()
+        let digest = FamilySpaceScope.namespaceHash(encoded)
         return Self(kind: .statementDeletion, identifier: digest)
     }
 

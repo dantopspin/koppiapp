@@ -36,8 +36,6 @@ private actor MockAutomaticSyncSession: FamilyAutomaticSyncSession {
         self.bindings = bindings
     }
 
-    func setBindings(_ next: [FamilyZoneBinding]) { bindings = next }
-
     func enqueue(spaceID: UUID, outcome: SyncOutcome) {
         outcomes[spaceID, default: []].append(outcome)
     }
@@ -200,9 +198,6 @@ private enum OrchestrationFixture {
         let payment = Payment(amount: Money(minorUnits: 500, currencyCode: "USD"), category: .groceries, cardID: card.id, date: now)
         snapshot.payments = [payment]
         let head = UUID()
-        let root = tempRoot()
-        defer { try? FileManager.default.removeItem(at: root) }
-        // Build valid records via FamilyRecordCodec using an isolated temporary owner checkpoint.
         let records = try makeRecords(spaceID: spaceID, snapshot: snapshot)
         let entries = records.records.values.map { record in
             FamilyServerRecord(value: record, systemFields: Data([1]), ledgerHead: record.key == .plan ? head : nil)

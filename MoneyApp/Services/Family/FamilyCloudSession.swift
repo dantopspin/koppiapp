@@ -352,28 +352,23 @@ actor FamilyCloudSession {
             throw FamilyCloudTransportError.closed
         }
         let status: CKAccountStatus
-        let currentRecordName: String
         if let hooks {
             status = try await hooks.accountStatus()
-            if status == .couldNotDetermine || status == .temporarilyUnavailable {
-                throw FamilyCloudTransportError.accountUnavailable
-            }
-            guard status == .available else {
-                await close()
-                throw FamilyCloudTransportError.accessDenied
-            }
+        } else {
+            status = try await requireContainer().accountStatus()
+        }
+        if status == .couldNotDetermine || status == .temporarilyUnavailable {
+            throw FamilyCloudTransportError.accountUnavailable
+        }
+        guard status == .available else {
+            await close()
+            throw FamilyCloudTransportError.accessDenied
+        }
+        let currentRecordName: String
+        if let hooks {
             currentRecordName = try await hooks.userRecordName()
         } else {
-            let container = try requireContainer()
-            status = try await container.accountStatus()
-            if status == .couldNotDetermine || status == .temporarilyUnavailable {
-                throw FamilyCloudTransportError.accountUnavailable
-            }
-            guard status == .available else {
-                await close()
-                throw FamilyCloudTransportError.accessDenied
-            }
-            currentRecordName = try await container.userRecordID().recordName
+            currentRecordName = try await requireContainer().userRecordID().recordName
         }
         guard currentRecordName == accountID, !closed else {
             await close()
@@ -462,17 +457,17 @@ actor FamilyCloudSession {
     private func reactToAccessFailure(_ error: Error, binding: FamilyZoneBinding) async {
         // Fail closed on authorization uncertainty. Never erase financial
         // data automatically. The future UI must clear any displayed View.
+        let accessCodes: [CKError.Code] = [.notAuthenticated, .permissionFailure, .zoneNotFound, .userDeletedZone, .unknownItem]
         let accessError: Bool
         if let transport = error as? FamilyCloudTransportError {
             switch transport {
             case .accessDenied, .closed, .membershipRevoked: accessError = true
             case .cloudFailure(let code, _):
-                let accessCodes: [CKError.Code] = [.notAuthenticated, .permissionFailure, .zoneNotFound, .userDeletedZone, .unknownItem]
                 accessError = accessCodes.contains { $0.rawValue == code }
             default: accessError = false
             }
         } else if let cloud = error as? CKError {
-            accessError = [.notAuthenticated, .permissionFailure, .zoneNotFound, .userDeletedZone, .unknownItem].contains(cloud.code)
+            accessError = accessCodes.contains(cloud.code)
         } else { accessError = false }
         if accessError { await unregister(binding) }
     }
@@ -686,21 +681,13 @@ extension FamilyCloudSession {
         let archived: Bool
     }
 
-    /// Lookup for nonmutating inspection. Native management UI MUST reserve
-    /// the session with beginSystemSharing instead of presenting this directly.
-    func shareForInvitation(binding: FamilyZoneBinding) async throws -> CKShare {
-        try begin()
-        defer { busy = false }
-        return try await verifiedInvitationShare(binding: binding, requireDrained: false)
-    }
-
     /// Apple may remove participants or delete the share within its controller.
     /// Fence this entire account's local Family mutation/sync operations while
     /// the controller is onscreen; do not open it with unresolved ledger writes.
     func beginSystemSharing(binding: FamilyZoneBinding) async throws -> SystemSharingTicket {
         try begin()
         defer { busy = false }
-        let share = try await verifiedInvitationShare(binding: binding, requireDrained: true)
+        let share = try await verifiedInvitationShare(binding: binding)
         guard !closed, let containerID = resolvedContainerID else { throw FamilyCloudTransportError.closed }
         let reservation = try systemSharing.reserve(binding)
         return SystemSharingTicket(reservation: reservation, share: share, containerID: containerID)
@@ -729,7 +716,7 @@ extension FamilyCloudSession {
         }
     }
 
-    private func verifiedInvitationShare(binding: FamilyZoneBinding, requireDrained: Bool) async throws -> CKShare {
+    private func verifiedInvitationShare(binding: FamilyZoneBinding) async throws -> CKShare {
         do {
             try await requireFamilyPermission()
             let entry = try registered(binding)
@@ -739,7 +726,7 @@ extension FamilyCloudSession {
             let ledger = try await entry.storage.currentView()
             guard let checkpoint = ledger.checkpoint, checkpoint.binding == binding,
                   !checkpoint.server.records.records.isEmpty else { throw FamilyShareLifecycleError.notReady }
-            if requireDrained { try requireNoPendingChanges(ledger, binding: binding) }
+            try requireNoPendingChanges(ledger, binding: binding)
             guard let share = try await optionalShare(binding) else { throw FamilyShareLifecycleError.unexpectedShare }
             _ = try await authorize(binding)
             try await requireFamilyPermission()

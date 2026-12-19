@@ -108,8 +108,7 @@ final class FamilyManagementModel {
     func receive(_ event: FamilyAutomaticSync.Event) {
         switch event.status {
         case .accountClosed:
-            inbox.clear()
-            if available { invalidate(accountChanged: true) }
+            if available { invalidate(accountChanged: true) } else { inbox.clear() }
         case .revoked, .reauthorizationRequired:
             if let binding = event.binding {
                 spaces.removeAll { $0.binding == binding }

@@ -21,8 +21,7 @@ struct FamilyCloudEngineStateStore: Sendable {
 
     init(accountBinding: String, containerID: String,
          database: FamilyZoneBinding.Database, root: URL) throws {
-        guard accountBinding.utf8.count == 64,
-              accountBinding.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+        guard FamilyRecordKey.isDigest(accountBinding),
               !containerID.isEmpty else { throw StateError.invalidNamespace }
         self.accountBinding = accountBinding
         self.containerID = containerID

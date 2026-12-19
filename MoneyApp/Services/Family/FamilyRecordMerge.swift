@@ -1,5 +1,3 @@
-import Foundation
-
 /// Missing, live and explicitly deleted are distinct. A missing fetch is
 /// never interpreted as permission to erase or resurrect financial data.
 enum FamilyRecordState<Value: Equatable & Sendable>: Equatable, Sendable {

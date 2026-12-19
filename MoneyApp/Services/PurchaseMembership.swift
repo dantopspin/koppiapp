@@ -14,13 +14,6 @@ enum PurchaseProductRegistry {
     static let proIDs = [yearly, monthly, welcome, lifetime]
     static let familyIDs = [familyYearly, familyMonthly]
     static let entitlementIDs = proIDs + familyIDs
-
-    enum Tier: Equatable, Sendable { case pro, family }
-    static func tier(for id: String) -> Tier? {
-        if familyIDs.contains(id) { return .family }
-        if proIDs.contains(id) { return .pro }
-        return nil
-    }
 }
 
 /// In-memory verified StoreKit evidence. No boolean persisted across Apple
@@ -58,7 +51,7 @@ struct PurchaseMembership: Equatable, Sendable {
         var chain: Chain { Chain(originalID: originalID, ownership: ownership) }
 
         func active(at now: Date) -> Bool {
-            guard allowed, PurchaseProductRegistry.tier(for: productID) != nil else { return false }
+            guard allowed, PurchaseProductRegistry.entitlementIDs.contains(productID) else { return false }
             if productID == PurchaseProductRegistry.lifetime { return accessEnd == nil }
             return accessEnd.map { $0 > now } ?? false
         }
@@ -73,7 +66,7 @@ struct PurchaseMembership: Equatable, Sendable {
     static func resolving(_ observations: [Evidence], uncertain: Bool = false,
                           denied: [TransactionKey: Date] = [:], deniedChains: [Chain: Date] = [:], now: Date) -> Self {
         var latest: [Chain: Evidence] = [:]
-        for evidence in observations where PurchaseProductRegistry.tier(for: evidence.productID) != nil {
+        for evidence in observations where PurchaseProductRegistry.entitlementIDs.contains(evidence.productID) {
             if let prior = latest[evidence.chain] {
                 if evidence.purchasedAt < prior.purchasedAt { continue }
                 if evidence.purchasedAt == prior.purchasedAt && evidence.signedAt < prior.signedAt { continue }

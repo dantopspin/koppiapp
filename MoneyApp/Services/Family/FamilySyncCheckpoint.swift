@@ -194,7 +194,6 @@ enum FamilySyncQueueError: LocalizedError, Equatable, Sendable {
 struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
     // v2 requires the common plan guard. Do not reopen unguarded v1 caches.
     static let currentVersion = 2
-    static let maxAtomicRecords = FamilyBatchBudget.maxAtomicRecords
 
     enum Block: Codable, Equatable, Sendable {
         case recordConflicts([FamilyRecordSetMerge.Conflict])
@@ -337,8 +336,7 @@ struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
             throw FamilySyncQueueError.incompleteAcknowledgement
         }
         let received = try FamilyServerSnapshot(binding: binding, entries: saved)
-        guard received.ledgerHead == attempt.id,
-              received.records.records == Dictionary(uniqueKeysWithValues: attempt.items.map { ($0.value.key, $0.value) }) else {
+        guard received.records.records == Dictionary(uniqueKeysWithValues: attempt.items.map { ($0.value.key, $0.value) }) else {
             throw FamilySyncQueueError.incompleteAcknowledgement
         }
         // Advance common base to what actually landed, not the possibly newer

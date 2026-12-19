@@ -9,20 +9,13 @@ private actor FakeCloudZoneServer {
     private var records: [FamilyRecordKey: FamilyServerRecord] = [:]
     private var nextTag: UInt64 = 1
     private var accessByAccount: [String: FamilyCloudSession.Access] = [:]
-    private var revokedAccounts: Set<String> = []
     private var dropNextAckAccounts: Set<String> = []
     private var nextSendErrorByAccount: [String: FamilyCloudTransportError] = [:]
     private var reverseNextFetch = false
     private(set) var commitCount = 0
 
     func setAccess(_ access: FamilyCloudSession.Access, for account: String) {
-        revokedAccounts.remove(account)
         accessByAccount[account] = access
-    }
-
-    func revoke(_ account: String) {
-        revokedAccounts.insert(account)
-        accessByAccount.removeValue(forKey: account)
     }
 
     func dropNextAck(for account: String) {
@@ -38,9 +31,6 @@ private actor FakeCloudZoneServer {
     }
 
     func authorize(account: String) throws -> FamilyCloudSession.Access {
-        if revokedAccounts.contains(account) {
-            throw FamilyCloudTransportError.membershipRevoked
-        }
         guard let access = accessByAccount[account] else {
             throw FamilyCloudTransportError.accessDenied
         }
@@ -60,9 +50,6 @@ private actor FakeCloudZoneServer {
     func send(_ attempt: FamilyUploadAttempt, account: String) throws -> [FamilyServerRecord] {
         if let injected = nextSendErrorByAccount.removeValue(forKey: account) {
             throw injected
-        }
-        if revokedAccounts.contains(account) {
-            throw FamilyCloudTransportError.cloudFailure(code: CKError.Code.permissionFailure.rawValue, retryAfter: nil)
         }
         guard let access = accessByAccount[account], access.canWrite else {
             throw FamilyCloudTransportError.cloudFailure(code: CKError.Code.permissionFailure.rawValue, retryAfter: nil)
@@ -178,14 +165,12 @@ private enum TwoDeviceFixture {
         rootA: URL,
         rootB: URL
     ) async throws -> (
-        spaceID: UUID,
         server: FakeCloudZoneServer,
         ownerBinding: FamilyZoneBinding,
         participantBinding: FamilyZoneBinding,
         sessionA: FamilyCloudSession,
         sessionB: FamilyCloudSession,
         engineA: SimulatedEngineTransport,
-        engineB: SimulatedEngineTransport,
         viewA: FamilyCloudSession.View,
         viewB: FamilyCloudSession.View,
         card: Card,
@@ -224,7 +209,7 @@ private enum TwoDeviceFixture {
         _ = try await sessionA.openAuthorized(binding: ownerBinding)
         let viewA = try await sessionA.sync(binding: ownerBinding)
         let viewB = try await sessionB.bootstrapParticipant(binding: participantBinding)
-        return (spaceID, server, ownerBinding, participantBinding, sessionA, sessionB, engineA, engineB, viewA, viewB, card, initialPayment)
+        return (server, ownerBinding, participantBinding, sessionA, sessionB, engineA, viewA, viewB, card, initialPayment)
     }
 }
 

@@ -20,7 +20,6 @@ actor FamilyLedgerStorage {
         let revision: Revision
         let checkpoint: FamilySyncCheckpoint?
         var spaceID: UUID { revision.scope.spaceID }
-        var accountBinding: String { revision.scope.storageBinding }
 
         fileprivate init(snapshot: MoneySnapshot, revision: Revision, checkpoint: FamilySyncCheckpoint?) {
             self.snapshot = snapshot
@@ -38,7 +37,6 @@ actor FamilyLedgerStorage {
         case closed
         case alreadyExists
         case notFound
-        case erased
         case recoveryRequired
         case newerSchema(Int)
         case staleRevision

@@ -20,6 +20,7 @@ actor FamilyLedgerStorage {
         let revision: Revision
         let checkpoint: FamilySyncCheckpoint?
         var spaceID: UUID { revision.scope.spaceID }
+        var accountBinding: String { revision.scope.storageBinding }
 
         fileprivate init(snapshot: MoneySnapshot, revision: Revision, checkpoint: FamilySyncCheckpoint?) {
             self.snapshot = snapshot
@@ -128,6 +129,11 @@ actor FamilyLedgerStorage {
             if resumed.checkpoint != document.checkpoint { return try persist(resumed) }
         }
         return opened(resumed)
+    }
+
+    /// Read the current committed view without reopening or replacing its revision.
+    func currentView() throws -> Opened {
+        try currentOpened(requireCurrent())
     }
 
     /// Persist a ledger edit and its new outbox intent in the same replacement.

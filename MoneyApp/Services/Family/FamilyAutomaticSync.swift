@@ -1,0 +1,151 @@
+@preconcurrency import CloudKit
+import Foundation
+
+/// Opt-in coordinator. All automatic triggers converge here, never inside
+/// CKSyncEngineDelegate. Only registered, authorized Family spaces are
+/// eligible. Financial queue and full remote reconciliation stay authoritative.
+actor FamilyAutomaticSync {
+    enum Trigger: Sendable, Equatable { case foreground, connectivity, localMutation, cloudPush, retryDeadline, manual, background }
+    enum Status: Sendable, Equatable { case refreshing, current, waiting, needsAttention, reauthorizationRequired, revoked, accountClosed }
+
+    struct Event: Sendable {
+        let binding: FamilyZoneBinding?
+        let status: Status
+    }
+
+    nonisolated let events: AsyncStream<Event>
+    private let continuation: AsyncStream<Event>.Continuation
+    private let session: FamilyCloudSession
+    private var online = false
+    private var stopped = false
+    private var running = false
+    private var queued: [Trigger] = []
+    private var timer: Task<Void, Never>?
+    private var debounce: Task<Void, Never>?
+
+    init(session: FamilyCloudSession) {
+        self.session = session
+        let pair = AsyncStream<Event>.makeStream(bufferingPolicy: .bufferingNewest(64))
+        events = pair.stream
+        continuation = pair.continuation
+    }
+
+    /// Account change stops this driver; do not rebind it to a new account.
+    func accountChanged() async {
+        stopped = true
+        timer?.cancel()
+        debounce?.cancel()
+        queued.removeAll()
+        await session.close()
+        continuation.yield(Event(binding: nil, status: .accountClosed))
+        continuation.finish()
+    }
+
+    func connectivityChanged(_ available: Bool) async {
+        guard !stopped else { return }
+        let restored = available && !online
+        online = available
+        await session.noteNetworkAvailability(available)
+        if !available {
+            timer?.cancel(); timer = nil
+            debounce?.cancel(); debounce = nil
+        }
+        if restored { request(.connectivity) }
+    }
+
+    /// Coalesce repeated local writes and push/foreground bursts.
+    func request(_ trigger: Trigger) {
+        guard !stopped else { return }
+        if !queued.contains(trigger) { queued.append(trigger) }
+        guard online, !running, debounce == nil else { return }
+        debounce = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(500)) }
+            catch { return }
+            await self?.drain()
+        }
+    }
+
+    /// Native background task can await one pass. No BGTask registration or
+    /// production background capabilities are installed by this source.
+    func backgroundPass() async {
+        guard online, !stopped, !running else { return }
+        if !queued.contains(.background) { queued.append(.background) }
+        debounce?.cancel()
+        debounce = nil
+        await drain()
+    }
+
+    private func drain() async {
+        debounce = nil
+        guard !stopped, online, !running, !Task.isCancelled else { return }
+        running = true
+        timer?.cancel()
+        var earliest: Date?
+        let triggers = queued
+        queued.removeAll()
+        let bindings = await session.registeredBindings()
+        for binding in bindings {
+            guard !stopped, online, !Task.isCancelled else { break }
+            do {
+                let store = try await session.retryStore(for: binding)
+                var schedule = try store.load()
+                let now = Date()
+                let explicit = triggers.contains(.manual)
+                let authorization = triggers.contains(.foreground) || triggers.contains(.connectivity)
+                let deadlineOnly = triggers.allSatisfy { $0 == .retryDeadline }
+                if (!deadlineOnly || schedule.status != .idle),
+                   schedule.due(at: now, explicitRetry: explicit, authorizationTrigger: authorization) {
+                    continuation.yield(Event(binding: binding, status: .refreshing))
+                    do {
+                        let view = try await session.sync(binding: binding)
+                        guard !stopped else { break }
+                        schedule.succeeded(now: Date())
+                        if view.ledger.checkpoint?.blocked != nil {
+                            schedule.status = .needsAttention
+                        } else if (view.ledger.checkpoint?.pendingCount ?? 0) > 0 {
+                            // Newer local edits or viewer downgrade. No
+                            // hot-loop; user/foreground trigger can refresh.
+                            schedule.status = view.access.canWrite ? .retry : .needsAttention
+                            if view.access.canWrite { schedule.nextAttempt = Date().addingTimeInterval(2) }
+                        }
+                    } catch is CancellationError {
+                        // Frozen intent is still durable; next trigger recovers.
+                        schedule.status = .retry
+                        schedule.nextAttempt = Date().addingTimeInterval(2)
+                    } catch {
+                        schedule.failed(error, now: Date(), jitter: Double.random(in: 0...1))
+                    }
+                    try store.save(schedule)
+                    guard !stopped else { break }
+                }
+                let status: Status
+                switch schedule.status {
+                case .idle: status = .current
+                case .retry: status = .waiting
+                case .needsAttention: status = .needsAttention
+                case .authorizationRequired: status = .reauthorizationRequired
+                case .revoked: status = .revoked
+                }
+                continuation.yield(Event(binding: binding, status: status))
+                if let deadline = schedule.nextAttempt { earliest = min(earliest ?? deadline, deadline) }
+            } catch {
+                // Corrupt/unwritable scheduler state is visible; do not
+                // clear queue evidence or evade an unknown retry deadline.
+                continuation.yield(Event(binding: binding, status: .needsAttention))
+            }
+        }
+        running = false
+        guard !stopped, online else { return }
+        if !queued.isEmpty { request(.retryDeadline); return }
+        if let earliest {
+            // Recheck durable due date after wake; an early wake never
+            // violates a CloudKit retry-after deadline.
+            let delay = max(0.5, min(3600, earliest.timeIntervalSinceNow))
+            timer = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(delay)) }
+                catch { return }
+                await self?.request(.retryDeadline)
+            }
+        }
+    }
+}

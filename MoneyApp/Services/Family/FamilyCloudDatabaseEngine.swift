@@ -5,6 +5,9 @@ enum FamilyCloudTransportError: Error, Equatable, Sendable {
     case busy
     case closed
     case accessDenied
+    case accountUnavailable
+    case membershipRevoked
+    case offlineAccessDenied
     case incompleteRemote
     case incompleteSend
     case wrongDatabase

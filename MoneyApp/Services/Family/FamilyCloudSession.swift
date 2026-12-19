@@ -27,12 +27,23 @@ actor FamilyCloudSession {
     private let privateEngine: FamilyCloudDatabaseEngine
     private let sharedEngine: FamilyCloudDatabaseEngine
     private var registrations: [UUID: Registration] = [:]
+    private var leases: [UUID: FamilyOfflineAccessLease] = [:]
+    private var networkUnavailable = false
     private var busy = false
     private var closed = false
 
     static func connect(container: CKContainer, root: URL = FamilySpaceScope.defaultRoot) async throws -> FamilyCloudSession {
-        guard try await container.accountStatus() == .available,
-              let containerID = container.containerIdentifier else {
+        // Cold start can temporarily return couldNotDetermine. Never
+        // provision or open caches until identity is actually verified.
+        var status = try await container.accountStatus()
+        for delay in [2, 4, 10] where status == .couldNotDetermine {
+            try await Task.sleep(for: .seconds(delay))
+            status = try await container.accountStatus()
+        }
+        if status == .couldNotDetermine || status == .temporarilyUnavailable {
+            throw FamilyCloudTransportError.accountUnavailable
+        }
+        guard status == .available, let containerID = container.containerIdentifier else {
             throw FamilyCloudTransportError.accessDenied
         }
         let id = try await container.userRecordID().recordName
@@ -159,6 +170,7 @@ actor FamilyCloudSession {
         closed = true
         let all = Array(registrations.values)
         registrations.removeAll()
+        leases.removeAll()
         for entry in all { await entry.storage.close() }
         await privateEngine.close()
         await sharedEngine.close()
@@ -191,15 +203,21 @@ actor FamilyCloudSession {
 
     private func assertAccount() async throws {
         try Task.checkCancellation()
-        guard !closed, !(await privateEngine.isInvalidated()), !(await sharedEngine.isInvalidated()),
-              try await container.accountStatus() == .available,
-              try await container.userRecordID().recordName == accountID, !closed else {
+        guard !closed, !(await privateEngine.isInvalidated()), !(await sharedEngine.isInvalidated()) else {
+            await close()
+            throw FamilyCloudTransportError.closed
+        }
+        let status = try await container.accountStatus()
+        if status == .couldNotDetermine || status == .temporarilyUnavailable {
+            throw FamilyCloudTransportError.accountUnavailable
+        }
+        guard status == .available, try await container.userRecordID().recordName == accountID, !closed else {
             await close()
             throw FamilyCloudTransportError.accessDenied
         }
     }
 
-    private func authorize(_ binding: FamilyZoneBinding) async throws -> Access {
+    private func authorize(_ binding: FamilyZoneBinding, allowQuarantinedLeave: Bool = false) async throws -> Access {
         try await assertAccount()
         try binding.validate(spaceID: binding.spaceID)
         if binding.database == .ownerPrivate {
@@ -209,14 +227,35 @@ actor FamilyCloudSession {
                 throw FamilyCloudTransportError.accessDenied
             }
         }
+        if binding.database == .participantShared, !allowQuarantinedLeave,
+           try quarantine(for: binding).isQuarantined(binding) {
+            throw FamilyCloudTransportError.membershipRevoked
+        }
         let zone = FamilyCloudZoneReader.zoneID(for: binding)
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone)
-        let record = try await database(for: binding).record(for: shareID)
+        let record: CKRecord
+        do {
+            record = try await database(for: binding).record(for: shareID)
+        } catch let error as CKError where binding.database == .participantShared &&
+            [.unknownItem, .zoneNotFound, .userDeletedZone, .permissionFailure].contains(error.code) {
+            try await assertAccount()
+            try await quarantineMembership(binding)
+            throw FamilyCloudTransportError.membershipRevoked
+        }
         try await assertAccount()
         guard let share = record as? CKShare, share.recordID == shareID,
               share.publicPermission == .none, let member = share.currentUserParticipant,
               member.acceptanceStatus == .accepted,
               member.userIdentity.userRecordID?.recordName == accountID else {
+            // A fetched share without verified membership is denied, not
+            // interpreted as a network failure or permission to reuse a lease.
+            leases.removeValue(forKey: binding.spaceID)
+            if binding.database == .participantShared,
+               let share = record as? CKShare,
+               share.currentUserParticipant == nil || share.currentUserParticipant?.acceptanceStatus == .removed {
+                try await quarantineMembership(binding)
+                throw FamilyCloudTransportError.membershipRevoked
+            }
             throw FamilyCloudTransportError.accessDenied
         }
         // A private-zone binding uses the actual owner identity locally but
@@ -225,6 +264,7 @@ actor FamilyCloudSession {
             guard member.role == .owner, member.permission == .readWrite else {
                 throw FamilyCloudTransportError.accessDenied
             }
+            rememberLease(.owner, binding: binding)
             return .owner
         }
         guard member.role == .privateUser,
@@ -232,8 +272,12 @@ actor FamilyCloudSession {
             throw FamilyCloudTransportError.accessDenied
         }
         switch member.permission {
-        case .readWrite: return .editor
-        case .readOnly: return .viewer
+        case .readWrite:
+            rememberLease(.editor, binding: binding)
+            return .editor
+        case .readOnly:
+            rememberLease(.viewer, binding: binding)
+            return .viewer
         default: throw FamilyCloudTransportError.accessDenied
         }
     }
@@ -244,7 +288,7 @@ actor FamilyCloudSession {
         let accessError: Bool
         if let transport = error as? FamilyCloudTransportError {
             switch transport {
-            case .accessDenied, .closed: accessError = true
+            case .accessDenied, .closed, .membershipRevoked: accessError = true
             case .cloudFailure(let code, _):
                 let accessCodes: [CKError.Code] = [.notAuthenticated, .permissionFailure, .zoneNotFound, .userDeletedZone, .unknownItem]
                 accessError = accessCodes.contains { $0.rawValue == code }
@@ -253,9 +297,7 @@ actor FamilyCloudSession {
         } else if let cloud = error as? CKError {
             accessError = [.notAuthenticated, .permissionFailure, .zoneNotFound, .userDeletedZone, .unknownItem].contains(cloud.code)
         } else { accessError = false }
-        if accessError, let entry = registrations.removeValue(forKey: binding.spaceID) {
-            await entry.storage.close()
-        }
+        if accessError { await unregister(binding) }
     }
 }
 
@@ -269,6 +311,15 @@ extension FamilyCloudSession {
         try begin()
         defer { busy = false }
         try await assertAccount()
+        // Discover private zones before allowing creation. An existing
+        // active zone, or an unfinished local creation, must be restored.
+        let found = try await discoverOwned()
+        let intents = try provisioningStore(spaceID: UUID()).list()
+        guard !found.contains(where: { space in space.shared || !intents.contains(where: { intent in
+            intent.spaceID == space.binding.spaceID && intent.phase == .stopped
+        }) }), !intents.contains(where: { $0.phase != .stopped }) else {
+            throw FamilyShareLifecycleError.existingSpace
+        }
         let id = UUID()
         let journal = try provisioningStore(spaceID: id)
         let intent = try journal.create(currencyCode: currencyCode, now: now, calendar: calendar)
@@ -452,6 +503,7 @@ extension FamilyCloudSession {
         defer { busy = false }
         try await assertAccount()
         let binding = try validatedInvitation(metadata)
+        guard try !quarantine(for: binding).isQuarantined(binding) else { throw FamilyCloudTransportError.membershipRevoked }
         do {
             if metadata.participantStatus == .pending {
                 let result = try await container.accept([metadata])
@@ -477,6 +529,7 @@ extension FamilyCloudSession {
         var result: [FamilyZoneBinding] = []
         for zone in zones where zone.zoneID.zoneName.hasPrefix("KoppiFamily-v1-") {
             let binding = try FamilyShareMetadataPolicy.participantBinding(zoneID: zone.zoneID, currentAccount: accountID)
+            if try quarantine(for: binding).isQuarantined(binding) { continue }
             _ = try await authorize(binding)
             result.append(binding)
         }
@@ -602,10 +655,14 @@ extension FamilyCloudSession {
         defer { busy = false }
         do {
             guard binding.database == .participantShared else { throw FamilyCloudTransportError.accessDenied }
-            let access = try await authorize(binding)
+            let alreadyQuarantined = try quarantine(for: binding).isQuarantined(binding)
+            let access = try await authorize(binding, allowQuarantinedLeave: true)
             guard access != .owner else { throw FamilyCloudTransportError.accessDenied }
-            let entry = try registered(binding)
-            try requireNoPendingChanges(try await entry.storage.currentView(), binding: binding)
+            if !alreadyQuarantined {
+                let entry = try registered(binding)
+                try requireNoPendingChanges(try await entry.storage.currentView(), binding: binding)
+                try await quarantineMembership(binding)
+            }
             await unregister(binding)
             let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: FamilyCloudZoneReader.zoneID(for: binding))
             try await deleteShareOnly(id, binding: binding)
@@ -669,6 +726,222 @@ extension FamilyCloudSession {
     }
 
     private func unregister(_ binding: FamilyZoneBinding) async {
+        leases.removeValue(forKey: binding.spaceID)
         if let entry = registrations.removeValue(forKey: binding.spaceID) { await entry.storage.close() }
+    }
+}
+
+
+// MARK: - Account-pinned offline policy and owner restoration
+
+extension FamilyCloudSession {
+    struct OwnedSpace: Sendable {
+        let binding: FamilyZoneBinding
+        let shared: Bool
+    }
+
+    /// Called by a connectivity monitor, not a delegate callback. Network
+    /// recovery invalidates cached leases until membership is verified again.
+    func noteNetworkAvailability(_ available: Bool) {
+        if available && networkUnavailable { leases.removeAll() }
+        networkUnavailable = !available
+    }
+
+    /// Account notification must call close(), not rebind to another account.
+    /// Access within an online-verified session only; no cold-start offline
+    /// authorization and no persisted access credential.
+    func offlineView(binding: FamilyZoneBinding) async throws -> View {
+        try begin()
+        defer { busy = false }
+        try requireReadyOwner(binding)
+        let entry = try registered(binding)
+        let access = try await offlineAccess(binding, writing: false)
+        let ledger = try await entry.storage.currentView()
+        _ = try await offlineAccess(binding, writing: false)
+        return View(ledger: ledger, access: access)
+    }
+
+    func commitOffline(_ snapshot: MoneySnapshot, expecting revision: FamilyLedgerStorage.Revision,
+                       binding: FamilyZoneBinding) async throws -> View {
+        try begin()
+        defer { busy = false }
+        try requireReadyOwner(binding)
+        let entry = try registered(binding)
+        let access = try await offlineAccess(binding, writing: true)
+        let ledger = try await entry.storage.commit(snapshot, expecting: revision)
+        _ = try await offlineAccess(binding, writing: true)
+        return View(ledger: ledger, access: access)
+    }
+
+    private func rememberLease(_ access: Access, binding: FamilyZoneBinding) {
+        let role: FamilyOfflineAccessLease.Role
+        switch access {
+        case .owner: role = .owner
+        case .editor: role = .editor
+        case .viewer: role = .viewer
+        }
+        leases[binding.spaceID] = FamilyOfflineAccessLease(role: role, verifiedAt: ContinuousClock().now)
+    }
+
+    private func offlineAccess(_ binding: FamilyZoneBinding, writing: Bool) async throws -> Access {
+        guard !(await privateEngine.isInvalidated()), !(await sharedEngine.isInvalidated()) else {
+            await close()
+            throw FamilyCloudTransportError.closed
+        }
+        guard !closed, let lease = leases[binding.spaceID],
+              lease.permitsRead(now: ContinuousClock().now, offline: networkUnavailable),
+              !writing || lease.permitsWrite(now: ContinuousClock().now, offline: networkUnavailable) else {
+            throw FamilyCloudTransportError.offlineAccessDenied
+        }
+        if binding.database == .participantShared, try quarantine(for: binding).isQuarantined(binding) {
+            throw FamilyCloudTransportError.membershipRevoked
+        }
+        switch lease.role {
+        case .owner: return .owner
+        case .editor: return .editor
+        case .viewer: return .viewer
+        }
+    }
+
+    private func quarantine(for binding: FamilyZoneBinding) throws -> FamilyMembershipQuarantine {
+        guard let containerID = container.containerIdentifier else { throw FamilyCloudTransportError.accessDenied }
+        return FamilyMembershipQuarantine(scope: try FamilySpaceScope(spaceID: binding.spaceID, accountIdentifier: accountID),
+                                          containerID: containerID, root: root)
+    }
+
+    private func quarantineMembership(_ binding: FamilyZoneBinding) async throws {
+        await unregister(binding)
+        do { try quarantine(for: binding).mark(binding) }
+        catch {
+            // An unwritable quarantine marker is a session safety failure.
+            await close()
+            throw error
+        }
+    }
+
+    func discoverOwnedSpaces() async throws -> [OwnedSpace] {
+        try begin()
+        defer { busy = false }
+        return try await discoverOwned()
+    }
+
+    private func discoverOwned() async throws -> [OwnedSpace] {
+        try await assertAccount()
+        let zones = try await container.privateCloudDatabase.allRecordZones()
+        var found: [OwnedSpace] = []
+        let prefix = "KoppiFamily-v1-"
+        for zone in zones where zone.zoneID.zoneName.hasPrefix(prefix) {
+            guard let id = UUID(uuidString: String(zone.zoneID.zoneName.dropFirst(prefix.count))),
+                  zone.zoneID.zoneName == FamilyCloudRecordCodec.zoneName(spaceID: id),
+                  zone.zoneID.ownerName == CKCurrentUserDefaultName else {
+                throw FamilyShareLifecycleError.unexpectedShare
+            }
+            let binding = FamilyZoneBinding(spaceID: id, database: .ownerPrivate, ownerRecordName: accountID)
+            let share = try await optionalShare(binding)
+            if share != nil { _ = try await authorize(binding) }
+            found.append(OwnedSpace(binding: binding, shared: share != nil))
+        }
+        try await assertAccount()
+        return found.sorted { $0.binding.spaceID.uuidString < $1.binding.spaceID.uuidString }
+    }
+
+    /// Same account, existing private zone. No empty seed or upload during
+    /// restoration. On an interrupted local restore, reuse the valid checkpoint.
+    /// An unshared zone is available as a read-only owner archive only.
+    func restoreOwned(binding: FamilyZoneBinding, archive: Bool) async throws -> View {
+        try begin()
+        defer { busy = false }
+        try await assertAccount()
+        guard binding.database == .ownerPrivate, binding.ownerRecordName == accountID else {
+            throw FamilyCloudTransportError.accessDenied
+        }
+        let journal = try provisioningStore(spaceID: binding.spaceID)
+        var intent = try journal.load()
+        if intent?.phase == .preparing { throw FamilyShareLifecycleError.notReady }
+        if archive {
+            guard try await optionalShare(binding) == nil else { throw FamilyShareLifecycleError.unexpectedShare }
+            let zone = try await container.privateCloudDatabase.recordZone(for: FamilyCloudZoneReader.zoneID(for: binding))
+            guard zone.zoneID == FamilyCloudZoneReader.zoneID(for: binding) else { throw FamilyCloudTransportError.wrongDatabase }
+        } else {
+            guard intent == nil || intent?.phase == .ready else { throw FamilyShareLifecycleError.stopped }
+            _ = try await authorize(binding)
+        }
+        let remote = try await FamilyCloudZoneReader.read(database: container.privateCloudDatabase, binding: binding,
+                                                          allowDeletedShare: archive)
+        _ = try FamilyRecordCodec.snapshot(from: remote.records)
+        try await assertAccount()
+        if archive {
+            guard try await optionalShare(binding) == nil else { throw FamilyShareLifecycleError.unexpectedShare }
+        } else { _ = try await authorize(binding) }
+
+        let storage: FamilyLedgerStorage
+        let previous: FamilyLedgerStorage.Opened?
+        if let entry = registrations[binding.spaceID] {
+            guard entry.binding == binding else { throw FamilyCloudTransportError.accessDenied }
+            storage = entry.storage
+            previous = try await storage.currentView()
+        } else {
+            storage = try makeStorage(binding)
+            do { previous = try await storage.openExisting() }
+            catch FamilyLedgerStorage.StorageError.notFound { previous = nil }
+        }
+        let ledger: FamilyLedgerStorage.Opened
+        if let previous {
+            guard previous.checkpoint?.binding == binding else { throw FamilyCloudTransportError.accessDenied }
+            if archive, let checkpoint = previous.checkpoint,
+               checkpoint.pendingCount > 0 || checkpoint.inFlight != nil || checkpoint.blocked != nil {
+                // Another device may have stopped sharing while this ledger
+                // contained offline edits. Keep the exact local evidence
+                // readable to its owner; never publish or silently discard it.
+                ledger = previous
+            } else if let attempt = previous.checkpoint?.inFlight {
+                ledger = try await storage.recoverUpload(attemptID: attempt.id, remote: remote)
+            } else {
+                ledger = try await storage.acceptRemote(remote)
+            }
+        } else {
+            ledger = try await storage.createRestoredOwner(remote: remote)
+        }
+        if archive {
+            // Owners retain access to the ledger, but an archive has no
+            // shared mutation path. Never reopen it as an active Family.
+            guard try await optionalShare(binding) == nil else { throw FamilyShareLifecycleError.unexpectedShare }
+            if let existing = intent, existing.phase == .ready {
+                intent = try journal.advance(existing, to: .stopping)
+            }
+            if let existing = intent, existing.phase == .stopping {
+                intent = try journal.advance(existing, to: .stopped)
+            }
+            if intent == nil {
+                _ = try journal.adoptRestored(currencyCode: ledger.snapshot.plan.currencyCode, now: Date(), archive: true)
+            }
+            await unregister(binding)
+            await storage.close()
+            return View(ledger: ledger, access: .viewer)
+        }
+        let access = try await authorize(binding)
+        if intent == nil {
+            _ = try journal.adoptRestored(currencyCode: ledger.snapshot.plan.currencyCode, now: Date(), archive: false)
+        }
+        registrations[binding.spaceID] = Registration(binding: binding, storage: storage)
+        return View(ledger: ledger, access: access)
+    }
+}
+
+
+// MARK: - Automatic scheduler boundaries
+
+extension FamilyCloudSession {
+    func registeredBindings() -> [FamilyZoneBinding] {
+        guard !closed else { return [] }
+        return registrations.values.map(\.binding).filter { binding in
+            (try? requireReadyOwner(binding)) != nil
+        }.sorted { $0.spaceID.uuidString < $1.spaceID.uuidString }
+    }
+
+    func retryStore(for binding: FamilyZoneBinding) throws -> FamilySyncScheduleStore {
+        guard !closed, let containerID = container.containerIdentifier else { throw FamilyCloudTransportError.closed }
+        return FamilySyncScheduleStore(scope: try FamilySpaceScope(spaceID: binding.spaceID, accountIdentifier: accountID),
+                                       containerID: containerID, binding: binding, root: root)
     }
 }

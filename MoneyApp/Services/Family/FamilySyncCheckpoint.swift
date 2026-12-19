@@ -140,6 +140,17 @@ struct FamilySyncCheckpoint: Codable, Equatable, Sendable {
                     inFlight: nil, blocked: nil, requiresRemoteRefresh: false)
     }
 
+    /// Same-owner restoration uses the complete server snapshot as its base.
+    /// It cannot seed or upload a blank ledger on a clean install.
+    static func restoringOwner(remote: FamilyServerSnapshot) throws -> Self {
+        try remote.validate()
+        guard remote.binding.database == .ownerPrivate else { throw FamilySyncQueueError.wrongZone }
+        _ = try FamilyRecordCodec.snapshot(from: remote.records)
+        return Self(version: currentVersion, binding: remote.binding,
+                    base: remote.records, desired: remote.records, server: remote,
+                    inFlight: nil, blocked: nil, requiresRemoteRefresh: false)
+    }
+
     func validate(spaceID: UUID) throws {
         guard version == Self.currentVersion,
               base.spaceID == spaceID, desired.spaceID == spaceID,

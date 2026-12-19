@@ -92,6 +92,18 @@ actor FamilyLedgerStorage {
                                     accountBinding: scope.storageBinding, snapshot: snapshot, checkpoint: checkpoint))
     }
 
+    /// A new device owned by the same verified iCloud account restores the
+    /// full remote ledger; never treats an absent cache as a new space.
+    func createRestoredOwner(remote: FamilyServerSnapshot) throws -> Opened {
+        try requireOpen()
+        guard remote.binding.spaceID == scope.spaceID else { throw FamilySyncQueueError.wrongZone }
+        let checkpoint = try FamilySyncCheckpoint.restoringOwner(remote: remote)
+        let snapshot = try FamilyRecordCodec.snapshot(from: remote.records)
+        try requireFreshDirectory()
+        return try persist(Document(version: 1, spaceID: scope.spaceID,
+                                    accountBinding: scope.storageBinding, snapshot: snapshot, checkpoint: checkpoint))
+    }
+
     /// No automatic rollback to an older sync checkpoint: stale recovery could
     /// resurrect a tombstone or resend a transaction already sent to CloudKit.
     func openExisting() throws -> Opened {

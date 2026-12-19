@@ -84,6 +84,22 @@ struct FamilyOwnerProvisioningStore: Sendable {
         return intent
     }
 
+    /// Called only after a full verified owner restore. The creation metadata
+    /// is not a source of plan/calendar truth for restored ledgers.
+    func adoptRestored(currencyCode: String, now: Date, archive: Bool) throws -> FamilyOwnerProvisioning {
+        guard try load() == nil else { throw FamilyShareLifecycleError.existingSpace }
+        var intent = FamilyOwnerProvisioning(spaceID: scope.spaceID, accountBinding: scope.storageBinding,
+            containerID: containerID, currencyCode: currencyCode, createdAt: now,
+            calendar: Calendar(identifier: .gregorian))
+        try intent.advance(to: .ready)
+        if archive {
+            try intent.advance(to: .stopping)
+            try intent.advance(to: .stopped)
+        }
+        try write(intent)
+        return intent
+    }
+
     func advance(_ intent: FamilyOwnerProvisioning, to next: FamilyOwnerProvisioning.Phase) throws -> FamilyOwnerProvisioning {
         guard try load() == intent else { throw FamilyShareLifecycleError.invalidProvisioning }
         var updated = intent

@@ -234,4 +234,23 @@ struct FamilySyncCheckpointTests {
         let noUpload = try await storage.prepareUpload(expecting: joined.revision)
         #expect(noUpload == nil)
     }
+    @Test func ownerRestoreUsesRemoteBaseWithoutPendingUploads() async throws {
+        let originalRoot = folder()
+        let newDeviceRoot = folder()
+        defer {
+            try? FileManager.default.removeItem(at: originalRoot)
+            try? FileManager.default.removeItem(at: newDeviceRoot)
+        }
+        let (scope, storage, initial, payment, binding) = try await owner(root: originalRoot)
+        let pending = try await storage.prepareUpload(expecting: initial.revision)
+        let upload = try #require(pending)
+        let remote = try FamilyServerSnapshot(binding: binding, entries: returned(upload.attempt))
+        let restored = FamilyLedgerStorage(scope: scope, root: newDeviceRoot)
+        let view = try await restored.createRestoredOwner(remote: remote)
+        #expect(view.snapshot.payments.first?.id == payment.id)
+        #expect(view.checkpoint?.pendingCount == 0)
+        #expect(view.checkpoint?.base == remote.records)
+        #expect(try await restored.prepareUpload(expecting: view.revision) == nil)
+    }
+
 }

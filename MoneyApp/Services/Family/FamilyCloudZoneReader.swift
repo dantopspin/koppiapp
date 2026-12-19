@@ -10,7 +10,7 @@ enum FamilyCloudZoneReader {
                         ownerName: binding.database == .ownerPrivate ? CKCurrentUserDefaultName : binding.ownerRecordName)
     }
 
-    static func read(database: CKDatabase, binding: FamilyZoneBinding) async throws -> FamilyServerSnapshot {
+    static func read(database: CKDatabase, binding: FamilyZoneBinding, allowDeletedShare: Bool = false) async throws -> FamilyServerSnapshot {
         try binding.validate(spaceID: binding.spaceID)
         guard (binding.database == .ownerPrivate && database.databaseScope == .private) ||
               (binding.database == .participantShared && database.databaseScope == .shared) else {
@@ -28,7 +28,10 @@ enum FamilyCloudZoneReader {
             let page = try await database.recordZoneChanges(inZoneWith: zone, since: token, resultsLimit: 200)
             // Family records are never physically deleted. A physical deletion
             // (even of an unknown ID) demands explicit investigation.
-            guard page.deletions.isEmpty else { throw FamilyCloudTransportError.unexpectedRecord }
+            guard page.deletions.allSatisfy({ deletion in
+                allowDeletedShare && binding.database == .ownerPrivate &&
+                deletion.recordID == CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone)
+            }) else { throw FamilyCloudTransportError.unexpectedRecord }
             for (id, result) in page.modificationResultsByID {
                 let record = try result.get().record
                 guard id == record.recordID, id.zoneID == zone else {

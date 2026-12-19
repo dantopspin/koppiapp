@@ -15,15 +15,27 @@ struct FamilyBillingSection: View {
                     Text("Checking membership…", tableName: "FamilyCommerce")
                 }
             case .none:
-                Text("No active Family plan", tableName: "FamilyCommerce")
-                    .foregroundStyle(.secondary)
+                Label {
+                    Text("No active Family plan", tableName: "FamilyCommerce")
+                } icon: {
+                    Image(systemName: "person.2.slash")
+                }
+                .foregroundStyle(.secondary)
             case .sharedViaAppleFamily:
-                Text("Shared via Apple Family", tableName: "FamilyCommerce")
-                    .foregroundStyle(.secondary)
+                Label {
+                    Text("Shared via Apple Family", tableName: "FamilyCommerce")
+                } icon: {
+                    Image(systemName: "person.2.fill")
+                }
+                .foregroundStyle(.secondary)
             case .purchased, .purchasedAndShared:
                 if purchases.familyBillingSource == .purchasedAndShared {
-                    Text("Also shared via Apple Family", tableName: "FamilyCommerce")
-                        .foregroundStyle(.secondary)
+                    Label {
+                        Text("Also shared via Apple Family", tableName: "FamilyCommerce")
+                    } icon: {
+                        Image(systemName: "person.2.fill")
+                    }
+                    .foregroundStyle(.secondary)
                 }
                 // Manage only verified personally purchased Family groups.
                 // Inherited Family never exposes the organizer's controls.

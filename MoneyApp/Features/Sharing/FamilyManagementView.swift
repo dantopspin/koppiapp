@@ -17,7 +17,13 @@ struct FamilyManagementView: View {
     }
 
     @State private var confirmation: Confirmation?
-    @State private var confirmationOpen = false
+
+    private var confirmationPresented: Binding<Bool> {
+        Binding(
+            get: { confirmation != nil },
+            set: { if !$0 { confirmation = nil } }
+        )
+    }
 
     var body: some View {
         Form {
@@ -33,9 +39,18 @@ struct FamilyManagementView: View {
                 spacesSection
                 invitationSection
             } else {
-                Text("Family is unavailable", tableName: "FamilyUI")
+                ContentUnavailableView {
+                    Label {
+                        Text("Family is unavailable", tableName: "FamilyUI")
+                    } icon: {
+                        Image(systemName: "person.2.slash")
+                    }
+                }
             }
         }
+        .familySoftScrollEdgeEffect()
+        .refreshable { await model.refresh() }
+        .sensoryFeedback(.warning, trigger: model.feedback) { _, new in new != .none }
         .navigationTitle(Text("Family", tableName: "FamilyUI"))
         .sheet(item: Binding(get: { model.sheet }, set: { new in
             if new == nil { model.dismissShare() }
@@ -47,7 +62,7 @@ struct FamilyManagementView: View {
             }
         }
         .confirmationDialog(Text("Confirm Family action", tableName: "FamilyUI"),
-                            isPresented: $confirmationOpen, presenting: confirmation) { action in
+                            isPresented: confirmationPresented, presenting: confirmation) { action in
             switch action {
             case .create:
                 Button(role: nil) { Task { await model.create(currencyCode: currencyCode, calendar: calendar) } } label: {
@@ -77,7 +92,7 @@ struct FamilyManagementView: View {
         }
         .onChange(of: model.purchases.familyEntitlement) { _, _ in model.entitlementChanged() }
         .onChange(of: model.available) { _, available in
-            if !available { confirmationOpen = false; confirmation = nil }
+            if !available { confirmation = nil }
         }
     }
 
@@ -97,10 +112,16 @@ struct FamilyManagementView: View {
                     .foregroundStyle(.secondary)
             }
             if model.discoveryComplete && model.spaces.isEmpty && model.unfinished.isEmpty {
-                Text("No Family spaces yet", tableName: "FamilyUI").foregroundStyle(.secondary)
+                ContentUnavailableView {
+                    Label {
+                        Text("No Family spaces yet", tableName: "FamilyUI")
+                    } icon: {
+                        Image(systemName: "person.2")
+                    }
+                }
             }
             ForEach(model.spaces) { space in
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 8) {
                     switch space.kind {
                     case .owner: Text("Your Family space", tableName: "FamilyUI").font(.headline)
                     case .joined: Text("Joined Family space", tableName: "FamilyUI").font(.headline)
@@ -117,16 +138,19 @@ struct FamilyManagementView: View {
                             Button {
                                 Task { await model.manage(space) }
                             } label: { Text("Invite and manage members", tableName: "FamilyUI") }
+                            .buttonStyle(.borderless)
                         } else if model.showsOwnerStopFallback {
                             Button(role: .destructive) { confirm(.stop(space)) } label: {
                                 Text("Stop sharing", tableName: "FamilyUI")
                             }
+                            .buttonStyle(.borderless)
                             .disabled(!model.canInteract)
                         }
                     case .joined:
                         Button(role: .destructive) { confirm(.leave(space)) } label: {
                             Text("Leave Family space", tableName: "FamilyUI")
                         }
+                        .buttonStyle(.borderless)
                         .disabled(!model.canInteract)
                     case .archive:
                         Text("Sharing has ended", tableName: "FamilyUI").foregroundStyle(.secondary)
@@ -166,7 +190,7 @@ struct FamilyManagementView: View {
         if !model.inbox.pending.isEmpty || model.inbox.requiresRetry {
             Section {
                 ForEach(model.inbox.pending) { invitation in
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 8) {
                         if let name = invitation.metadata?.ownerIdentity.nameComponents?.formatted(), !name.isEmpty {
                             Text(verbatim: name).font(.headline)
                         } else {
@@ -175,10 +199,12 @@ struct FamilyManagementView: View {
                         Button { confirm(.join(invitation.id)) } label: {
                             Text("Review invitation", tableName: "FamilyUI")
                         }
+                        .buttonStyle(.borderless)
                         .disabled(!model.canJoin)
                         Button(role: .destructive) { model.inbox.remove(invitation.id) } label: {
                             Text("Dismiss invitation", tableName: "FamilyUI")
                         }
+                        .buttonStyle(.borderless)
                         .disabled(!model.canInteract)
                     }
                 }
@@ -192,6 +218,16 @@ struct FamilyManagementView: View {
 
     private func confirm(_ action: Confirmation) {
         confirmation = action
-        confirmationOpen = true
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func familySoftScrollEdgeEffect() -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectStyle(.soft, for: .all)
+        } else {
+            self
+        }
     }
 }

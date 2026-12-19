@@ -175,6 +175,73 @@ struct Payment: Identifiable, Hashable, Codable, Sendable {
     /// Explicit allocation of one account debit, not separate payments.
     var categoryAllocations: [CategoryAllocation]? = nil
 
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, amount, planAmount, category, cardID
+        case destinationCardID, destinationAmount, destinationPlanAmount, destinationPlanRate
+        case note, date, billID, planRate, historicalFX, historicalFXPending
+        case addedBy, attachmentFilename, receiptEvidence
+        case statementProvenance, additionalStatementProvenance, bankAlertEvidence
+        case linkedTransferID, refundedPurchaseID, categoryAllocations
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        kind = try container.decode(Kind.self, forKey: .kind)
+        amount = try container.decode(Money.self, forKey: .amount)
+        planAmount = try container.decode(Money.self, forKey: .planAmount)
+        category = try container.decode(SpendCategory.self, forKey: .category)
+        cardID = try container.decode(Card.ID.self, forKey: .cardID)
+        destinationCardID = try container.decodeIfPresent(Card.ID.self, forKey: .destinationCardID)
+        destinationAmount = try container.decodeIfPresent(Money.self, forKey: .destinationAmount)
+        destinationPlanAmount = try container.decodeIfPresent(Money.self, forKey: .destinationPlanAmount)
+        destinationPlanRate = try ExactDecimalCoding.decodeIfPresent(from: container, forKey: .destinationPlanRate)
+        note = try container.decode(String.self, forKey: .note)
+        date = try container.decode(Date.self, forKey: .date)
+        billID = try container.decodeIfPresent(Bill.ID.self, forKey: .billID)
+        planRate = try ExactDecimalCoding.decodeIfPresent(from: container, forKey: .planRate)
+        historicalFX = try container.decodeIfPresent(HistoricalFXEvidence.self, forKey: .historicalFX)
+        historicalFXPending = try container.decodeIfPresent(Bool.self, forKey: .historicalFXPending)
+        addedBy = try container.decodeIfPresent(String.self, forKey: .addedBy)
+        attachmentFilename = try container.decodeIfPresent(String.self, forKey: .attachmentFilename)
+        receiptEvidence = try container.decodeIfPresent(ReceiptEvidence.self, forKey: .receiptEvidence)
+        statementProvenance = try container.decodeIfPresent(StatementProvenance.self, forKey: .statementProvenance)
+        additionalStatementProvenance = try container.decodeIfPresent([StatementProvenance].self, forKey: .additionalStatementProvenance)
+        bankAlertEvidence = try container.decodeIfPresent(BankAlertEvidence.self, forKey: .bankAlertEvidence)
+        linkedTransferID = try container.decodeIfPresent(UUID.self, forKey: .linkedTransferID)
+        refundedPurchaseID = try container.decodeIfPresent(UUID.self, forKey: .refundedPurchaseID)
+        categoryAllocations = try container.decodeIfPresent([CategoryAllocation].self, forKey: .categoryAllocations)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(amount, forKey: .amount)
+        try container.encode(planAmount, forKey: .planAmount)
+        try container.encode(category, forKey: .category)
+        try container.encode(cardID, forKey: .cardID)
+        try container.encodeIfPresent(destinationCardID, forKey: .destinationCardID)
+        try container.encodeIfPresent(destinationAmount, forKey: .destinationAmount)
+        try container.encodeIfPresent(destinationPlanAmount, forKey: .destinationPlanAmount)
+        try ExactDecimalCoding.encodeIfPresent(destinationPlanRate, to: &container, forKey: .destinationPlanRate)
+        try container.encode(note, forKey: .note)
+        try container.encode(date, forKey: .date)
+        try container.encodeIfPresent(billID, forKey: .billID)
+        try ExactDecimalCoding.encodeIfPresent(planRate, to: &container, forKey: .planRate)
+        try container.encodeIfPresent(historicalFX, forKey: .historicalFX)
+        try container.encodeIfPresent(historicalFXPending, forKey: .historicalFXPending)
+        try container.encodeIfPresent(addedBy, forKey: .addedBy)
+        try container.encodeIfPresent(attachmentFilename, forKey: .attachmentFilename)
+        try container.encodeIfPresent(receiptEvidence, forKey: .receiptEvidence)
+        try container.encodeIfPresent(statementProvenance, forKey: .statementProvenance)
+        try container.encodeIfPresent(additionalStatementProvenance, forKey: .additionalStatementProvenance)
+        try container.encodeIfPresent(bankAlertEvidence, forKey: .bankAlertEvidence)
+        try container.encodeIfPresent(linkedTransferID, forKey: .linkedTransferID)
+        try container.encodeIfPresent(refundedPurchaseID, forKey: .refundedPurchaseID)
+        try container.encodeIfPresent(categoryAllocations, forKey: .categoryAllocations)
+    }
+
     var allocatedCategories: [SpendCategory] {
         categoryAllocations?.map(\.category) ?? [category]
     }
@@ -439,6 +506,40 @@ struct HistoricalFXEvidence: Codable, Hashable, Sendable {
     let requestedDay: String
     let effectiveDay: String
     let matchKind: MatchKind
+
+    private enum CodingKeys: String, CodingKey {
+        case sourceCurrency, targetCurrency, rate, requestedDay, effectiveDay, matchKind
+    }
+
+    init(sourceCurrency: String, targetCurrency: String, rate: Decimal,
+         requestedDay: String, effectiveDay: String, matchKind: MatchKind) {
+        self.sourceCurrency = sourceCurrency
+        self.targetCurrency = targetCurrency
+        self.rate = rate
+        self.requestedDay = requestedDay
+        self.effectiveDay = effectiveDay
+        self.matchKind = matchKind
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sourceCurrency = try container.decode(String.self, forKey: .sourceCurrency)
+        targetCurrency = try container.decode(String.self, forKey: .targetCurrency)
+        rate = try ExactDecimalCoding.decode(from: container, forKey: .rate)
+        requestedDay = try container.decode(String.self, forKey: .requestedDay)
+        effectiveDay = try container.decode(String.self, forKey: .effectiveDay)
+        matchKind = try container.decode(MatchKind.self, forKey: .matchKind)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(sourceCurrency, forKey: .sourceCurrency)
+        try container.encode(targetCurrency, forKey: .targetCurrency)
+        try container.encode(ExactDecimalCoding.string(from: rate), forKey: .rate)
+        try container.encode(requestedDay, forKey: .requestedDay)
+        try container.encode(effectiveDay, forKey: .effectiveDay)
+        try container.encode(matchKind, forKey: .matchKind)
+    }
 
     var isValid: Bool {
         guard Locale.commonISOCurrencyCodes.contains(sourceCurrency),

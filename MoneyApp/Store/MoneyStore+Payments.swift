@@ -704,6 +704,7 @@ extension MoneyStore {
             payments.append(withPlanAmount(Payment(kind: item.kind, amount: amount, category: item.category, cardID: cardID, note: item.note, date: now)))
             if let repeats = item.repeats, item.kind == .moneyOut {
                 var bill = Bill(name: item.note, amount: amount, dueDate: nextDueDate(after: now, repeats: repeats), repeats: repeats, systemImage: categorySymbol(item.category), category: item.category)
+                bill.scheduleAnchor = now
                 bill.planValuation = toPlanCurrency(amount)
                 bills.append(bill)
             }

@@ -169,7 +169,7 @@ enum CSVImporter {
             let digits = sourceCurrency.map { CurrencyInfo.fractionDigits(for: $0) } ?? fractionDigits
             guard
                 let date = dateFormatter.date(from: (record[safe: dateColumn] ?? "").trimmingCharacters(in: .whitespaces)),
-                let signed = signedAmount(record, columns: columns, fractionDigits: digits),
+                let signed = signedAmount(record, columns: columns, fractionDigits: digits, decimalCommaPreferred: delimiter == ";"),
                 signed != 0
             else {
                 skipped += 1
@@ -672,11 +672,11 @@ enum CSVImporter {
     }
 
     /// Money out is negative, money in positive.
-    static func signedAmount(_ record: [String], columns: Columns, fractionDigits: Int) -> Int? {
+    static func signedAmount(_ record: [String], columns: Columns, fractionDigits: Int, decimalCommaPreferred: Bool = false) -> Int? {
         if columns.debit != nil || columns.credit != nil {
             func value(_ index: Int?) -> Int? {
                 guard let index, let field = record[safe: index], !field.isEmpty, field != "-" else { return 0 }
-                return parseAmount(field, fractionDigits: fractionDigits)
+                return parseAmount(field, fractionDigits: fractionDigits, decimalCommaPreferred: decimalCommaPreferred)
             }
             guard let debit = value(columns.debit), let credit = value(columns.credit),
                   debit == 0 || credit == 0 else { return nil }
@@ -688,7 +688,7 @@ enum CSVImporter {
             }
             return signed
         }
-        guard let amountIndex = columns.amount, let amount = parseAmount(record[safe: amountIndex] ?? "", fractionDigits: fractionDigits) else {
+        guard let amountIndex = columns.amount, let amount = parseAmount(record[safe: amountIndex] ?? "", fractionDigits: fractionDigits, decimalCommaPreferred: decimalCommaPreferred) else {
             return nil
         }
         if let typeIndex = columns.type {
@@ -716,7 +716,7 @@ enum CSVImporter {
     // MARK: Amounts
 
     /// Minor units, signed. Handles "-12.50", "£-12.50", "12.50-" and "(12.50)"; a reference after the amount adds nothing.
-    static func parseAmount(_ raw: String, fractionDigits: Int) -> Int? {
+    static func parseAmount(_ raw: String, fractionDigits: Int, decimalCommaPreferred: Bool = false) -> Int? {
         guard (0...9).contains(fractionDigits) else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         guard let number = number(in: trimmed) else { return nil }
@@ -734,23 +734,43 @@ enum CSVImporter {
         var fractionPart = ""
         let lastComma = kept.lastIndex(of: ",")
         let lastDot = kept.lastIndex(of: ".")
-        let separator: String.Index? = switch (lastComma, lastDot) {
+        let separator: String.Index?
+        switch (lastComma, lastDot) {
         case let (comma?, dot?):
-            max(comma, dot)
+            separator = max(comma, dot)
         case let (comma?, nil):
             if kept.count(where: { $0 == "," }) > 1 {
-                nil
+                separator = nil
             } else {
-                kept.distance(from: comma, to: kept.endIndex) - 1 == 3 && fractionDigits != 3 ? nil : comma
+                let prefixDigits = kept[..<comma].filter(\.isNumber)
+                let tailCount = kept.distance(from: comma, to: kept.endIndex) - 1
+                let isThousandsShape = tailCount == 3 && (1...3).contains(prefixDigits.count) && !prefixDigits.hasPrefix("0")
+                if isThousandsShape {
+                    if fractionDigits == 3 {
+                        // In semicolon-delimited European CSVs, comma is the decimal separator ("1,234" -> 1.234).
+                        // Without that table context, "1,500" in a 3-decimal currency is ambiguous and rejected.
+                        if decimalCommaPreferred {
+                            separator = comma
+                        } else {
+                            return nil
+                        }
+                    } else {
+                        separator = nil
+                    }
+                } else {
+                    separator = comma
+                }
             }
         case let (nil, dot?):
             if kept.count(where: { $0 == "." }) > 1 {
-                nil
+                separator = nil
             } else {
-                kept.distance(from: dot, to: kept.endIndex) - 1 == 3 && fractionDigits != 3 ? nil : dot
+                // Treat a single dot as a decimal separator so "0.500" and "12.345"
+                // are never silently multiplied by 1000x as thousands grouping.
+                separator = dot
             }
         case (nil, nil):
-            nil
+            separator = nil
         }
         if let separator {
             wholePart = String(kept[..<separator])

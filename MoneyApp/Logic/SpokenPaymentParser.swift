@@ -73,15 +73,20 @@ enum SpokenPaymentParser {
 
     static func parseChunk(_ chunk: String, fractionDigits: Int) -> SpokenPayment? {
         guard (0...9).contains(fractionDigits) else { return nil }
-        let numberPattern = #/(\d+(?:\s\d{3})*)(?:[.,](\d{1,3}))?/#
+        let numberPattern = #/(\d+(?:\s\d{3})*)(?:([.,])(\d{1,3}))?/#
         guard let match = chunk.firstMatch(of: numberPattern) else { return nil }
 
         let wholeDigits = match.output.1.filter(\.isNumber)
         guard var whole = Int(wholeDigits) else { return nil }
-        var fraction = match.output.2.map(String.init) ?? ""
-        // "10,500" or "10.500" with three digits is a thousands group, unless the
-        // currency itself has three decimals.
-        if fraction.count == 3, fractionDigits != 3, let thousands = Int(fraction) {
+        let separator = match.output.2.map(String.init)
+        var fraction = match.output.3.map(String.init) ?? ""
+        // Only a single comma with 1–3 non-zero-leading digits before it and 3 digits after
+        // is treated as thousands grouping (e.g. "10,500"); "1,500" in 3-decimal currencies
+        // is rejected as ambiguous, and a single dot ("0.500", "12.345") is always decimal.
+        if separator == ",", fraction.count == 3,
+           (1...3).contains(wholeDigits.count), !wholeDigits.hasPrefix("0") {
+            if fractionDigits == 3 { return nil }
+            guard let thousands = Int(fraction) else { return nil }
             let (scaled, overflow) = whole.multipliedReportingOverflow(by: 1_000)
             guard !overflow else { return nil }
             let (combined, additionOverflow) = scaled.addingReportingOverflow(thousands)
@@ -89,6 +94,7 @@ enum SpokenPaymentParser {
             whole = combined
             fraction = ""
         }
+        guard fraction.dropFirst(fractionDigits).allSatisfy({ $0 == "0" }) else { return nil }
         fraction = String(fraction.prefix(fractionDigits))
         while fraction.count < fractionDigits { fraction += "0" }
         var scale = 1

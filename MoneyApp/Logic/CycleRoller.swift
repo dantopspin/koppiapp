@@ -213,10 +213,28 @@ enum CycleRoller {
         guard plan.activation != .trackingOnly, let opening = plan.cycleOpeningCash,
               cards.allSatisfy({ !$0.isActive || $0.hasKnownBalance(at: plan.start) }) else { return nil }
         let spendableIDs = Set(cards.filter { $0.isActive && $0.isSpendable }.map(\.id))
+        let trackedIDs = Set(cards.filter { $0.isActive && !$0.isSpendable }.map(\.id))
         let arrived = payments
             .filter { plan.contains($0.date) && $0.date < cutoff && $0.kind == .moneyIn && spendableIDs.contains($0.cardID) }
             .map(\.planAmount.minorUnits)
             .clampedSum
+        // Refunds on tracked (non-spendable) credit cards offset current-cycle
+        // spending on that card so a refunded purchase doesn't permanently
+        // consume the cycle budget, capped at the card's current-cycle spend.
+        var trackedSpend: [Card.ID: Int] = [:]
+        var trackedRefunds: [Card.ID: Int] = [:]
+        for payment in payments where plan.contains(payment.date) && payment.date < cutoff && trackedIDs.contains(payment.cardID) {
+            guard payment.planAmount.currencyCode == plan.currencyCode,
+                  !payment.isConversionPending(planCurrency: plan.currencyCode) else { continue }
+            if payment.isSpending {
+                trackedSpend[payment.cardID, default: 0] = trackedSpend[payment.cardID, default: 0].addingClamped(payment.planAmount.minorUnits)
+            } else if payment.kind == .moneyIn && payment.category == .refund {
+                trackedRefunds[payment.cardID, default: 0] = trackedRefunds[payment.cardID, default: 0].addingClamped(payment.planAmount.minorUnits)
+            }
+        }
+        let trackedRefundCredit = trackedRefunds.reduce(0) { total, pair in
+            total.addingClamped(min(pair.value, trackedSpend[pair.key] ?? 0))
+        }
         // Transfers within the same spendability class do not change the budget.
         // Across the boundary they change the available pool, not income or expenses.
         let transfers = payments.filter { plan.contains($0.date) && $0.date < cutoff && $0.kind == .move }
@@ -233,7 +251,7 @@ enum CycleRoller {
             return sourceSpendable ? total.subtractingClamped(cost) : total.addingClamped(receivedValue.minorUnits)
         }
         let corrections = cards.filter { $0.isActive && $0.isSpendable }.flatMap { $0.balanceAdjustments ?? [] }.filter { plan.contains($0.date) && $0.date < cutoff }.compactMap { $0.planDelta }.filter { $0.currencyCode == plan.currencyCode }.map(\.minorUnits).clampedSum
-        return Money(minorUnits: max(0, opening.addingClamped(arrived).addingClamped(adjustment).addingClamped(corrections)), currencyCode: plan.currencyCode)
+        return Money(minorUnits: max(0, opening.addingClamped(arrived).addingClamped(trackedRefundCredit).addingClamped(adjustment).addingClamped(corrections)), currencyCode: plan.currencyCode)
     }
 }
 
@@ -252,6 +270,16 @@ extension CycleRoller {
             let date: Date
             let change: Int
             let payment: Payment?
+            let tieID: String
+
+            var sortRank: Int {
+                guard let payment else { return 1 }
+                switch payment.kind {
+                case .moneyOut: return 0
+                case .moneyIn: return 1
+                case .move: return 2
+                }
+            }
         }
         var balances: [Card.ID: Int] = [:]
         var entries: [Card.ID: [Entry]] = [:]
@@ -261,7 +289,10 @@ extension CycleRoller {
                 if item.date < plan.start {
                     balances[card.id] = balances[card.id, default: 0].addingClamped(item.delta.minorUnits)
                 } else {
-                    entries[card.id, default: []].append(Entry(date: item.date, change: item.delta.minorUnits, payment: nil))
+                    entries[card.id, default: []].append(Entry(
+                        date: item.date, change: item.delta.minorUnits, payment: nil,
+                        tieID: "\(item.delta.minorUnits):\(item.note ?? "")"
+                    ))
                 }
             }
         }
@@ -271,7 +302,7 @@ extension CycleRoller {
             if payment.date < plan.start {
                 balances[id] = balance.addingClamped(change)
             } else {
-                entries[id, default: []].append(Entry(date: payment.date, change: change, payment: payment))
+                entries[id, default: []].append(Entry(date: payment.date, change: change, payment: payment, tieID: payment.id.uuidString))
             }
         }
         for payment in payments where payment.date < cutoff && payment.date < plan.end {
@@ -282,8 +313,12 @@ extension CycleRoller {
         for card in tracked {
             var balance = balances[card.id] ?? 0
             var counted = 0
-            // Swift's stable sort preserves ledger order for equal timestamps.
-            for entry in (entries[card.id] ?? []).sorted(by: { $0.date < $1.date }) {
+            // Deterministic tie-breaking: spending before credits/adjustments before repayment moves, then UUID.
+            for entry in (entries[card.id] ?? []).sorted(by: {
+                if $0.date != $1.date { return $0.date < $1.date }
+                if $0.sortRank != $1.sortRank { return $0.sortRank < $1.sortRank }
+                return $0.tieID < $1.tieID
+            }) {
                 let before = max(0, 0.subtractingClamped(balance))
                 balance = balance.addingClamped(entry.change)
                 let debt = max(0, 0.subtractingClamped(balance))

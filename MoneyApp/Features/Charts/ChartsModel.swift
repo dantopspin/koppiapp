@@ -172,7 +172,10 @@ struct ChartsModel {
                         categoryTotals[portion.category, default: 0] = categoryTotals[portion.category, default: 0].addingClamped(portion.minorUnits)
                     }
                     if let currentMax = maxSpending {
-                        if units > (EverydayInsights.frozenValue(currentMax, currency: store.currencyCode) ?? 0) { maxSpending = payment }
+                        let currentMaxUnits = EverydayInsights.frozenValue(currentMax, currency: store.currencyCode) ?? 0
+                        if units > currentMaxUnits || (units == currentMaxUnits && payment.id.uuidString < currentMax.id.uuidString) {
+                            maxSpending = payment
+                        }
                     } else {
                         maxSpending = payment
                     }

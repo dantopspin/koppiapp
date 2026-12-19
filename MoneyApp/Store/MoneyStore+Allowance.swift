@@ -630,14 +630,15 @@ extension MoneyStore {
     }
 
     func reserveCap(plan: SpendingPlan, payments: [Payment], bills: [Bill], rates: RateTable?) -> Int {
-        let billed = bills.filter { $0.dueDate < plan.end && (!$0.isPaid || plan.contains($0.dueDate) || $0.paidOn.map { plan.contains($0) } == true) }
-            .map { $0.reservedUnits(in: plan.currencyCode, rates: rates, unresolvedHold: max(0, plan.spendable)) }
+        let limit = max(0, plan.limit.minorUnits)
+        let unpaidBilled = bills.filter { !$0.isPaid && $0.dueDate < plan.end }
+            .map { $0.reservedUnits(in: plan.currencyCode, rates: rates, unresolvedHold: limit) }
             .clampedSum
         let cutoff = effectiveDateCutoff
-        let everyday = payments.filter { plan.contains($0.date) && $0.date < cutoff && $0.isSpending && $0.isEveryday }
-            .map { $0.allowanceUnits(in: plan.currencyCode, rates: rates, unresolvedHold: max(0, plan.limit.minorUnits)) }
+        let spent = payments.filter { plan.contains($0.date) && $0.date < cutoff && $0.isSpending }
+            .map { $0.allowanceUnits(in: plan.currencyCode, rates: rates, unresolvedHold: limit) }
             .clampedSum
-        return max(0, plan.limit.minorUnits.subtractingClamped(billed).subtractingClamped(everyday))
+        return max(0, limit.subtractingClamped(unpaidBilled).subtractingClamped(spent))
     }
 
     func spent(on category: SpendCategory) -> Int {
@@ -651,10 +652,10 @@ extension MoneyStore {
         }
         var totals: [SpendCategory: Int] = [:]
         for payment in payments where payment.date < cutoff && plan.contains(payment.date) && payment.isSpending {
+            guard let value = EverydayInsights.frozenValue(payment, currency: plan.currencyCode) else { continue }
             if payment.categoryAllocations == nil {
-                // Preserve the existing single-category hot path.
-                totals[payment.category, default: 0] = totals[payment.category, default: 0].addingClamped(payment.planAmount.minorUnits)
-            } else if let value = EverydayInsights.frozenValue(payment, currency: plan.currencyCode) {
+                totals[payment.category, default: 0] = totals[payment.category, default: 0].addingClamped(value)
+            } else {
                 for portion in payment.categoryUnits(total: value) {
                     totals[portion.category, default: 0] = totals[portion.category, default: 0].addingClamped(portion.minorUnits)
                 }

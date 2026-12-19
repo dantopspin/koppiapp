@@ -314,7 +314,9 @@ extension MoneyStore {
                 let items = ascending ? Array(bucket.reversed()) : bucket.newestFirst()
                 var out = 0
                 for p in items where p.isSpending {
-                    out = out.addingClamped(p.planAmount.minorUnits)
+                    if let value = EverydayInsights.frozenValue(p, currency: currency) {
+                        out = out.addingClamped(value)
+                    }
                 }
                 return DaySection(day: day, payments: items, totalOut: Money(minorUnits: out, currencyCode: currency))
             }
@@ -368,11 +370,11 @@ extension MoneyStore {
                                     }
                                     currentDay = dayStart
                                     currentItems = [payment]
-                                    currentOut = payment.isSpending ? payment.planAmount.minorUnits : 0
+                                    currentOut = payment.isSpending ? (EverydayInsights.frozenValue(payment, currency: currency) ?? 0) : 0
                                 } else {
                                     currentItems.append(payment)
-                                    if payment.isSpending {
-                                        currentOut = currentOut.addingClamped(payment.planAmount.minorUnits)
+                                    if payment.isSpending, let value = EverydayInsights.frozenValue(payment, currency: currency) {
+                                        currentOut = currentOut.addingClamped(value)
                                     }
                                 }
                             }
@@ -410,7 +412,9 @@ extension MoneyStore {
                     lastDay = DateInterval(start: dayStart, end: nextDay)
                 }
             }
-            sums[dayStart, default: 0] = sums[dayStart, default: 0].addingClamped(payment.planAmount.minorUnits)
+            if let value = EverydayInsights.frozenValue(payment, currency: currencyCode) {
+                sums[dayStart, default: 0] = sums[dayStart, default: 0].addingClamped(value)
+            }
         }
         let value = sums.mapValues { Money(minorUnits: $0, currencyCode: currencyCode) }
         dayTotalsCache = (paymentsRevision, planRevision, clockRevision, value)

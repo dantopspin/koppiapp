@@ -54,6 +54,7 @@ struct Money: Hashable, Codable, Sendable {
     func formatted(locale: Locale = .current, showsFraction: Bool = true) -> String {
         let style = Decimal.FormatStyle.Currency(code: currencyCode, locale: locale)
             .precision(.fractionLength(showsFraction ? fractionDigits : 0))
+            .rounded(rule: .toNearestOrAwayFromZero)
         return Money.fixGlyphs(decimalValue.formatted(style))
     }
 
@@ -67,6 +68,7 @@ struct Money: Hashable, Codable, Sendable {
     func balanceParts(locale: Locale = .current, showsFraction: Bool = true) -> [BalancePart] {
         let style = Decimal.FormatStyle.Currency(code: currencyCode, locale: locale)
             .precision(.fractionLength(showsFraction ? fractionDigits : 0))
+            .rounded(rule: .toNearestOrAwayFromZero)
         let attributed = decimalValue.formatted(style.attributed)
         let parts = attributed.runs.map { run in
             BalancePart(
@@ -87,6 +89,7 @@ struct Money: Hashable, Codable, Sendable {
     func compactFormatted(locale: Locale = .current) -> String {
         let style = Decimal.FormatStyle.Currency(code: currencyCode, locale: locale)
             .notation(.compactName)
+            .rounded(rule: .toNearestOrAwayFromZero)
         return Money.fixGlyphs(decimalValue.formatted(style))
     }
 

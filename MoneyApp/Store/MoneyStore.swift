@@ -4,6 +4,7 @@ import OSLog
 
 /// Inputs shared by the allowance, its drag preview, forecast and anomaly model.
 struct FinancialReadCacheKey: Equatable {
+    let cards: Int
     let payments: Int
     let bills: Int
     let plan: Int
@@ -191,7 +192,7 @@ final class MoneyStore {
     @ObservationIgnored var readModelBuildCounts = ReadModelBuildCounts()
 
     var financialReadCacheKey: FinancialReadCacheKey {
-        FinancialReadCacheKey(payments: paymentsRevision, bills: billsRevision,
+        FinancialReadCacheKey(cards: cardsRevision, payments: paymentsRevision, bills: billsRevision,
                               plan: planRevision, rates: ratesRevision, clock: clockRevision)
     }
 

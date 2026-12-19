@@ -120,6 +120,7 @@ final class FamilyManagementModel {
             generation = UUID()
             busy = false
             if sheet != nil { sheet = nil }
+            reservation = nil
         default: break
         }
     }

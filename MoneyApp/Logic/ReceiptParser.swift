@@ -171,14 +171,6 @@ enum ReceiptParser {
         guard (0...9).contains(fractionDigits) else { return nil }
         let compact = raw.filter { !$0.isWhitespace }
         guard !compact.isEmpty, let minor = CSVImporter.parseAmount(compact, fractionDigits: fractionDigits), minor > 0 else { return nil }
-        // Three trailing digits are grouping for ordinary two-decimal currencies.
-        // Reject non-zero fractions beyond the selected currency's precision.
-        if let separator = compact.lastIndex(where: { $0 == "." || $0 == "," }) {
-            let tail = compact[compact.index(after: separator)...]
-            let separators = compact.filter { $0 == "." || $0 == "," }
-            let grouping = tail.count == 3 && fractionDigits != 3 && Set(separators).count == 1
-            if !grouping && tail.count > fractionDigits && tail.dropFirst(fractionDigits).contains(where: { $0 != "0" }) { return nil }
-        }
         return minor
     }
 
@@ -192,9 +184,13 @@ enum ReceiptParser {
     }
 
     static func amounts(in line: String, fractionDigits: Int) -> [Int] {
-        line.matches(of: numberPattern).filter { hasNumericBoundary(line, $0.range.lowerBound) }.compactMap { match in
+        let hasZeroDecimalMarker = fractionDigits == 0 && (
+            line.contains("¥") || line.contains("￥") || line.contains("₩") || line.contains("₫") ||
+            line.range(of: #"\b(JPY|KRW|VND)\b"#, options: .regularExpression) != nil
+        )
+        return line.matches(of: numberPattern).filter { hasNumericBoundary(line, $0.range.lowerBound) }.compactMap { match in
             let raw = String(match.output)
-            guard raw.contains(".") || raw.contains(",") else { return nil }
+            guard raw.contains(".") || raw.contains(",") || hasZeroDecimalMarker else { return nil }
             return minorUnits(raw, fractionDigits: fractionDigits)
         }
     }

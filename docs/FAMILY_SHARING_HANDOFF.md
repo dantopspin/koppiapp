@@ -147,3 +147,8 @@ Reference review: 0Itsuki0/SwiftUI_iCloudDemo has no declared repository license
 ## Subsequent Personal report and chart work
 
 See [PERSONAL_REPORT_HANDOFF.md](PERSONAL_REPORT_HANDOFF.md). Native report export is deliberately Personal-only and dormant until the actual root supplies its live privacy and space gates. No Family report/export/backup access is implemented; existing Family release blockers remain. Stable chart ordering, exact allocation bar projection and compatible CSV optimizations do not change stored money or schema.
+
+
+## Pre-integration static audit (2026-12-19)
+
+See [FAMILY_SHARING_STATIC_AUDIT.md](FAMILY_SHARING_STATIC_AUDIT.md) for the prioritized P0/P1 findings, repro scenarios and Claude's integration/release gates. **Writable Family remains NO-GO until the mandatory gates close.** The audit is documentation only; it makes no application or production setting changes.
